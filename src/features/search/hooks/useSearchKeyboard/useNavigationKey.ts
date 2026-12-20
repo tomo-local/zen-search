@@ -3,6 +3,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { isImeComposing } from "@/shared/utils/keyboard";
 import {
   EMACS_KEYBINDINGS,
   STANDARD_KEYBINDINGS,
@@ -65,7 +66,13 @@ export default function useNavigationKey(
 
   const handleNavigationKey = useCallback(
     (e: React.KeyboardEvent) => {
-      if (opts.disableOnComposing && isComposing) return;
+      // IME の変換中は Ctrl+N / Ctrl+P などが候補の操作になるので、IME に任せる
+      if (
+        opts.disableOnComposing &&
+        (isComposing || isImeComposing(e.nativeEvent))
+      ) {
+        return;
+      }
 
       // Vim風のgg（最初に移動）の処理
       if (

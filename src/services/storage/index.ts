@@ -1,8 +1,10 @@
 export {
+  getDefaultEmacsBindingsEnabled,
   getDefaultSearchEngines,
   getDefaultSuggestionsEnabled,
   getDefaultTheme,
   getDefaultViewMode,
+  isValidEmacsBindingsEnabled,
   isValidSearchEngines,
   isValidSuggestionsEnabled,
   isValidTheme,

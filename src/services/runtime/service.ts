@@ -292,6 +292,47 @@ const setSuggestionsEnabled = async (enabled: boolean): Promise<void> => {
   }
 };
 
+const getEmacsBindingsEnabled = async (): Promise<boolean> => {
+  try {
+    const raw: unknown = await chrome.runtime.sendMessage({
+      type: MessageType.GET_EMACS_BINDINGS_ENABLED,
+    });
+    if (!isRuntimeResponse<boolean>(raw)) {
+      throw new RuntimeServiceError(
+        "Unexpected response shape from GET_EMACS_BINDINGS_ENABLED",
+      );
+    }
+    return raw.result;
+  } catch (error) {
+    if (error instanceof RuntimeServiceError) throw error;
+    logger.error("Failed to get emacsBindingsEnabled via runtime:", error);
+    throw new RuntimeServiceError(
+      "Failed to get emacsBindingsEnabled",
+      toError(error),
+    );
+  }
+};
+
+const setEmacsBindingsEnabled = async (enabled: boolean): Promise<void> => {
+  try {
+    const raw: unknown = await chrome.runtime.sendMessage({
+      type: MessageType.SET_EMACS_BINDINGS_ENABLED,
+      enabled,
+    });
+    // バックグラウンドで保存に失敗したときは result が false で返る
+    if (!isRuntimeResponse<boolean>(raw) || raw.result !== true) {
+      throw new RuntimeServiceError("Failed to save emacsBindingsEnabled");
+    }
+  } catch (error) {
+    if (error instanceof RuntimeServiceError) throw error;
+    logger.error("Failed to set emacsBindingsEnabled via runtime:", error);
+    throw new RuntimeServiceError(
+      "Failed to set emacsBindingsEnabled",
+      toError(error),
+    );
+  }
+};
+
 const createRuntimeService = (): RuntimeService => ({
   createTab,
   updateTab,
@@ -309,6 +350,8 @@ const createRuntimeService = (): RuntimeService => ({
   setSearchEngines,
   getSuggestionsEnabled,
   setSuggestionsEnabled,
+  getEmacsBindingsEnabled,
+  setEmacsBindingsEnabled,
 });
 
 export const runtimeService = createRuntimeService();

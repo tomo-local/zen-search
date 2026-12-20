@@ -114,3 +114,17 @@ export const getDefaultSuggestionsEnabled = (): boolean => true;
 export const isValidSuggestionsEnabled = (value: unknown): value is boolean => {
   return typeof value === "boolean";
 };
+
+/**
+ * Emacs 風のキー操作（Ctrl+N / Ctrl+P）の既定値。既定はオフ
+ */
+export const getDefaultEmacsBindingsEnabled = (): boolean => false;
+
+/**
+ * Emacs 風のキー操作の有効・無効値のバリデーション
+ */
+export const isValidEmacsBindingsEnabled = (
+  value: unknown,
+): value is boolean => {
+  return typeof value === "boolean";
+};

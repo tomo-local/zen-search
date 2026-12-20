@@ -2,7 +2,7 @@
  * useSearchShortcut - ショートカット管理を行うhook
  */
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { MessageType } from "@/services/runtime/types";
 import { CUSTOM_SHORTCUTS_STORAGE_KEY, DEFAULT_OPTIONS } from "./constants";
 import {
@@ -10,9 +10,11 @@ import {
   detectConflicts,
   detectPlatform,
   getKeysFromEvent,
+  isHelpShortcut,
   loadCustomShortcuts,
   normalizeChromeShortcut,
   saveCustomShortcuts,
+  shouldCloseHelpOnKey,
   shouldHandleHelpKey,
 } from "./helper";
 import type {
@@ -59,6 +61,9 @@ export default function useSearchShortcut(
   const [openPopupShortcut, setOpenPopupShortcut] = useState<string[]>([]);
   const [customShortcuts, setCustomShortcuts] = useState<Shortcut[]>([]);
   const [showHelp, setShowHelp] = useState(false);
+  // window のキー監視から最新の表示状態を読むための参照
+  const showHelpRef = useRef(showHelp);
+  showHelpRef.current = showHelp;
 
   // プラットフォーム検出
   const platform = useMemo<Platform>(() => detectPlatform(), []);
@@ -179,10 +184,25 @@ export default function useSearchShortcut(
     setShowHelp((prev) => !prev);
   }, []);
 
-  // ヘルプキーの監視(入力欄で打った文字は入力させるため対象外)
+  /**
+   * ヘルプを閉じる
+   */
+  const closeHelp = useCallback(() => {
+    setShowHelp(false);
+  }, []);
+
+  // ヘルプの開閉キーの監視
+  // - `?`: 入力欄で打った文字は入力させるため、入力欄の外だけ
+  // - Ctrl+/: 入力欄にフォーカスがあっても使える
+  // - Escape: ヘルプ表示中はヘルプだけ閉じる。preventDefault しないと Chrome がポップアップを閉じる
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (shouldHandleHelpKey(e, opts.helpKey)) {
+      if (shouldCloseHelpOnKey(e, showHelpRef.current)) {
+        e.preventDefault();
+        closeHelp();
+        return;
+      }
+      if (shouldHandleHelpKey(e, opts.helpKey) || isHelpShortcut(e)) {
         e.preventDefault();
         toggleHelp();
       }
@@ -192,7 +212,7 @@ export default function useSearchShortcut(
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [opts.helpKey, toggleHelp]);
+  }, [opts.helpKey, toggleHelp, closeHelp]);
 
   return {
     openPopupShortcut,
@@ -205,5 +225,6 @@ export default function useSearchShortcut(
     conflicts,
     showHelp,
     toggleHelp,
+    closeHelp,
   };
 }

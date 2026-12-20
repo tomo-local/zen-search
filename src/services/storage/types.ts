@@ -7,6 +7,7 @@ export enum SyncStorageKey {
   ViewMode = "viewMode",
   SearchEngines = "searchEngines",
   SuggestionsEnabled = "suggestionsEnabled",
+  EmacsBindingsEnabled = "emacsBindingsEnabled",
 }
 
 export type ThemeValue = "light" | "dark" | "system";
@@ -25,6 +26,7 @@ export interface SyncStorage {
   [SyncStorageKey.ViewMode]: ViewModeValue;
   [SyncStorageKey.SearchEngines]: SearchEngineValue[];
   [SyncStorageKey.SuggestionsEnabled]: boolean;
+  [SyncStorageKey.EmacsBindingsEnabled]: boolean;
 }
 
 // リクエスト型定義

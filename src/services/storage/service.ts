@@ -6,10 +6,12 @@
 import {
   chromeStorageGet,
   chromeStorageSet,
+  getDefaultEmacsBindingsEnabled,
   getDefaultSearchEngines,
   getDefaultSuggestionsEnabled,
   getDefaultTheme,
   getDefaultViewMode,
+  isValidEmacsBindingsEnabled,
   isValidSearchEngines,
   isValidSuggestionsEnabled,
   isValidTheme,
@@ -153,6 +155,30 @@ const setSuggestionsEnabled = async (enabled: boolean): Promise<boolean> => {
   }
 };
 
+const getEmacsBindingsEnabled = async (): Promise<boolean> => {
+  try {
+    const enabled = await chromeStorageGet(SyncStorageKey.EmacsBindingsEnabled);
+    return isValidEmacsBindingsEnabled(enabled)
+      ? enabled
+      : getDefaultEmacsBindingsEnabled();
+  } catch (error) {
+    logger.warn("getEmacsBindingsEnabled failed", { error });
+    return getDefaultEmacsBindingsEnabled();
+  }
+};
+
+const setEmacsBindingsEnabled = async (enabled: boolean): Promise<boolean> => {
+  try {
+    return await chromeStorageSet(SyncStorageKey.EmacsBindingsEnabled, enabled);
+  } catch (error) {
+    logger.warn("setEmacsBindingsEnabled failed", { error });
+    throw new StorageServiceError(
+      "Failed to save Emacs bindings enabled",
+      toError(error),
+    );
+  }
+};
+
 // サービスオブジェクトのエクスポート
 const createStorageService = (): StorageService => ({
   get: getStorage,
@@ -166,6 +192,8 @@ const createStorageService = (): StorageService => ({
   setSearchEngines,
   getSuggestionsEnabled,
   setSuggestionsEnabled,
+  getEmacsBindingsEnabled,
+  setEmacsBindingsEnabled,
 });
 
 export const storageService = createStorageService();

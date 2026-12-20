@@ -1,3 +1,4 @@
+import type React from "react";
 import Footer from "@/features/search/components/Footer/Footer";
 import Spinner from "@/features/search/components/Spinner/Spinner";
 import SettingsButton from "@/features/settings/components/SettingsButton/SettingsButton";
@@ -9,6 +10,8 @@ export interface ResultFooterProps {
   count?: number;
   /** 件数の代わりに短く見せる知らせ（「コピーしました」など） */
   notice?: string;
+  /** 設定ボタンの横に置く部品（ヘルプのボタンなど） */
+  leftContent?: React.ReactNode;
 }
 
 export default function ResultFooter({
@@ -16,13 +19,20 @@ export default function ResultFooter({
   loading,
   count,
   notice,
+  leftContent,
 }: ResultFooterProps) {
   const { t } = useTranslation();
+  const left = (
+    <div className="flex flex-row items-center space-x-1">
+      <SettingsButton className="dark:text-gray-400" />
+      {leftContent}
+    </div>
+  );
   if (notice) {
     return (
       <Footer className={`text-base ${className}`}>
         <div className="flex flex-row items-center justify-between space-x-2">
-          <SettingsButton className="dark:text-gray-400" />
+          {left}
           <p
             role="status"
             className="text-base font-bold text-right text-sky-500 dark:text-sky-400"
@@ -38,7 +48,7 @@ export default function ResultFooter({
     return (
       <Footer className={`text-base ${className}`}>
         <div className="flex flex-row items-center justify-between space-x-2">
-          <SettingsButton className="dark:text-gray-400" />
+          {left}
           <div className="flex flex-row items-center justify-center space-x-2">
             <p className="text-gray-400 ">{t("ui.loading")}</p>
             <Spinner active={loading} size="xs" />
@@ -51,7 +61,7 @@ export default function ResultFooter({
   return (
     <Footer className={`text-base ${className}`}>
       <div className="flex flex-row items-center justify-between space-x-2">
-        <SettingsButton className="dark:text-gray-400" />
+        {left}
         <p className="text-base font-bold text-right dark:text-gray-400">
           {count ?? 0} {t("ui.results")}
         </p>

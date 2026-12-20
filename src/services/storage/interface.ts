@@ -31,4 +31,8 @@ export interface StorageService {
   getSuggestionsEnabled: () => Promise<boolean>;
   /** Saves whether online suggestions are enabled. */
   setSuggestionsEnabled: (enabled: boolean) => Promise<boolean>;
+  /** Returns whether Emacs-style Ctrl+N / Ctrl+P navigation is enabled, falling back to the default (false). */
+  getEmacsBindingsEnabled: () => Promise<boolean>;
+  /** Saves whether Emacs-style Ctrl+N / Ctrl+P navigation is enabled. */
+  setEmacsBindingsEnabled: (enabled: boolean) => Promise<boolean>;
 }

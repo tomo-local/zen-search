@@ -1,7 +1,9 @@
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+import { DEFAULT_OPTIONS } from "./constants";
 import useEscapeKey from "./useEscapeKey";
+import useNavigationKey from "./useNavigationKey";
 import useSubmitKey from "./useSubmitKey";
 
 // jsdom を入れずに hook を呼ぶため、サーバー描画の中で hook の戻り値を取り出す
@@ -109,6 +111,65 @@ describe("useSubmitKey Tab handling", () => {
     handleTabKey(e);
 
     expect(onTab).not.toHaveBeenCalled();
+    expect(e.preventDefault).not.toHaveBeenCalled();
+  });
+});
+
+describe("useNavigationKey Emacs bindings", () => {
+  const ctrlKeyEvent = (
+    key: string,
+    native: { isComposing?: boolean; keyCode?: number } = {},
+  ) => {
+    const event = keyEvent(key, native);
+    return Object.assign(event, {
+      ctrlKey: true,
+      altKey: false,
+      metaKey: false,
+      shiftKey: false,
+    });
+  };
+
+  const setup = (enableEmacsBindings: boolean, isComposing = false) =>
+    renderHook(() =>
+      useNavigationKey(
+        { resultsLength: 3, isComposing },
+        { ...DEFAULT_OPTIONS, enableEmacsBindings },
+      ),
+    );
+
+  it.each(["n", "p"])("moves the selection on Ctrl+%s when enabled", (key) => {
+    const { handleNavigationKey } = setup(true);
+    const e = ctrlKeyEvent(key, { keyCode: 78 });
+
+    handleNavigationKey(e);
+
+    expect(e.preventDefault).toHaveBeenCalledOnce();
+  });
+
+  it("leaves Ctrl+N to the browser when the setting is off", () => {
+    const { handleNavigationKey } = setup(false);
+    const e = ctrlKeyEvent("n", { keyCode: 78 });
+
+    handleNavigationKey(e);
+
+    expect(e.preventDefault).not.toHaveBeenCalled();
+  });
+
+  it("leaves Ctrl+N to the IME while composing so candidates can be chosen", () => {
+    const { handleNavigationKey } = setup(true);
+    const e = ctrlKeyEvent("n", { isComposing: true, keyCode: 229 });
+
+    handleNavigationKey(e);
+
+    expect(e.preventDefault).not.toHaveBeenCalled();
+  });
+
+  it("leaves Ctrl+P to the IME while the composition state is set", () => {
+    const { handleNavigationKey } = setup(true, true);
+    const e = ctrlKeyEvent("p", { keyCode: 80 });
+
+    handleNavigationKey(e);
+
     expect(e.preventDefault).not.toHaveBeenCalled();
   });
 });

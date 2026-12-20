@@ -4,6 +4,7 @@ import clsx from "clsx";
 import type React from "react";
 import { useCallback, useId, useMemo } from "react";
 import Badge from "@/features/search/components/Badge/Badge";
+import HelpButton from "@/features/search/components/HelpButton/HelpButton";
 import ResultFooter from "@/features/search/components/ResultFooter/ResultFooter";
 import ResultList, {
   resultOptionId,
@@ -11,13 +12,17 @@ import ResultList, {
 import SearchInput, {
   commonClassName as searchInputClassName,
 } from "@/features/search/components/SearchInput/SearchInput";
+import ShortcutHelp from "@/features/search/components/ShortcutHelp/ShortcutHelp";
 import SquareBadge from "@/features/search/components/SquareBadge/SquareBadge";
 import useControlTab from "@/features/search/hooks/useControlTab";
 import useSearch from "@/features/search/hooks/useSearch";
 import useSearchKeyboard from "@/features/search/hooks/useSearchKeyboard";
+import { isListNavigationKey } from "@/features/search/hooks/useSearchKeyboard/helper";
 import useSearchResults from "@/features/search/hooks/useSearchResults";
 import useSearchShortcut from "@/features/search/hooks/useSearchShortcut";
+import { buildShortcutHelp } from "@/features/search/hooks/useSearchShortcut/helper";
 import useSelectResult from "@/features/search/hooks/useSelectResult";
+import useEmacsBindingsEnabled from "@/features/settings/hooks/useEmacsBindingsEnabled";
 import useSearchEngines from "@/features/settings/hooks/useSearchEngines";
 import useSuggestionsEnabled from "@/features/settings/hooks/useSuggestionsEnabled";
 import type { Result } from "@/services/result/types";
@@ -50,6 +55,7 @@ export default function SearchApp({
 
   const { searchEngines } = useSearchEngines();
   const { suggestionsEnabled } = useSuggestionsEnabled();
+  const { emacsBindingsEnabled } = useEmacsBindingsEnabled();
 
   const {
     results,
@@ -76,6 +82,31 @@ export default function SearchApp({
         : undefined,
     [resultsError, retry],
   );
+
+  const { isShortcutPressed, platform, showHelp, toggleHelp, closeHelp } =
+    useSearchShortcut();
+
+  // キー操作の一覧（今の設定で実際に効くキーだけ）
+  const helpSections = useMemo(
+    () =>
+      buildShortcutHelp({
+        isMac: platform === "mac",
+        emacsBindingsEnabled,
+      }).map((section) => ({
+        title: t(section.titleKey),
+        items: section.items.map((item) => ({
+          keys: item.keys,
+          description: t(item.descriptionKey),
+        })),
+      })),
+    [platform, emacsBindingsEnabled, t],
+  );
+
+  // ヘルプ表示中の Escape はヘルプだけ閉じる（閉じるのは useSearchShortcut の window の監視）
+  const handleEscapeKey = useCallback(() => {
+    if (showHelp) return;
+    onClose();
+  }, [showHelp, onClose]);
 
   const { handleSelect, copied } = useSelectResult({ onClose });
 
@@ -121,16 +152,14 @@ export default function SearchApp({
       onTab: handleTab,
       onBackspace: handleBackspace,
       onCloseTab: handleCloseTab,
-      onEscape: onClose,
+      onEscape: handleEscapeKey,
       onRetry: handleRetry,
     },
     {
       enableVimBindings: false,
-      enableEmacsBindings: false,
+      enableEmacsBindings: emacsBindingsEnabled,
     },
   );
-
-  const { isShortcutPressed } = useSearchShortcut();
 
   const handleShortcutKey = useCallback(
     (e: React.KeyboardEvent) => {
@@ -140,6 +169,29 @@ export default function SearchApp({
       }
     },
     [isShortcutPressed, onClose],
+  );
+
+  // 矢印キー以外で一覧の選択を動かすキー（PageUp/PageDown・Ctrl+N/P）を回す
+  const handleOtherKey = useCallback(
+    (e: React.KeyboardEvent) => {
+      handleShortcutKey(e);
+      if (e.defaultPrevented) return;
+      if (!showHelp && isListNavigationKey(e)) handleNavigationKey(e);
+    },
+    [handleShortcutKey, handleNavigationKey, showHelp],
+  );
+
+  // ヘルプ表示中は、隠れた一覧を動かしたり開いたりしない
+  const whenListVisible = useCallback(
+    (handler: (e: React.KeyboardEvent) => void) => (e: React.KeyboardEvent) => {
+      if (showHelp) {
+        // Tab でフォーカスが検索欄から出ないようにだけしておく（IME の変換中の Tab は SearchInput が先に除く）
+        if (e.key === "Tab") e.preventDefault();
+        return;
+      }
+      handler(e);
+    },
+    [showHelp],
   );
 
   const isSidepanel = variant === "sidepanel";
@@ -202,18 +254,29 @@ export default function SearchApp({
           onChange={(e) => {
             setQuery(e.target.value);
             resetSelectedIndex();
+            // 打ち始めたら検索に戻る
+            closeHelp();
           }}
-          onKeyDown={handleShortcutKey}
+          onKeyDown={handleOtherKey}
           onCompositionStart={() => setIsComposing(true)}
           onCompositionEnd={() => setIsComposing(false)}
-          onArrowUpDownKeyDown={handleNavigationKey}
-          onEnterKeyDown={handleEnter}
-          onTabKeyDown={handleTab_}
+          onArrowUpDownKeyDown={whenListVisible(handleNavigationKey)}
+          onEnterKeyDown={whenListVisible(handleEnter)}
+          onTabKeyDown={whenListVisible(handleTab_)}
           onEscapeKeyDown={handleEscape}
           onBackspaceKeyDown={handleBackspace_}
-          onDeleteKeyDown={handleCloseTabKey}
+          onDeleteKeyDown={whenListVisible(handleCloseTabKey)}
         />
         <div className="border-t border-gray-700 border-solid" />
+        {showHelp && (
+          <ShortcutHelp
+            title={t("help.title")}
+            closeLabel={t("help.close")}
+            sections={helpSections}
+            onClose={closeHelp}
+            className={isSidepanel ? "flex-1 min-h-0" : undefined}
+          />
+        )}
         <ResultList
           ref={listRef}
           id={listboxId}
@@ -224,7 +287,13 @@ export default function SearchApp({
           selectedIndex={selectedIndex}
           errorMessage={resultsError ? t(resultsError.messageKey) : undefined}
           onRetry={handleRetry}
-          className={isSidepanel ? "flex-1 min-h-0 flex flex-col" : undefined}
+          className={
+            showHelp
+              ? "hidden"
+              : isSidepanel
+                ? "flex-1 min-h-0 flex flex-col"
+                : undefined
+          }
           listClassName={isSidepanel ? "flex-1 overflow-y-auto" : "max-h-56"}
         />
         <div className="border-t border-gray-700 border-solid" />
@@ -232,6 +301,14 @@ export default function SearchApp({
           count={results.length}
           loading={resultsLoading}
           notice={copied ? t("ui.copied") : undefined}
+          leftContent={
+            <HelpButton
+              className="dark:text-gray-400"
+              label={t("help.open")}
+              pressed={showHelp}
+              onClick={toggleHelp}
+            />
+          }
         />
       </div>
     </Layout>

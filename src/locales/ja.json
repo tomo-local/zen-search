@@ -54,7 +54,35 @@
     "searchEngine": "検索エンジン",
     "suggestions": "サジェスト",
     "fetchSuggestions": "Web のサジェストを取得",
-    "open": "設定を開く"
+    "open": "設定を開く",
+    "keyboard": "キー操作",
+    "emacsBindings": "Ctrl+N / Ctrl+P で選択を上下"
+  },
+  "help": {
+    "title": "キー操作",
+    "open": "キー操作の一覧を表示",
+    "close": "閉じる",
+    "sections": {
+      "navigation": "移動",
+      "open": "開く",
+      "search": "検索",
+      "general": "全体"
+    },
+    "items": {
+      "moveSelection": "選択を上下に動かす",
+      "firstLast": "最初 / 最後の結果へ",
+      "movePage": "5件ずつ上下に動かす",
+      "open": "結果を開く(タブの結果はそのタブへ切り替える)",
+      "openBackground": "裏の新しいタブに開き、ポップアップは閉じない",
+      "openNewWindow": "新しいウィンドウに開く",
+      "openCurrentTab": "今のタブに開く",
+      "copyCalculation": "計算の結果で: 値をコピーする",
+      "switchType": "右に出ている種類(タブ・閉じたタブ など)に切り替える",
+      "backToAll": "検索欄が空のとき: すべてに戻す",
+      "closeTab": "選択中のタブを閉じる",
+      "toggleHelp": "この一覧を表示 / 隠す",
+      "close": "この一覧を閉じる。次にポップアップを閉じる"
+    }
   },
   "language": {
     "en": "English",
