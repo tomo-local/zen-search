@@ -26,10 +26,10 @@ Zen Search puts everything in one keyboard-driven popup. One shortcut, one searc
 
 - **Unified search** — Tabs, bookmarks, history, and browser suggestions in a single popup, searched in parallel
 - **Keyboard-first** — Open with `Cmd+T` / `Ctrl+T`, navigate with arrow keys, open with `Enter` — never leave the keyboard
-- **Built-in calculator** — Type `2 + 2` or `(12 * 8) / 3` and get the result inline
+- **Built-in calculator** — Type `2+2` or `(12*8)+4` and get the result inline
 - **Side panel mode** — Pin the search panel to your browser sidebar for persistent access
 - **Light / dark / system theme** — Matches your OS preference or set it manually
-- **Local search** — Tabs, bookmarks and history are searched inside your browser. Only the text you type is sent to your chosen search engine for suggestions
+- **Searches in your browser** — Tabs, bookmarks and history are searched locally. What you type is sent to your chosen search engine for suggestions, and site domains are sent to Google to fetch icons
 - **Chrome and Firefox** — Works on both major browsers
 - **Lightweight** — Minimal footprint; no impact on browsing performance
 
