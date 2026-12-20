@@ -20,6 +20,8 @@ const {
   SET_VIEW_MODE,
   GET_SEARCH_ENGINES,
   SET_SEARCH_ENGINES,
+  GET_SUGGESTIONS_ENABLED,
+  SET_SUGGESTIONS_ENABLED,
   QUERY_RESULT,
   SWITCH_VIEW_MODE,
 } = MessageType;
@@ -48,7 +50,9 @@ type RouterMessage =
   | { type: MessageType.GET_VIEW_MODE }
   | { type: MessageType.SET_VIEW_MODE; viewMode: string }
   | { type: MessageType.GET_SEARCH_ENGINES }
-  | { type: MessageType.SET_SEARCH_ENGINES; engines: string[] };
+  | { type: MessageType.SET_SEARCH_ENGINES; engines: string[] }
+  | { type: MessageType.GET_SUGGESTIONS_ENABLED }
+  | { type: MessageType.SET_SUGGESTIONS_ENABLED; enabled: boolean };
 
 function isRouterMessage(msg: unknown): msg is RouterMessage {
   if (typeof msg !== "object" || msg === null || !("type" in msg)) return false;
@@ -59,6 +63,7 @@ function isRouterMessage(msg: unknown): msg is RouterMessage {
     case MessageType.GET_THEME:
     case MessageType.GET_VIEW_MODE:
     case MessageType.GET_SEARCH_ENGINES:
+    case MessageType.GET_SUGGESTIONS_ENABLED:
       return true;
     case MessageType.SET_THEME:
       return (
@@ -72,6 +77,11 @@ function isRouterMessage(msg: unknown): msg is RouterMessage {
     case MessageType.SET_SEARCH_ENGINES:
       return (
         "engines" in msg && Array.isArray((msg as { engines: unknown }).engines)
+      );
+    case MessageType.SET_SUGGESTIONS_ENABLED:
+      return (
+        "enabled" in msg &&
+        typeof (msg as { enabled: unknown }).enabled === "boolean"
       );
     case MessageType.CREATE_TAB:
       return "url" in msg && typeof (msg as { url: unknown }).url === "string";
@@ -260,6 +270,31 @@ export function routeMessage(
         .catch((error) => {
           console.error("Error handling SET_SEARCH_ENGINES:", error);
           sendResponse(SET_SEARCH_ENGINES, false, response);
+        });
+      return true;
+    }
+
+    case GET_SUGGESTIONS_ENABLED: {
+      storageService
+        .getSuggestionsEnabled()
+        .then((enabled) =>
+          sendResponse(GET_SUGGESTIONS_ENABLED, enabled, response),
+        )
+        .catch((error) => {
+          console.error("Error handling GET_SUGGESTIONS_ENABLED:", error);
+          sendResponse(GET_SUGGESTIONS_ENABLED, true, response);
+        });
+      return true;
+    }
+
+    case SET_SUGGESTIONS_ENABLED: {
+      const { enabled } = message;
+      storageService
+        .setSuggestionsEnabled(enabled)
+        .then(() => sendResponse(SET_SUGGESTIONS_ENABLED, true, response))
+        .catch((error) => {
+          console.error("Error handling SET_SUGGESTIONS_ENABLED:", error);
+          sendResponse(SET_SUGGESTIONS_ENABLED, false, response);
         });
       return true;
     }

@@ -227,6 +227,47 @@ const setSearchEngines = async (
   }
 };
 
+const getSuggestionsEnabled = async (): Promise<boolean> => {
+  try {
+    const raw: unknown = await chrome.runtime.sendMessage({
+      type: MessageType.GET_SUGGESTIONS_ENABLED,
+    });
+    if (!isRuntimeResponse<boolean>(raw)) {
+      throw new RuntimeServiceError(
+        "Unexpected response shape from GET_SUGGESTIONS_ENABLED",
+      );
+    }
+    return raw.result;
+  } catch (error) {
+    if (error instanceof RuntimeServiceError) throw error;
+    logger.error("Failed to get suggestionsEnabled via runtime:", error);
+    throw new RuntimeServiceError(
+      "Failed to get suggestionsEnabled",
+      toError(error),
+    );
+  }
+};
+
+const setSuggestionsEnabled = async (enabled: boolean): Promise<void> => {
+  try {
+    const raw: unknown = await chrome.runtime.sendMessage({
+      type: MessageType.SET_SUGGESTIONS_ENABLED,
+      enabled,
+    });
+    // バックグラウンドで保存に失敗したときは result が false で返る
+    if (!isRuntimeResponse<boolean>(raw) || raw.result !== true) {
+      throw new RuntimeServiceError("Failed to save suggestionsEnabled");
+    }
+  } catch (error) {
+    if (error instanceof RuntimeServiceError) throw error;
+    logger.error("Failed to set suggestionsEnabled via runtime:", error);
+    throw new RuntimeServiceError(
+      "Failed to set suggestionsEnabled",
+      toError(error),
+    );
+  }
+};
+
 const createRuntimeService = (): RuntimeService => ({
   createTab,
   updateTab,
@@ -241,6 +282,8 @@ const createRuntimeService = (): RuntimeService => ({
   setViewMode,
   getSearchEngines,
   setSearchEngines,
+  getSuggestionsEnabled,
+  setSuggestionsEnabled,
 });
 
 export const runtimeService = createRuntimeService();

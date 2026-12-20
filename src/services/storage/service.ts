@@ -7,9 +7,11 @@ import {
   chromeStorageGet,
   chromeStorageSet,
   getDefaultSearchEngines,
+  getDefaultSuggestionsEnabled,
   getDefaultTheme,
   getDefaultViewMode,
   isValidSearchEngines,
+  isValidSuggestionsEnabled,
   isValidTheme,
   isValidViewMode,
 } from "./helper";
@@ -127,6 +129,30 @@ const setSearchEngines = async (
   }
 };
 
+const getSuggestionsEnabled = async (): Promise<boolean> => {
+  try {
+    const enabled = await chromeStorageGet(SyncStorageKey.SuggestionsEnabled);
+    return isValidSuggestionsEnabled(enabled)
+      ? enabled
+      : getDefaultSuggestionsEnabled();
+  } catch (error) {
+    logger.warn("getSuggestionsEnabled failed", { error });
+    return getDefaultSuggestionsEnabled();
+  }
+};
+
+const setSuggestionsEnabled = async (enabled: boolean): Promise<boolean> => {
+  try {
+    return await chromeStorageSet(SyncStorageKey.SuggestionsEnabled, enabled);
+  } catch (error) {
+    logger.warn("setSuggestionsEnabled failed", { error });
+    throw new StorageServiceError(
+      "Failed to save suggestions enabled",
+      toError(error),
+    );
+  }
+};
+
 // サービスオブジェクトのエクスポート
 const createStorageService = (): StorageService => ({
   get: getStorage,
@@ -138,6 +164,8 @@ const createStorageService = (): StorageService => ({
   setViewMode,
   getSearchEngines,
   setSearchEngines,
+  getSuggestionsEnabled,
+  setSuggestionsEnabled,
 });
 
 export const storageService = createStorageService();

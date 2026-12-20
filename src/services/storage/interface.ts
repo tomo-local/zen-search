@@ -27,4 +27,8 @@ export interface StorageService {
   getSearchEngines: () => Promise<Type.SearchEngineValue[]>;
   /** Saves the search engines list. */
   setSearchEngines: (engines: Type.SearchEngineValue[]) => Promise<boolean>;
+  /** Returns whether online suggestions are enabled, falling back to the default (true). */
+  getSuggestionsEnabled: () => Promise<boolean>;
+  /** Saves whether online suggestions are enabled. */
+  setSuggestionsEnabled: (enabled: boolean) => Promise<boolean>;
 }

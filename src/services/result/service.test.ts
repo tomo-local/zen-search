@@ -13,12 +13,18 @@ const makeDeps = (
     getRecent: vi.fn().mockResolvedValue([]),
   },
   historyService: { query: vi.fn().mockResolvedValue([]) },
-  suggestionService: { multiEngineQuery: vi.fn().mockResolvedValue([]) },
+  suggestionService: {
+    multiEngineQuery: vi.fn().mockResolvedValue([]),
+    directSearch: vi.fn().mockReturnValue([]),
+  },
   actionService: {
     isCalculation: vi.fn().mockReturnValue(false),
     calculate: vi.fn(),
   },
-  storageService: { getSearchEngines: vi.fn().mockResolvedValue(["google"]) },
+  storageService: {
+    getSearchEngines: vi.fn().mockResolvedValue(["google"]),
+    getSuggestionsEnabled: vi.fn().mockResolvedValue(true),
+  },
   ...overrides,
 });
 
@@ -230,5 +236,124 @@ describe("createResultService", () => {
     expect(deps.tabService.query).toHaveBeenCalledOnce();
     expect(deps.bookmarkService.query).toHaveBeenCalledOnce();
     expect(deps.historyService.query).toHaveBeenCalledOnce();
+  });
+
+  describe("online suggestions setting", () => {
+    const directItem = {
+      id: "direct",
+      type: "Suggestion" as const,
+      title: "secret",
+      url: "https://www.google.com/search?q=secret",
+      data: {
+        type: "Google" as const,
+        suggestion: "secret",
+        title: "secret",
+        url: "https://www.google.com/search?q=secret",
+        query: "secret",
+      },
+    };
+
+    it("fetches online suggestions when the setting is on (default)", async () => {
+      const deps = makeDeps();
+      const service = createResultService(deps);
+
+      await service.query({
+        filters: { query: "test", count: 10, categories: ["Suggestion"] },
+      });
+
+      expect(deps.suggestionService.multiEngineQuery).toHaveBeenCalledOnce();
+      expect(deps.suggestionService.directSearch).not.toHaveBeenCalled();
+    });
+
+    it("does not call the suggestion fetch when the setting is off", async () => {
+      const deps = makeDeps({
+        storageService: {
+          getSearchEngines: vi.fn().mockResolvedValue(["google"]),
+          getSuggestionsEnabled: vi.fn().mockResolvedValue(false),
+        },
+      });
+      const service = createResultService(deps);
+
+      await service.query({
+        filters: {
+          query: "secret",
+          count: 10,
+          categories: ["Tab", "History", "Bookmark", "Suggestion"],
+        },
+      });
+
+      expect(deps.suggestionService.multiEngineQuery).not.toHaveBeenCalled();
+    });
+
+    it("still returns the direct search rows for the chosen engines when the setting is off", async () => {
+      const directSearch = vi.fn().mockReturnValue([directItem]);
+      const deps = makeDeps({
+        suggestionService: {
+          multiEngineQuery: vi.fn().mockResolvedValue([]),
+          directSearch,
+        },
+        storageService: {
+          getSearchEngines: vi.fn().mockResolvedValue(["google"]),
+          getSuggestionsEnabled: vi.fn().mockResolvedValue(false),
+        },
+      });
+      const service = createResultService(deps);
+
+      const results = await service.query({
+        filters: {
+          query: "secret",
+          count: 10,
+          categories: ["Suggestion"],
+          searchEngines: ["google", "bing"],
+        },
+      });
+
+      expect(directSearch).toHaveBeenCalledWith(
+        expect.objectContaining({
+          query: "secret",
+          searchEngines: ["google", "bing"],
+        }),
+      );
+      expect(results).toEqual([directItem]);
+    });
+
+    it("reads the setting from storage on every query that includes suggestions", async () => {
+      const getSuggestionsEnabled = vi
+        .fn()
+        .mockResolvedValueOnce(true)
+        .mockResolvedValueOnce(false);
+      const deps = makeDeps({
+        storageService: {
+          getSearchEngines: vi.fn().mockResolvedValue(["google"]),
+          getSuggestionsEnabled,
+        },
+      });
+      const service = createResultService(deps);
+      const filters = {
+        query: "test",
+        count: 10,
+        categories: ["Suggestion" as const],
+      };
+
+      await service.query({ filters });
+      await service.query({ filters });
+
+      expect(getSuggestionsEnabled).toHaveBeenCalledTimes(2);
+      expect(deps.suggestionService.multiEngineQuery).toHaveBeenCalledOnce();
+      expect(deps.suggestionService.directSearch).toHaveBeenCalledOnce();
+    });
+
+    it("does not read the setting when suggestions are not requested", async () => {
+      const deps = makeDeps();
+      const service = createResultService(deps);
+
+      await service.query({
+        filters: { query: "test", count: 10, categories: ["Tab"] },
+      });
+
+      expect(deps.storageService.getSuggestionsEnabled).not.toHaveBeenCalled();
+      expect(deps.suggestionService.multiEngineQuery).not.toHaveBeenCalled();
+      expect(deps.suggestionService.directSearch).not.toHaveBeenCalled();
+    });
   });
 });

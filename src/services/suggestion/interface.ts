@@ -8,4 +8,9 @@ export interface SuggestionService {
   multiEngineQuery: (
     request: Type.MultiEngineQuerySuggestionsRequest,
   ) => Promise<Type.Suggestion[]>;
+  /**
+   * Builds only the "search the typed text" items for each engine.
+   * Makes no network request.
+   */
+  directSearch: (request: Type.DirectSearchRequest) => Type.Suggestion[];
 }

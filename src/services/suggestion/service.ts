@@ -102,6 +102,22 @@ const querySuggestions = async ({
 };
 
 /**
+ * 直接検索アイテムだけを各エンジン分生成する。ネットワークには一切アクセスしない。
+ * サジェスト取得をオフにしたときも、Enter で検索エンジンに渡す行として使う。
+ */
+const directSearchSuggestions = ({
+  query,
+  option,
+  searchEngines,
+}: Type.DirectSearchRequest): Type.Suggestion[] => {
+  if (!query?.trim()) return [];
+
+  return limitResults(option?.count)(
+    searchEngines.map((e) => buildDirectSearch(query, e)),
+  );
+};
+
+/**
  * 複数エンジン向けクエリ:
  * - 直接検索アイテムを各エンジン分生成（URL が異なるため重複排除しない）
  * - API サジェストはエンジン横断でタイトル重複排除して結合
@@ -114,9 +130,7 @@ const multiEngineQuerySuggestions = async ({
 }: Type.MultiEngineQuerySuggestionsRequest): Promise<Type.Suggestion[]> => {
   if (!query?.trim()) return [];
 
-  const directSearchItems = searchEngines.map((e) =>
-    buildDirectSearch(query, e),
-  );
+  const directSearchItems = directSearchSuggestions({ query, searchEngines });
 
   const apiResultsPerEngine = await Promise.all(
     searchEngines.map((e) => fetchApiSuggestions(query, e, signal)),
@@ -144,6 +158,7 @@ const multiEngineQuerySuggestions = async ({
 const createSuggestionService = (): SuggestionService => ({
   query: querySuggestions,
   multiEngineQuery: multiEngineQuerySuggestions,
+  directSearch: directSearchSuggestions,
 });
 
 export const suggestionService = createSuggestionService();

@@ -24,9 +24,15 @@ export type ResultServiceDependencies = {
   tabService: Pick<TabService, "query">;
   bookmarkService: Pick<BookmarkService, "query" | "getRecent">;
   historyService: Pick<HistoryService, "query">;
-  suggestionService: Pick<SuggestionService, "multiEngineQuery">;
+  suggestionService: Pick<
+    SuggestionService,
+    "multiEngineQuery" | "directSearch"
+  >;
   actionService: Pick<ActionService, "isCalculation" | "calculate">;
-  storageService: Pick<StorageService, "getSearchEngines">;
+  storageService: Pick<
+    StorageService,
+    "getSearchEngines" | "getSuggestionsEnabled"
+  >;
 };
 
 /** サービスのエクスポート */
@@ -91,18 +97,30 @@ export const createResultService = (
     }
 
     if (filters.categories.includes("Suggestion")) {
-      const engines = filters.searchEngines?.length
-        ? filters.searchEngines
-        : await deps.storageService.getSearchEngines();
+      const [engines, suggestionsEnabled] = await Promise.all([
+        filters.searchEngines?.length
+          ? filters.searchEngines
+          : deps.storageService.getSearchEngines(),
+        // UI から渡された値は信用せず、保存された設定を毎回読む
+        // （UI の初期値が既定のオンのまま問い合わせて、入力が外部へ漏れるのを防ぐ）
+        deps.storageService.getSuggestionsEnabled(),
+      ]);
+      const suggestionRequest = {
+        query: filters?.query ?? "",
+        searchEngines: engines,
+        option: { count },
+      };
       queryPromises.push(
-        deps.suggestionService
-          .multiEngineQuery({
-            query: filters?.query ?? "",
-            searchEngines: engines,
-            option: { count },
-            signal,
-          })
-          .then((result) => ({ service: "Suggestion", data: result }) as const),
+        (suggestionsEnabled
+          ? deps.suggestionService.multiEngineQuery({
+              ...suggestionRequest,
+              signal,
+            })
+          : // オフのときはネットワークに出ず、直接検索の行だけを作る
+            Promise.resolve(
+              deps.suggestionService.directSearch(suggestionRequest),
+            )
+        ).then((result) => ({ service: "Suggestion", data: result }) as const),
       );
     }
 
