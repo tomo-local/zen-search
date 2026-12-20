@@ -10,6 +10,8 @@ import {
   tabService,
   type UpdateTabRequest,
 } from "@/services/tab";
+import { usageService } from "@/services/usage";
+import { canRecordUsage } from "./usage";
 
 const {
   OPEN_POPUP,
@@ -29,6 +31,8 @@ const {
   SET_EMACS_BINDINGS_ENABLED,
   QUERY_RESULT,
   SWITCH_VIEW_MODE,
+  RECORD_USAGE,
+  CLEAR_USAGE,
 } = MessageType;
 
 // 送信元コンテキスト（popup / sidepanel）ごとに AbortController を管理する。
@@ -60,7 +64,9 @@ type RouterMessage =
   | { type: MessageType.GET_SUGGESTIONS_ENABLED }
   | { type: MessageType.SET_SUGGESTIONS_ENABLED; enabled: boolean }
   | { type: MessageType.GET_EMACS_BINDINGS_ENABLED }
-  | { type: MessageType.SET_EMACS_BINDINGS_ENABLED; enabled: boolean };
+  | { type: MessageType.SET_EMACS_BINDINGS_ENABLED; enabled: boolean }
+  | { type: MessageType.RECORD_USAGE; url: string; incognito?: boolean }
+  | { type: MessageType.CLEAR_USAGE };
 
 function isRouterMessage(msg: unknown): msg is RouterMessage {
   if (typeof msg !== "object" || msg === null || !("type" in msg)) return false;
@@ -73,7 +79,14 @@ function isRouterMessage(msg: unknown): msg is RouterMessage {
     case MessageType.GET_SEARCH_ENGINES:
     case MessageType.GET_SUGGESTIONS_ENABLED:
     case MessageType.GET_EMACS_BINDINGS_ENABLED:
+    case MessageType.CLEAR_USAGE:
       return true;
+    case MessageType.RECORD_USAGE: {
+      if (!("url" in msg) || typeof (msg as { url: unknown }).url !== "string")
+        return false;
+      const { incognito } = msg as { incognito?: unknown };
+      return incognito === undefined || typeof incognito === "boolean";
+    }
     case MessageType.SET_THEME:
       return (
         "theme" in msg && typeof (msg as { theme: unknown }).theme === "string"
@@ -374,6 +387,37 @@ export function routeMessage(
         .catch((error) => {
           console.error("Error handling SET_EMACS_BINDINGS_ENABLED:", error);
           sendResponse(SET_EMACS_BINDINGS_ENABLED, false, response);
+        });
+      return true;
+    }
+
+    case RECORD_USAGE: {
+      const { url, incognito } = message;
+      canRecordUsage(incognito, sender)
+        .then((allowed) => (allowed ? usageService.record({ url }) : undefined))
+        .then(() => sendResponse(RECORD_USAGE, true, response))
+        .catch((error) => {
+          console.error("Error handling RECORD_USAGE:", error);
+          sendResponse(RECORD_USAGE, false, response);
+        });
+      return true;
+    }
+
+    case CLEAR_USAGE: {
+      usageService
+        .clear()
+        .then(() => {
+          sendResponse(CLEAR_USAGE, true, response);
+          // 開いているポップアップ・サイドパネルのローカルのキャッシュを捨て、並びをすぐ戻す
+          chrome.runtime
+            .sendMessage({ type: MessageType.INVALIDATE_CACHE, kind: "Usage" })
+            .catch(() => {
+              // 受け取るページが無いときは正常系
+            });
+        })
+        .catch((error) => {
+          console.error("Error handling CLEAR_USAGE:", error);
+          sendResponse(CLEAR_USAGE, false, response);
         });
       return true;
     }

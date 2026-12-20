@@ -9,9 +9,11 @@ import SignalIcon from "@heroicons/react/16/solid/SignalIcon";
 import SignalSlashIcon from "@heroicons/react/16/solid/SignalSlashIcon";
 import Squares2X2Icon from "@heroicons/react/16/solid/Squares2X2Icon";
 import SunIcon from "@heroicons/react/16/solid/SunIcon";
+import TrashIcon from "@heroicons/react/16/solid/TrashIcon";
 import { CheckCircleIcon } from "@heroicons/react/20/solid";
 import clsx from "clsx";
 import { useCallback, useContext } from "react";
+import useClearUsage from "@/features/settings/hooks/useClearUsage";
 import useEmacsBindingsEnabled from "@/features/settings/hooks/useEmacsBindingsEnabled";
 import useSearchEngines from "@/features/settings/hooks/useSearchEngines";
 import useSuggestionsEnabled from "@/features/settings/hooks/useSuggestionsEnabled";
@@ -59,6 +61,7 @@ export default function SettingsButton(props: SettingsButtonProps) {
     useSuggestionsEnabled();
   const { emacsBindingsEnabled, toggleEmacsBindingsEnabled } =
     useEmacsBindingsEnabled();
+  const { status: clearUsageStatus, clearUsage } = useClearUsage();
 
   const handleViewModeChange = useCallback(
     async (value: ViewModeValue) => {
@@ -251,6 +254,34 @@ export default function SettingsButton(props: SettingsButtonProps) {
             <CheckCircleIcon className="flex-none ml-auto size-5" />
           )}
         </button>
+        <div className="border-t border-gray-200 dark:border-gray-600 my-1" />
+        <div className="px-3 py-1 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">
+          {t("settings.usage")}
+        </div>
+        <button
+          type="button"
+          disabled={clearUsageStatus === "clearing"}
+          title={t("settings.usageNote")}
+          className={itemClassName}
+          onClick={clearUsage}
+        >
+          <TrashIcon className="size-5" />
+          <div className="min-w-24">{t("settings.clearUsage")}</div>
+          {clearUsageStatus === "cleared" && (
+            <span className="flex items-center ml-auto space-x-1 text-xs">
+              <CheckCircleIcon className="flex-none size-4" />
+              <span>{t("settings.usageCleared")}</span>
+            </span>
+          )}
+          {clearUsageStatus === "failed" && (
+            <span className="ml-auto text-xs text-red-500">
+              {t("settings.usageClearFailed")}
+            </span>
+          )}
+        </button>
+        <p className="max-w-60 px-3 pb-2 text-xs text-gray-500 dark:text-gray-400">
+          {t("settings.usageNote")}
+        </p>
       </PopoverPanel>
     </Popover>
   );

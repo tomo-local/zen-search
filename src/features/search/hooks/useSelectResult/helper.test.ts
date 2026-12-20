@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { planSelect } from "./helper";
+import type { Kind, Result } from "@/services/result/types";
+import { planSelect, planUsageRecord } from "./helper";
 
 describe("planSelect", () => {
   it("switches to the tab and closes the view for a tab result", () => {
@@ -117,5 +118,43 @@ describe("planSelect for an open-url result", () => {
       disposition: "currentTab",
       closeView: true,
     });
+  });
+});
+
+describe("planUsageRecord", () => {
+  const result = (type: Kind, data: object = {}): Result<Kind> =>
+    ({
+      id: `${type}-1`,
+      type,
+      title: "Page",
+      url: "https://example.com/page",
+      data,
+    }) as unknown as Result<Kind>;
+
+  it("records tabs, bookmarks and history entries by URL", () => {
+    expect(planUsageRecord(result("Tab", { incognito: false }))).toEqual({
+      url: "https://example.com/page",
+      incognito: false,
+    });
+    expect(planUsageRecord(result("Bookmark"))).toEqual({
+      url: "https://example.com/page",
+    });
+    expect(planUsageRecord(result("History"))).toEqual({
+      url: "https://example.com/page",
+    });
+  });
+
+  it("marks an incognito tab so that it is not recorded", () => {
+    expect(planUsageRecord(result("Tab", { incognito: true }))).toEqual({
+      url: "https://example.com/page",
+      incognito: true,
+    });
+  });
+
+  it("does not record suggestions, actions or recently closed tabs", () => {
+    expect(planUsageRecord(result("Suggestion"))).toBeNull();
+    expect(planUsageRecord(result("Action.Calculation"))).toBeNull();
+    expect(planUsageRecord(result("Session"))).toBeNull();
+    expect(planUsageRecord(result("Action.OpenUrl"))).toBeNull();
   });
 });

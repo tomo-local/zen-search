@@ -55,11 +55,31 @@ export enum MessageType {
   SET_SUGGESTIONS_ENABLED = "SET_SUGGESTIONS_ENABLED",
   GET_EMACS_BINDINGS_ENABLED = "GET_EMACS_BINDINGS_ENABLED",
   SET_EMACS_BINDINGS_ENABLED = "SET_EMACS_BINDINGS_ENABLED",
+  // Selected result records (chrome.storage.local only)
+  RECORD_USAGE = "RECORD_USAGE",
+  CLEAR_USAGE = "CLEAR_USAGE",
   // Background → UI notification when storage changes
   STORAGE_CHANGED = "STORAGE_CHANGED",
 }
 
-export type InvalidateCacheKind = "Tab" | "Bookmark" | "History" | "Session";
+/** 結果を選んだことを記録する依頼（UI → background） */
+export interface RecordUsageMessageRequest {
+  /** 選んだページの URL */
+  url: string;
+  /** シークレットウィンドウの中で選んだ、またはシークレットのタブを選んだときは true。記録しない */
+  incognito?: boolean;
+}
+
+/**
+ * キャッシュを捨てる理由になった変更の種類。
+ * "Usage" は選んだ記録が消されたこと（タブ・ブックマーク・履歴の並びが変わる）
+ */
+export type InvalidateCacheKind =
+  | "Tab"
+  | "Bookmark"
+  | "History"
+  | "Session"
+  | "Usage";
 
 export interface SwitchViewModeRequest {
   type: MessageType.SWITCH_VIEW_MODE;

@@ -3,6 +3,7 @@ import type {
   QueryResultsRequest,
   Result,
 } from "@/services/result/types";
+import type { RecordUsageMessageRequest } from "@/services/runtime/types";
 import type { RestoreSessionRequest } from "@/services/session/types";
 import type {
   SearchEngineValue,
@@ -56,4 +57,11 @@ export interface RuntimeService {
   getEmacsBindingsEnabled: () => Promise<boolean>;
   /** Persists whether Emacs-style Ctrl+N / Ctrl+P navigation is enabled via the background. */
   setEmacsBindingsEnabled: (enabled: boolean) => Promise<void>;
+  /**
+   * Records a selected result (URL and time) on this device via the background.
+   * Does nothing in an incognito context. Never throws: a failed record must not block opening the result.
+   */
+  recordUsage: (request: RecordUsageMessageRequest) => Promise<void>;
+  /** Deletes all selected result records via the background. */
+  clearUsage: () => Promise<void>;
 }

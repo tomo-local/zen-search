@@ -12,7 +12,7 @@ zen-search のサービス層はレイヤードアーキテクチャをベース
 
 | サービス | 責務 |
 | --- | --- |
-| `result` | すべてのソースサービスから並列で結果を集約し、ファジー検索を適用して統合された結果一覧を返す |
+| `result` | すべてのソースサービスから並列で結果を集約し、ファジー検索を適用し、同じページをまとめ（タブ > ブックマーク > 履歴）、よく選ぶ順に並べて統合された結果一覧を返す |
 
 ### ドメインサービス
 
@@ -34,6 +34,7 @@ Chrome API や外部システムをラップし、型付きインターフェー
 | `session` | `chrome.sessions` のラッパー — 最近閉じたタブ・ウィンドウの一覧と復元 |
 | `suggestion` | 外部検索サジェスト API のラッパー — 複数エンジンにまたがるサジェストの取得と重複排除 |
 | `storage` | `chrome.storage.sync` のラッパー — ユーザー設定の永続化と変更購読 |
+| `usage` | `chrome.storage.local` のラッパー — 選んだ結果（URL と日時、最大500件）をこの端末の中だけに記録し、消す |
 | `content` | `chrome.action` のラッパー — 拡張機能のポップアップまたはサイドパネルの開閉 |
 | `runtime` | `chrome.runtime` を通じた UI とバックグラウンドのサービスワーカー間の型付き IPC ブリッジ |
 
@@ -52,6 +53,7 @@ UI
                      ├─ historyService.query()
                      ├─ sessionService.query()
                      ├─ suggestionService.query()
+                     ├─ usageService.getEntries()
                      └─ actionService.calculate()
 ```
 

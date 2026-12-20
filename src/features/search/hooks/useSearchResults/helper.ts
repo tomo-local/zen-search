@@ -34,8 +34,20 @@ export function isInvalidateCacheMessage(message: unknown): message is {
     (m.kind === "Tab" ||
       m.kind === "Bookmark" ||
       m.kind === "History" ||
-      m.kind === "Session")
+      m.kind === "Session" ||
+      m.kind === "Usage")
   );
+}
+
+/**
+ * 変更の種類から、結果が変わるカテゴリを求める
+ *
+ * 選んだ記録（"Usage"）はタブ・ブックマーク・履歴の並びに効くので、その三つを返す。
+ * @param kind - 変更の種類
+ * @returns 結果が変わるカテゴリ
+ */
+export function kindsAffectedBy(kind: InvalidateCacheKind): Kind[] {
+  return kind === "Usage" ? ["Tab", "Bookmark", "History"] : [kind];
 }
 
 /**
@@ -95,10 +107,14 @@ export function generateScopedCacheKey(
  */
 export function invalidateLocalCache<T>(
   cache: Map<string, CacheEntry<T>>,
-  kind: Kind,
+  kind: InvalidateCacheKind,
 ): void {
+  const kinds = kindsAffectedBy(kind);
   for (const [key, entry] of cache) {
-    if (entry.scope === "local" && entry.categories?.includes(kind)) {
+    if (
+      entry.scope === "local" &&
+      entry.categories?.some((c) => kinds.includes(c))
+    ) {
       cache.delete(key);
     }
   }

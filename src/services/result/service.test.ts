@@ -1,9 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Action } from "@/services/action/types";
+import type { Bookmark } from "@/services/bookmark/types";
+import type { History } from "@/services/history/types";
 import type { Session } from "@/services/session/types";
+import type { Suggestion } from "@/services/suggestion/types";
 import type { Tab } from "@/services/tab/types";
 import type { ResultServiceDependencies } from "./service";
 import { createResultService } from "./service";
+
+const NOW = 1_700_000_000_000;
 
 const makeDeps = (
   overrides: Partial<ResultServiceDependencies> = {},
@@ -28,6 +33,8 @@ const makeDeps = (
     getSearchEngines: vi.fn().mockResolvedValue(["google"]),
     getSuggestionsEnabled: vi.fn().mockResolvedValue(true),
   },
+  usageService: { getEntries: vi.fn().mockResolvedValue([]) },
+  now: () => NOW,
   ...overrides,
 });
 
@@ -705,6 +712,267 @@ describe("createResultService", () => {
       });
 
       expect(results[0]?.score).toEqual(expect.any(Number));
+    });
+  });
+
+  describe("merging duplicate pages", () => {
+    const tabAt = (url: string, title = "Docs page"): Tab => ({
+      id: `tab-${url}`,
+      type: "Tab",
+      title,
+      url,
+      data: { id: 1, windowId: 1, lastAccessed: 0 } as Tab["data"],
+    });
+    const bookmarkAt = (url: string, title = "Docs page"): Bookmark => ({
+      id: `bookmark-${url}`,
+      type: "Bookmark",
+      title,
+      url,
+      data: { id: url, title, url } as Bookmark["data"],
+    });
+    const historyAt = (url: string, title = "Docs page"): History => ({
+      id: `history-${url}`,
+      type: "History",
+      title,
+      url,
+      data: { id: url, title, url } as History["data"],
+    });
+    const local = (deps: {
+      tabs?: Tab[];
+      bookmarks?: Bookmark[];
+      history?: History[];
+    }) =>
+      makeDeps({
+        tabService: { query: vi.fn().mockResolvedValue(deps.tabs ?? []) },
+        bookmarkService: {
+          query: vi.fn().mockResolvedValue(deps.bookmarks ?? []),
+          getRecent: vi.fn().mockResolvedValue(deps.bookmarks ?? []),
+        },
+        historyService: {
+          query: vi.fn().mockResolvedValue(deps.history ?? []),
+        },
+      });
+    const categories = ["Tab", "Bookmark", "History"] as const;
+
+    it("keeps only the tab when a tab, a bookmark and a history entry share a URL", async () => {
+      const service = createResultService(
+        local({
+          tabs: [tabAt("https://docs.test/guide")],
+          bookmarks: [bookmarkAt("https://docs.test/guide/")],
+          history: [historyAt("https://docs.test/guide#intro")],
+        }),
+      );
+
+      const results = await service.query({
+        filters: { query: "docs", count: 30, categories: [...categories] },
+      });
+
+      expect(results.map((r) => r.type)).toEqual(["Tab"]);
+    });
+
+    it("keeps the bookmark over the history entry when no tab is open", async () => {
+      const service = createResultService(
+        local({
+          bookmarks: [bookmarkAt("https://docs.test/guide")],
+          history: [historyAt("https://docs.test/guide")],
+        }),
+      );
+
+      const results = await service.query({
+        filters: { query: "docs", count: 30, categories: [...categories] },
+      });
+
+      expect(results.map((r) => r.type)).toEqual(["Bookmark"]);
+    });
+
+    it("treats URLs with different query strings as different pages", async () => {
+      const service = createResultService(
+        local({
+          tabs: [tabAt("https://docs.test/item?id=1")],
+          history: [historyAt("https://docs.test/item?id=2")],
+        }),
+      );
+
+      const results = await service.query({
+        filters: { query: "docs", count: 30, categories: [...categories] },
+      });
+
+      expect(results.map((r) => r.type)).toEqual(["Tab", "History"]);
+    });
+
+    it("shows the tab at the position of a closer matching bookmark", async () => {
+      const service = createResultService(
+        local({
+          tabs: [tabAt("https://docs.test/guide", "Guide for handbooks")],
+          bookmarks: [bookmarkAt("https://docs.test/guide", "handbook")],
+          history: [historyAt("https://other.test/", "Handbook archive")],
+        }),
+      );
+
+      const results = await service.query({
+        filters: { query: "handbook", count: 30, categories: [...categories] },
+      });
+
+      expect(results.map((r) => r.type)).toEqual(["Tab", "History"]);
+      expect(results[0]?.title).toBe("Guide for handbooks");
+    });
+
+    it("also merges duplicates when the query is empty", async () => {
+      const service = createResultService(
+        local({
+          tabs: [tabAt("https://docs.test/")],
+          bookmarks: [bookmarkAt("https://docs.test")],
+          history: [historyAt("https://other.test/")],
+        }),
+      );
+
+      const results = await service.query({
+        filters: { count: 30, categories: [...categories] },
+      });
+
+      expect(results.map((r) => r.type)).toEqual(["Tab", "History"]);
+    });
+
+    it("does not merge suggestions or recently closed tabs with local pages", async () => {
+      const url = "https://docs.test/guide";
+      const session: Session = {
+        id: "session:1",
+        type: "Session",
+        title: "Docs page",
+        url,
+        data: {
+          sessionId: "1",
+          kind: "tab",
+          title: "Docs page",
+          url,
+          lastModified: 0,
+          tabCount: 1,
+        },
+      };
+      const suggestion = {
+        id: "suggestion-google-docs",
+        type: "Suggestion",
+        title: "Docs page",
+        url,
+        data: {},
+      } as unknown as Suggestion;
+      const deps = makeDeps({
+        tabService: { query: vi.fn().mockResolvedValue([tabAt(url)]) },
+        sessionService: { query: vi.fn().mockResolvedValue([session]) },
+        suggestionService: {
+          multiEngineQuery: vi.fn().mockResolvedValue([suggestion]),
+          directSearch: vi.fn().mockReturnValue([]),
+        },
+      });
+      const service = createResultService(deps);
+
+      const results = await service.query({
+        filters: {
+          query: "docs",
+          count: 30,
+          categories: ["Tab", "Session", "Suggestion"],
+        },
+      });
+
+      expect(results.map((r) => r.type).sort()).toEqual([
+        "Session",
+        "Suggestion",
+        "Tab",
+      ]);
+    });
+  });
+
+  describe("ranking by usage", () => {
+    const historyAt = (url: string, title: string): History => ({
+      id: `history-${url}`,
+      type: "History",
+      title,
+      url,
+      data: { id: url, title, url } as History["data"],
+    });
+    const pages = [
+      historyAt("https://a.test/", "Project notes"),
+      historyAt("https://b.test/", "Project notes"),
+    ];
+
+    it("moves a page the user selects often above an equally matching page", async () => {
+      const deps = makeDeps({
+        historyService: { query: vi.fn().mockResolvedValue(pages) },
+        usageService: {
+          getEntries: vi.fn().mockResolvedValue([
+            { url: "https://b.test", at: NOW - 1000 },
+            { url: "https://b.test", at: NOW - 2000 },
+          ]),
+        },
+      });
+      const service = createResultService(deps);
+
+      const results = await service.query({
+        filters: { query: "project", count: 30, categories: ["History"] },
+      });
+
+      expect(results.map((r) => r.url)).toEqual([
+        "https://b.test/",
+        "https://a.test/",
+      ]);
+    });
+
+    it("keeps the Fuse order when nothing has been selected", async () => {
+      const deps = makeDeps({
+        historyService: { query: vi.fn().mockResolvedValue(pages) },
+      });
+      const service = createResultService(deps);
+
+      const results = await service.query({
+        filters: { query: "project", count: 30, categories: ["History"] },
+      });
+
+      expect(results.map((r) => r.url)).toEqual([
+        "https://a.test/",
+        "https://b.test/",
+      ]);
+    });
+
+    it("lowers the score by the usage bonus so the UI merge keeps the same order", async () => {
+      const deps = makeDeps({
+        historyService: { query: vi.fn().mockResolvedValue(pages) },
+        usageService: {
+          getEntries: vi
+            .fn()
+            .mockResolvedValue([{ url: "https://b.test", at: NOW }]),
+        },
+      });
+      const service = createResultService(deps);
+
+      const results = await service.query({
+        filters: {
+          query: "project",
+          count: 30,
+          categories: ["History"],
+          scope: "local",
+        },
+      });
+
+      const [first, second] = results;
+      expect(first?.url).toBe("https://b.test/");
+      expect(first?.score).toBeLessThan(second?.score ?? 0);
+    });
+
+    it("does not read the usage records for the suggestion scope or an empty query", async () => {
+      const deps = makeDeps();
+      const service = createResultService(deps);
+
+      await service.query({
+        filters: {
+          query: "project",
+          count: 30,
+          categories: ["History", "Suggestion"],
+          scope: "suggestion",
+        },
+      });
+      await service.query({ filters: { count: 30, categories: ["History"] } });
+
+      expect(deps.usageService.getEntries).not.toHaveBeenCalled();
     });
   });
 });

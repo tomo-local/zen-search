@@ -56,7 +56,12 @@
     "fetchSuggestions": "Web のサジェストを取得",
     "open": "設定を開く",
     "keyboard": "キー操作",
-    "emacsBindings": "Ctrl+N / Ctrl+P で選択を上下"
+    "emacsBindings": "Ctrl+N / Ctrl+P で選択を上下",
+    "usage": "選んだ記録",
+    "clearUsage": "選んだ記録を消す",
+    "usageCleared": "消しました",
+    "usageClearFailed": "消せませんでした",
+    "usageNote": "この端末の中だけに保存し、よく選ぶ結果を上に並べるのに使う"
   },
   "help": {
     "title": "キー操作",

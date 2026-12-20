@@ -26,6 +26,7 @@ export interface Result<T extends Kind> {
   data: ResultData<T>;
   /**
    * Fuse.js のスコア（0 が完全一致、大きいほど遠い）。クエリがあるときだけ付く。
+   * タブ・ブックマーク・履歴は、よく選ぶほど加点の分だけ小さくなる（負にもなる）。
    * UI が範囲ごとに分けて受け取った結果を、まとめて検索したときと同じ順に並べるのに使う。
    */
   score?: number;

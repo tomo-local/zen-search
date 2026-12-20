@@ -32,6 +32,8 @@ Cross-feature resources organized by type:
 
 Current persisted keys: `theme` (`ThemeValue`) and `viewMode` (`ViewModeValue`).
 
+The selection history for ranking is not a setting: it lives in `chrome.storage.local` (never synced) and is owned by the `usage` service.
+
 To add a new persisted setting:
 1. Add a key to `SyncStorageKey` enum in `src/services/storage/types.ts`
 2. Add the value type to `SyncStorage` interface

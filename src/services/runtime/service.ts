@@ -18,7 +18,11 @@ import { KEEPALIVE_INTERVAL_MS } from "./constants";
 import runtimeServiceDependencies from "./container";
 import type { RuntimeService } from "./interface";
 import { logger, RuntimeServiceError, toError } from "./internal";
-import { isRuntimeResponse, MessageType } from "./types";
+import {
+  isRuntimeResponse,
+  MessageType,
+  type RecordUsageMessageRequest,
+} from "./types";
 
 function connectPort(
   name: string,
@@ -333,6 +337,41 @@ const setEmacsBindingsEnabled = async (enabled: boolean): Promise<void> => {
   }
 };
 
+const recordUsage = async ({
+  url,
+  incognito,
+}: RecordUsageMessageRequest): Promise<void> => {
+  // split モードのシークレットのページでは、ここで止めて background にも送らない
+  const inIncognito =
+    incognito === true || chrome.extension?.inIncognitoContext === true;
+  if (inIncognito) return;
+  try {
+    await chrome.runtime.sendMessage({
+      type: MessageType.RECORD_USAGE,
+      url,
+    });
+  } catch (error) {
+    // 記録できなくても結果は開けるので、ログだけ残す
+    logger.error("Failed to record usage via runtime:", error);
+  }
+};
+
+const clearUsage = async (): Promise<void> => {
+  try {
+    const raw: unknown = await chrome.runtime.sendMessage({
+      type: MessageType.CLEAR_USAGE,
+    });
+    // バックグラウンドで消せなかったときは result が false で返る
+    if (!isRuntimeResponse<boolean>(raw) || raw.result !== true) {
+      throw new RuntimeServiceError("Failed to clear usage");
+    }
+  } catch (error) {
+    if (error instanceof RuntimeServiceError) throw error;
+    logger.error("Failed to clear usage via runtime:", error);
+    throw new RuntimeServiceError("Failed to clear usage", toError(error));
+  }
+};
+
 const createRuntimeService = (): RuntimeService => ({
   createTab,
   updateTab,
@@ -352,6 +391,8 @@ const createRuntimeService = (): RuntimeService => ({
   setSuggestionsEnabled,
   getEmacsBindingsEnabled,
   setEmacsBindingsEnabled,
+  recordUsage,
+  clearUsage,
 });
 
 export const runtimeService = createRuntimeService();

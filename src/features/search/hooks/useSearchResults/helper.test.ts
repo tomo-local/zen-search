@@ -5,6 +5,7 @@ import type { Kind, Result } from "@/services/result";
 import type { ResultServiceDependencies } from "@/services/result/service";
 import { createResultService } from "@/services/result/service";
 import { MessageType } from "@/services/runtime/types";
+import type { UsageEntry } from "@/services/usage/types";
 import { ERROR_CODES, ERROR_MESSAGE_KEYS } from "./constants";
 import {
   excludeRemovedTabs,
@@ -13,6 +14,7 @@ import {
   getFailureHandling,
   invalidateLocalCache,
   isInvalidateCacheMessage,
+  kindsAffectedBy,
   mergeResultParts,
   resolveResultParts,
   toResultError,
@@ -93,6 +95,15 @@ describe("isInvalidateCacheMessage", () => {
     ).toBe(true);
   });
 
+  it("accepts a cache invalidation for a cleared selection history", () => {
+    expect(
+      isInvalidateCacheMessage({
+        type: MessageType.INVALIDATE_CACHE,
+        kind: "Usage",
+      }),
+    ).toBe(true);
+  });
+
   it("rejects an unknown kind", () => {
     expect(
       isInvalidateCacheMessage({
@@ -131,6 +142,16 @@ describe("generateScopedCacheKey", () => {
   });
 });
 
+describe("kindsAffectedBy", () => {
+  it("maps a cleared selection history to tabs, bookmarks and history", () => {
+    expect(kindsAffectedBy("Usage")).toEqual(["Tab", "Bookmark", "History"]);
+  });
+
+  it("maps other kinds to themselves", () => {
+    expect(kindsAffectedBy("Session")).toEqual(["Session"]);
+  });
+});
+
 describe("invalidateLocalCache", () => {
   const entry = (
     key: string,
@@ -162,6 +183,19 @@ describe("invalidateLocalCache", () => {
     invalidateLocalCache(cache, "Session");
 
     expect([...cache.keys()]).toEqual(["tabs"]);
+  });
+
+  it("drops local tab, bookmark and history entries when the selection history is cleared", () => {
+    const cache = new Map([
+      entry("tabs", "local", ["Tab"]),
+      entry("history", "local", ["History", "Session"]),
+      entry("closed", "local", ["Session"]),
+      entry("s", "suggestion", ["Tab", "Suggestion"]),
+    ]);
+
+    invalidateLocalCache(cache, "Usage");
+
+    expect([...cache.keys()]).toEqual(["closed", "s"]);
   });
 
   it("keeps suggestion entries so that a page load does not refetch suggestions", () => {
@@ -245,7 +279,7 @@ describe("mergeResultParts with the result service", () => {
       data: {},
     }) as unknown as Result<Kind>;
 
-  const makeService = (query: string) => {
+  const makeService = (query: string, usage: UsageEntry[] = []) => {
     const deps: ResultServiceDependencies = {
       tabService: {
         query: vi
@@ -265,12 +299,12 @@ describe("mergeResultParts with the result service", () => {
         getRecent: vi.fn().mockResolvedValue([]),
       },
       historyService: {
-        query: vi
-          .fn()
-          .mockResolvedValue([
-            item("History", 5, "React hooks", "https://react.dev/hooks"),
-            item("History", 6, "りあくと", "https://example.com/kana"),
-          ]),
+        query: vi.fn().mockResolvedValue([
+          item("History", 5, "React hooks", "https://react.dev/hooks"),
+          item("History", 6, "りあくと", "https://example.com/kana"),
+          // タブ 1 と同じページ。まとめられて出ない
+          item("History", 7, "React", "https://react.dev/#top"),
+        ]),
       },
       suggestionService: {
         multiEngineQuery: vi
@@ -293,6 +327,8 @@ describe("mergeResultParts with the result service", () => {
         getSearchEngines: vi.fn().mockResolvedValue(["google"]),
         getSuggestionsEnabled: vi.fn().mockResolvedValue(true),
       },
+      usageService: { getEntries: vi.fn().mockResolvedValue(usage) },
+      now: () => 1_000_000,
     };
     return createResultService(deps);
   };
@@ -320,6 +356,56 @@ describe("mergeResultParts with the result service", () => {
       );
     },
   );
+
+  it.each(["react", "リアクト", "hooks"])(
+    "keeps the same order with usage bonuses applied: %s",
+    async (query) => {
+      const service = makeService(query, [
+        { url: "https://example.com/kana", at: 1_000_000 },
+        { url: "https://react.example", at: 1_000_000 },
+        { url: "https://react.example", at: 900_000 },
+      ]);
+      const filters = {
+        query,
+        count: 100,
+        categories: ["Tab", "Bookmark", "History", "Suggestion"] as Kind[],
+      };
+
+      const all = await service.query({ filters });
+      const local = await service.query({
+        filters: { ...filters, scope: "local" },
+      });
+      const suggestions = await service.query({
+        filters: { ...filters, scope: "suggestion" },
+      });
+
+      expect(mergeResultParts(local, suggestions).map((r) => r.id)).toEqual(
+        all.map((r) => r.id),
+      );
+    },
+  );
+
+  it("puts a page the user selects often above web suggestions", async () => {
+    const service = makeService("react", [
+      { url: "https://react.example", at: 1_000_000 },
+    ]);
+    const filters = {
+      query: "react",
+      count: 100,
+      categories: ["Tab", "Bookmark", "History", "Suggestion"] as Kind[],
+    };
+
+    const local = await service.query({
+      filters: { ...filters, scope: "local" },
+    });
+    const suggestions = await service.query({
+      filters: { ...filters, scope: "suggestion" },
+    });
+
+    const merged = mergeResultParts(local, suggestions).map((r) => r.id);
+    expect(merged[0]).toBe("bookmark-4");
+    expect(merged).not.toContain("history-7");
+  });
 });
 
 describe("resolveResultParts", () => {

@@ -12,7 +12,7 @@ Orchestrate multiple infrastructure services to fulfill a single use case.
 
 | Service | Responsibility |
 | --- | --- |
-| `result` | Aggregates results from all source services in parallel, applies fuzzy search, and returns a unified result list |
+| `result` | Aggregates results from all source services in parallel, applies fuzzy search, merges duplicate pages (tab > bookmark > history), ranks by usage, and returns a unified result list |
 
 ### Domain Services
 
@@ -34,6 +34,7 @@ Wrap Chrome APIs or external systems and expose them as typed interfaces. These 
 | `session` | Wrap `chrome.sessions` — list recently closed tabs and windows and restore them |
 | `suggestion` | Wrap external search suggestion APIs — fetch and deduplicate suggestions across engines |
 | `storage` | Wrap `chrome.storage.sync` — persist and subscribe to user preferences |
+| `usage` | Wrap `chrome.storage.local` — record selected results (URL and time, up to 500) on this device only, and clear them |
 | `content` | Wrap `chrome.action` — open and close the extension popup or side panel |
 | `runtime` | Typed IPC bridge between UI and the background service worker via `chrome.runtime` |
 
@@ -52,6 +53,7 @@ UI
                      ├─ historyService.query()
                      ├─ sessionService.query()
                      ├─ suggestionService.query()
+                     ├─ usageService.getEntries()
                      └─ actionService.calculate()
 ```
 
