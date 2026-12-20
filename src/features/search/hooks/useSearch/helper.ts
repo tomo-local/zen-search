@@ -69,10 +69,17 @@ export function toSearchQuery(query: string, autoTrim: boolean): string {
 
 /**
  * `site:<ドメイン>` で絞っているときのドメインを返す(検索欄に絞り込みを見せるため)
+ *
+ * background と同じ解釈にするため、登録したキーワードも渡す。キーワード検索
+ * (`gh site:github.com foo`)は site: より先に決まるので、絞り込みを見せない
  * @param query - 入力欄のクエリ
+ * @param keywords - 登録したキーワード検索のキーワード(#333)
  * @returns 絞っているドメイン(小文字)。絞っていなければ null
  */
-export function siteDomainOf(query: string): string | null {
-  const intent = parseQueryIntent(query);
+export function siteDomainOf(
+  query: string,
+  keywords: readonly string[] = [],
+): string | null {
+  const intent = parseQueryIntent(query, { keywords });
   return intent.kind === "site" ? intent.domain : null;
 }

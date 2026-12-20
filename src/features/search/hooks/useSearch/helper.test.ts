@@ -101,6 +101,16 @@ describe("siteDomainOf", () => {
     expect(siteDomainOf("site:GitHub.com")).toBe("github.com");
   });
 
+  it("returns null when a registered keyword takes the input first", () => {
+    expect(siteDomainOf("gh site:github.com foo", ["gh"])).toBeNull();
+    expect(siteDomainOf("GH site:github.com foo", ["gh"])).toBeNull();
+  });
+
+  it("still returns the domain when the first word is not a registered keyword", () => {
+    expect(siteDomainOf("gh site:github.com foo")).toBe("github.com");
+    expect(siteDomainOf("foo site:github.com", ["gh"])).toBe("github.com");
+  });
+
   it("returns null when there is no site: filter", () => {
     expect(siteDomainOf("github.com react")).toBeNull();
     expect(siteDomainOf("site:localhost")).toBeNull();

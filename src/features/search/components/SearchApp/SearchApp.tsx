@@ -25,6 +25,7 @@ import { buildShortcutHelp } from "@/features/search/hooks/useSearchShortcut/hel
 import useSelectResult from "@/features/search/hooks/useSelectResult";
 import useEmacsBindingsEnabled from "@/features/settings/hooks/useEmacsBindingsEnabled";
 import useSearchEngines from "@/features/settings/hooks/useSearchEngines";
+import useSearchKeywords from "@/features/settings/hooks/useSearchKeywords";
 import useSuggestionsEnabled from "@/features/settings/hooks/useSuggestionsEnabled";
 import { parseQueryIntent } from "@/services/action/intent";
 import type { Result } from "@/services/result/types";
@@ -44,6 +45,13 @@ export default function SearchApp({
 }: SearchAppProps) {
   const { t } = useTranslation();
 
+  // 登録したキーワード検索。site: の絞り込みの表示を background の解釈にそろえる
+  const { keywords: searchKeywords } = useSearchKeywords();
+  const keywordNames = useMemo(
+    () => (searchKeywords ?? []).map((k) => k.keyword),
+    [searchKeywords],
+  );
+
   const {
     state: { query, type, suggestion, categories },
     debouncedQuery,
@@ -54,7 +62,7 @@ export default function SearchApp({
     updateCategory,
     reset,
     setIsComposing,
-  } = useSearch();
+  } = useSearch({ keywords: keywordNames });
 
   const { searchEngines } = useSearchEngines();
   const { suggestionsEnabled } = useSuggestionsEnabled();
