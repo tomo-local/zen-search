@@ -5,11 +5,13 @@ go = "1.27.3"
 
 [tasks.service]
 description = "Create a new service"
-run = "go run ./scripts/tool/cmd gen:service"
+dir = "{{config_root}}/scripts"
+run = "go run . gen service"
 
 [tasks.component]
 description = "Create a new React component"
-run = "go run ./scripts/tool/cmd gen:component"
+dir = "{{config_root}}/scripts"
+run = "go run . gen component"
 
 [tasks.release]
 description = "Create a new release"

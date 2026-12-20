@@ -25,6 +25,21 @@ func (c *codeGenService) listTemplateFilePaths(targetSubDir string) ([]string, e
 	return templateFilePaths, nil
 }
 
+// resolveOutputPath は相対パスをリポジトリのルートからのパスとして解決する。
+// 実行時のカレントディレクトリ(scripts/ など)に関係なく、src/ 配下に生成するため。
+func (c *codeGenService) resolveOutputPath(path string) (string, error) {
+	if filepath.IsAbs(path) {
+		return filepath.Clean(path), nil
+	}
+
+	repoRoot, err := c.fileOperator.GetRepositoryRootDir()
+	if err != nil {
+		return "", fmt.Errorf("error getting repository root dir: %v", err)
+	}
+
+	return filepath.Join(repoRoot, path), nil
+}
+
 func (c *codeGenService) replaceMappingValues(path string, mapping map[string]string) (string, error) {
 	content, err := c.fileOperator.GetPathContents(path)
 

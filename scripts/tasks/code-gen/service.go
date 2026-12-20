@@ -12,6 +12,11 @@ var (
 
 func (c *codeGenService) GenerateService(serviceName string, outputPath string) error {
 	fmt.Printf("🎯 Copying templates for service: %s...\n", serviceName)
+
+	outputPath, err := c.resolveOutputPath(outputPath)
+	if err != nil {
+		return fmt.Errorf("❌ Error resolving output path: %v", err)
+	}
 	fmt.Printf("📁 Output base path: %s\n", outputPath)
 
 	// 出力先ディレクトリのパスを設定
