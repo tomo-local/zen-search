@@ -23,6 +23,13 @@ const normalizeKana = (str: string): string =>
     String.fromCharCode(ch.charCodeAt(0) - 0x60),
   );
 
+/**
+ * Fuse.js で絞り込み、近い順に並べる。各結果に Fuse のスコアを付けて返す。
+ *
+ * スコアは結果ごとに決まり（集合の他の要素に依らない）、同点は渡した順に並ぶ。
+ * そのため範囲ごとに検索した結果も、スコア順（同点はローカルが先）に混ぜれば
+ * まとめて検索したときと同じ順になる。
+ */
 export const fuseSearch = (
   query: string,
   result: Result<Kind>[],
@@ -31,6 +38,7 @@ export const fuseSearch = (
     keys: ["title", "url"],
     threshold: 0.4,
     ignoreLocation: true,
+    includeScore: true,
     getFn: (obj, path) => {
       const val = Fuse.config.getFn(obj, path);
       if (typeof val === "string") return normalizeKana(val);
@@ -40,5 +48,7 @@ export const fuseSearch = (
     },
   });
 
-  return fuse.search(normalizeKana(query)).map((res) => res.item);
+  return fuse
+    .search(normalizeKana(query))
+    .map((res) => ({ ...res.item, score: res.score }));
 };

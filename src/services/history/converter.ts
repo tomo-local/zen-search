@@ -5,7 +5,8 @@ export const convertItemToHistory = (
   history: chrome.history.HistoryItem,
 ): Type.History => {
   return {
-    id: crypto.randomUUID(),
+    // 履歴の ID から決める（検索し直しても同じ行は同じ id）
+    id: `history-${history.id}`,
     type: "History",
     title: history.title || "",
     url: history.url || "",

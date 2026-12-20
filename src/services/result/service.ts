@@ -45,16 +45,20 @@ export const createResultService = (
     request: Type.QueryResultsInternalRequest,
   ): Promise<Type.Result<Type.Kind>[]> => {
     const { filters, signal } = request;
+    // 範囲を省いたときは両方を問い合わせる
+    const includeLocal = filters.scope !== "suggestion";
+    const includeSuggestion = filters.scope !== "local";
 
     const headResults: Type.Result<Type.Kind>[] = [];
     const queryPromises = [];
 
+    // 範囲を絞っても categories は全部渡ってくるので、カテゴリごとの件数は変わらない
     const count = Helper.calSingleCount(
       filters.count,
       filters.categories.length,
     );
 
-    if (filters.categories.includes("Tab")) {
+    if (includeLocal && filters.categories.includes("Tab")) {
       queryPromises.push(
         deps.tabService
           .query({
@@ -65,7 +69,7 @@ export const createResultService = (
       );
     }
 
-    if (filters.categories.includes("Bookmark")) {
+    if (includeLocal && filters.categories.includes("Bookmark")) {
       queryPromises.push(
         filters.query
           ? deps.bookmarkService
@@ -86,7 +90,7 @@ export const createResultService = (
       );
     }
 
-    if (filters.categories.includes("History")) {
+    if (includeLocal && filters.categories.includes("History")) {
       queryPromises.push(
         deps.historyService
           .query({
@@ -98,7 +102,7 @@ export const createResultService = (
       );
     }
 
-    if (filters.categories.includes("Session")) {
+    if (includeLocal && filters.categories.includes("Session")) {
       queryPromises.push(
         deps.sessionService
           .query({ option: { count } })
@@ -106,7 +110,7 @@ export const createResultService = (
       );
     }
 
-    if (filters.categories.includes("Suggestion")) {
+    if (includeSuggestion && filters.categories.includes("Suggestion")) {
       const [engines, suggestionsEnabled] = await Promise.all([
         filters.searchEngines?.length
           ? filters.searchEngines
@@ -134,7 +138,11 @@ export const createResultService = (
       );
     }
 
-    if (filters.categories.includes("Action.Calculation") && filters?.query) {
+    if (
+      includeLocal &&
+      filters.categories.includes("Action.Calculation") &&
+      filters?.query
+    ) {
       const isCalculation = deps.actionService.isCalculation(filters.query);
 
       if (isCalculation) {

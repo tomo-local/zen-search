@@ -2,7 +2,7 @@
  * useSearchResults関連の型定義
  */
 
-import type { Kind, Result } from "@/services/result";
+import type { Kind, Result, ResultScope } from "@/services/result";
 import type { SearchEngineValue } from "@/services/storage/types";
 
 /** ローディング状態 */
@@ -60,6 +60,21 @@ export interface CacheEntry<T> {
   timestamp: number;
   /** キャッシュキー */
   key: string;
+  /** 問い合わせた範囲。変更のあった種類のキャッシュだけを消すのに使う */
+  scope?: ResultScope;
+  /** 問い合わせたカテゴリ。変更のあった種類のキャッシュだけを消すのに使う */
+  categories?: Kind[];
+}
+
+/**
+ * 今の検索で受け取った範囲ごとの結果。
+ * key は受け取った時点の検索（generateCacheKey）で、今の検索と同じときだけ表示に使う。
+ */
+export interface ResultPart {
+  key: string;
+  /** done: 受け取った / failed: 取得に失敗した */
+  status: "done" | "failed";
+  data: Result<Kind>[];
 }
 
 /** useSearchResultsの戻り値 */

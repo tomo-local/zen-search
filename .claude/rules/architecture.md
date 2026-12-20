@@ -13,7 +13,7 @@ Chrome extension built with [WXT](https://wxt.dev/) + React 19 + TypeScript + Ta
 ## Feature layer (`src/features/`)
 
 - **`search/hooks/useSearch`** — Core search state (query, type filter, debounce). Uses `useReducer`.
-- **`search/hooks/useSearchResults`** — Fetches results via `QUERY_RESULT` message with cache + retry.
+- **`search/hooks/useSearchResults`** — Fetches results via `QUERY_RESULT` message with cache + retry. Local results (`scope: "local"`) are shown first and suggestions (`scope: "suggestion"`) are merged in when they arrive. Tab / bookmark / history / session change notifications invalidate only the matching local cache and re-run the local query after a debounce.
 - **`search/hooks/useSearchKeyboard`** — Arrow key navigation, Enter/Tab/Escape/Backspace handlers.
 - **`search/hooks/useSearchShortcut`** — Detects if the registered keyboard shortcut was pressed.
 - **`theme/hooks/useTheme`** — Reads/writes theme from storage via `useSyncExternalStore`.

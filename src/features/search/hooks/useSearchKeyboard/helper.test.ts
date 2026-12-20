@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { getOpenDisposition, indexAfterRemoval, isCloseTabKey } from "./helper";
+import {
+  clampIndex,
+  getOpenDisposition,
+  indexAfterRemoval,
+  isCloseTabKey,
+} from "./helper";
 
 const key = (overrides: Partial<Parameters<typeof isCloseTabKey>[0]> = {}) => ({
   key: "Delete",
@@ -133,5 +138,23 @@ describe("getOpenDisposition", () => {
     expect(
       getOpenDisposition(mods({ shiftKey: true, altKey: true }), true),
     ).toBe("newWindow");
+  });
+});
+
+describe("clampIndex", () => {
+  it("keeps the index when it is within the results", () => {
+    expect(clampIndex(2, 5)).toBe(2);
+  });
+
+  it("moves to the last row when the results shrink below the selection", () => {
+    expect(clampIndex(7, 3)).toBe(2);
+  });
+
+  it("returns 0 when there are no results", () => {
+    expect(clampIndex(4, 0)).toBe(0);
+  });
+
+  it("does not go below 0", () => {
+    expect(clampIndex(-1, 3)).toBe(0);
   });
 });

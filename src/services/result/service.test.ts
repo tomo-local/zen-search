@@ -190,7 +190,7 @@ describe("createResultService", () => {
       filters: { query: "closed", count: 10, categories: ["Session"] },
     });
 
-    expect(results).toEqual([session]);
+    expect(results).toEqual([expect.objectContaining(session)]);
   });
 
   it("does not call sessionService when Session is not in categories", async () => {
@@ -247,7 +247,7 @@ describe("createResultService", () => {
       expression: "1+2",
     });
     expect(results[0]).toBe(action);
-    expect(results).toContain(tab);
+    expect(results.map((r) => r.id)).toContain(tab.id);
   });
 
   it("does not call calculate when the query is not an expression", async () => {
@@ -289,7 +289,7 @@ describe("createResultService", () => {
       },
     });
 
-    expect(results).toEqual([tab]);
+    expect(results).toEqual([expect.objectContaining(tab)]);
   });
 
   it("queries all categories in parallel when multiple categories provided", async () => {
@@ -385,7 +385,7 @@ describe("createResultService", () => {
           searchEngines: ["google", "bing"],
         }),
       );
-      expect(results).toEqual([directItem]);
+      expect(results).toEqual([expect.objectContaining(directItem)]);
     });
 
     it("reads the setting from storage on every query that includes suggestions", async () => {
@@ -425,6 +425,140 @@ describe("createResultService", () => {
       expect(deps.storageService.getSuggestionsEnabled).not.toHaveBeenCalled();
       expect(deps.suggestionService.multiEngineQuery).not.toHaveBeenCalled();
       expect(deps.suggestionService.directSearch).not.toHaveBeenCalled();
+    });
+  });
+  describe("scope", () => {
+    const allCategories = [
+      "Tab",
+      "Bookmark",
+      "History",
+      "Suggestion",
+      "Action.Calculation",
+    ] as const;
+
+    it("queries recently closed tabs in the local scope only", async () => {
+      const deps = makeDeps();
+      const service = createResultService(deps);
+      const filters = {
+        query: "test",
+        count: 10,
+        categories: ["Session" as const, "Suggestion" as const],
+      };
+
+      await service.query({ filters: { ...filters, scope: "suggestion" } });
+      expect(deps.sessionService.query).not.toHaveBeenCalled();
+
+      await service.query({ filters: { ...filters, scope: "local" } });
+      expect(deps.sessionService.query).toHaveBeenCalledOnce();
+    });
+
+    it("does not touch suggestions or the suggestion setting for the local scope", async () => {
+      const deps = makeDeps();
+      const service = createResultService(deps);
+
+      await service.query({
+        filters: {
+          query: "test",
+          count: 10,
+          categories: [...allCategories],
+          scope: "local",
+        },
+      });
+
+      expect(deps.tabService.query).toHaveBeenCalledOnce();
+      expect(deps.bookmarkService.query).toHaveBeenCalledOnce();
+      expect(deps.historyService.query).toHaveBeenCalledOnce();
+      expect(deps.storageService.getSuggestionsEnabled).not.toHaveBeenCalled();
+      expect(deps.suggestionService.multiEngineQuery).not.toHaveBeenCalled();
+      expect(deps.suggestionService.directSearch).not.toHaveBeenCalled();
+    });
+
+    it("keeps the calculation at the head for the local scope", async () => {
+      const action = makeCalculationAction("1+2", 3);
+      const deps = makeDeps({
+        actionService: {
+          isCalculation: vi.fn().mockReturnValue(true),
+          calculate: vi.fn().mockReturnValue(action),
+        },
+      });
+      const service = createResultService(deps);
+
+      const results = await service.query({
+        filters: {
+          query: "1+2",
+          count: 10,
+          categories: [...allCategories],
+          scope: "local",
+        },
+      });
+
+      expect(results[0]).toBe(action);
+    });
+
+    it("only fetches suggestions for the suggestion scope", async () => {
+      const deps = makeDeps({
+        actionService: {
+          isCalculation: vi.fn().mockReturnValue(true),
+          calculate: vi.fn(),
+        },
+      });
+      const service = createResultService(deps);
+
+      await service.query({
+        filters: {
+          query: "1+2",
+          count: 10,
+          categories: [...allCategories],
+          scope: "suggestion",
+        },
+      });
+
+      expect(deps.suggestionService.multiEngineQuery).toHaveBeenCalledOnce();
+      expect(deps.tabService.query).not.toHaveBeenCalled();
+      expect(deps.bookmarkService.query).not.toHaveBeenCalled();
+      expect(deps.historyService.query).not.toHaveBeenCalled();
+      expect(deps.actionService.calculate).not.toHaveBeenCalled();
+    });
+
+    it("keeps the per-source count the same as an unscoped query", async () => {
+      const deps = makeDeps();
+      const service = createResultService(deps);
+      const filters = {
+        query: "test",
+        count: 20,
+        categories: [...allCategories],
+      };
+
+      await service.query({ filters: { ...filters, scope: "local" } });
+      await service.query({ filters: { ...filters, scope: "suggestion" } });
+
+      // 20 件を 5 カテゴリで割って 4 件ずつ
+      expect(deps.tabService.query).toHaveBeenCalledWith(
+        expect.objectContaining({
+          option: expect.objectContaining({ count: 4 }),
+        }),
+      );
+      expect(deps.historyService.query).toHaveBeenCalledWith(
+        expect.objectContaining({ count: 4 }),
+      );
+      expect(deps.suggestionService.multiEngineQuery).toHaveBeenCalledWith(
+        expect.objectContaining({ option: { count: 4 } }),
+      );
+    });
+
+    it("attaches the fuzzy match score to each result when a query is given", async () => {
+      const deps = makeDeps({
+        tabService: {
+          query: vi.fn().mockResolvedValue([makeTab("test page")]),
+        },
+      });
+      const service = createResultService(deps);
+
+      const results = await service.query({
+        filters: { query: "test", count: 10, categories: ["Tab"] },
+      });
+
+      expect(results[0]?.score).toEqual(expect.any(Number));
     });
   });
 });

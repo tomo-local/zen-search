@@ -87,4 +87,61 @@ describe("suggestionService.multiEngineQuery", () => {
       "test two",
     ]);
   });
+
+  it("gives the same ids to the same rows on every query", async () => {
+    fetchMock.mockImplementation(async () => ({
+      ok: true,
+      text: async () => JSON.stringify(["test", ["test one", "test two"]]),
+    }));
+    const request = { query: "test", searchEngines: ["google" as const] };
+
+    const first = await suggestionService.multiEngineQuery(request);
+    const second = await suggestionService.multiEngineQuery(request);
+
+    expect(second.map((r) => r.id)).toEqual(first.map((r) => r.id));
+  });
+
+  it("gives unique ids even when an engine suggests the typed text itself", async () => {
+    fetchMock.mockImplementation(async () => ({
+      ok: true,
+      text: async () => JSON.stringify(["test", ["test", "test one"]]),
+    }));
+
+    const results = await suggestionService.multiEngineQuery({
+      query: "test",
+      searchEngines: ["google", "bing"],
+    });
+
+    const ids = results.map((r) => r.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+});
+
+describe("suggestionService.query", () => {
+  const fetchMock = vi.fn();
+
+  beforeEach(() => {
+    vi.stubGlobal("fetch", fetchMock);
+  });
+
+  afterEach(() => {
+    fetchMock.mockReset();
+    vi.unstubAllGlobals();
+  });
+
+  it("gives unique ids when the engine returns the typed text and duplicates", async () => {
+    fetchMock.mockResolvedValue({
+      ok: true,
+      text: async () =>
+        JSON.stringify(["test", ["test", "test one", "test one"]]),
+    });
+
+    const results = await suggestionService.query({
+      query: "test",
+      searchEngine: "google",
+    });
+
+    const ids = results.map((r) => r.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
 });

@@ -73,7 +73,8 @@ const buildDirectSearch = (
   const url = buildSearchUrl(query, engine);
 
   return {
-    id: crypto.randomUUID(),
+    // 候補と同じ文字列でも id が重ならないよう、直接検索は別の接頭辞にする
+    id: `direct-${engine}-${query}`,
     type: "Suggestion",
     title: query,
     url,
@@ -94,9 +95,13 @@ const querySuggestions = async ({
 
   const texts = await fetchApiSuggestions(query, searchEngine, signal);
 
+  // 同じ候補が二度返っても、id（エンジン + 文字列）が重ならないように一つにする
+  const uniqueTexts = [...new Set(texts)];
   const result = [
     buildDirectSearch(query, searchEngine),
-    ...texts.map((title) => convertSuggestions(title, query, searchEngine)),
+    ...uniqueTexts.map((title) =>
+      convertSuggestions(title, query, searchEngine),
+    ),
   ];
   return limitResults(option?.count)(result) as Type.Suggestion[];
 };
