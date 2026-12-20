@@ -188,20 +188,6 @@ section h2 {
 /* ── Screenshot ── */
 .demo { max-width: var(--max-width); margin: 0 auto; }
 .demo h2 { margin-bottom: 32px; }
-.screenshot-placeholder {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  height: 360px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  color: var(--text-secondary);
-  font-size: 0.875rem;
-  gap: 8px;
-}
-.screenshot-placeholder .icon { font-size: 2rem; opacity: 0.4; }
 .screenshot-img {
   border-radius: var(--radius);
   border: 1px solid var(--border);

@@ -27,7 +27,7 @@
   <main>
     <article class="prose">
       <h1>Privacy Policy</h1>
-      <p class="updated">Last updated: April 2025</p>
+      <p class="updated">Last updated: December 2026</p>
 
       <h2>1. Introduction</h2>
       <p>
@@ -38,39 +38,49 @@
       <h2>2. Information We Access and How We Use It</h2>
       <p>
         The Extension accesses the following information within your local browser environment.
-        Browsing history, tab information, and bookmarks are processed locally on your device.
+        All of it is processed locally on your device.
       </p>
       <ul>
         <li><strong>Browsing history:</strong> Used to provide search results from your browser history.</li>
-        <li><strong>Tab information:</strong> Used to display and search your currently open tabs.</li>
+        <li><strong>Tab information:</strong> Used to display and search your open tabs, switch to them and close them.</li>
         <li><strong>Bookmarks:</strong> Used to include bookmark results in search.</li>
+        <li><strong>Recently closed tabs (sessions):</strong> Used to search and restore tabs and windows you closed recently.</li>
+        <li><strong>Site icons (favicon):</strong> Read from Chrome's own icon cache. The Extension does not fetch icons from the internet.</li>
       </ul>
       <p>
-        When you use the <strong>Search Suggestions</strong> feature, the text you type is sent to
-        Google's Suggest API (<code>google.com/complete/search</code>) to retrieve search suggestions.
-        This request is made directly from your browser to Google; no data passes through our servers.
-        Google's own <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Privacy Policy</a>
-        applies to that request.
+        The Extension stores your settings and, to rank results you pick often higher, a record of the
+        results you select. This record is kept only in your browser's local storage on this device. It is
+        not synced, not sent anywhere, not kept in incognito windows, and can be cleared at any time in Settings.
       </p>
+      <p>
+        When <strong>web suggestions</strong> are on, the text you type is sent to the search engine you chose
+        (Google, Bing, DuckDuckGo, Brave, Ecosia or Yahoo! JAPAN) to retrieve suggestions. The request is made
+        directly from your browser to that search engine; no data passes through our servers, and that search
+        engine's own privacy policy applies to it. You can turn web suggestions off in Settings. When they are
+        off, nothing you type is sent until you choose to open a web search.
+      </p>
+      <p>The Extension has no account, no analytics and no tracking.</p>
 
       <h2>3. Data Sharing</h2>
       <p>
-        The Extension does not sell your data or store your browsing history, tabs, or bookmarks
-        on external servers. When the Search Suggestions feature is used, the query text you enter
-        is transmitted to Google's Suggest API as described above.
+        The Extension does not sell your data and does not store your browsing history, tabs, bookmarks
+        or the results you select on external servers. The only data that leaves your browser is the query
+        text sent to your chosen search engine for suggestions, as described above.
       </p>
 
       <h2>4. Security</h2>
       <p>
-        Most browser data used by the Extension (history, tabs, bookmarks) is processed locally on
-        your device. Suggestion requests that contact Google are subject to Google's security
-        practices. We recommend keeping your operating system and browser up to date.
+        Browser data used by the Extension (history, tabs, bookmarks, recently closed tabs and the record
+        of selected results) is processed and stored locally on your device. Suggestion requests are subject
+        to the chosen search engine's security practices. We recommend keeping your operating system and
+        browser up to date.
       </p>
 
       <h2>5. Your Rights</h2>
       <p>
         You can stop the Extension from accessing your data at any time by uninstalling it
-        from your browser. You can also delete browsing history, tabs, and bookmarks directly
+        from your browser. You can turn off web suggestions and clear the record of selected results
+        in the Extension's Settings. You can also delete browsing history, tabs, and bookmarks directly
         through your browser's built-in features.
       </p>
 
