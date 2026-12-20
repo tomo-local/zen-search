@@ -334,18 +334,30 @@ describe("createResultService", () => {
       expect(deps.actionService.parseIntent).toHaveBeenCalledWith("react");
     });
 
-    it("does not classify the query for the suggestion scope", async () => {
+    it.each(["local", "suggestion", undefined] as const)(
+      "classifies the query once for the %s scope",
+      async (scope) => {
+        const deps = makeDeps();
+        const service = createResultService(deps);
+
+        await service.query({
+          filters: {
+            query: "1+2",
+            count: 10,
+            categories: ["Suggestion", "Action.Calculation"],
+            scope,
+          },
+        });
+
+        expect(deps.actionService.parseIntent).toHaveBeenCalledOnce();
+      },
+    );
+
+    it("does not classify an empty query", async () => {
       const deps = makeDeps();
       const service = createResultService(deps);
 
-      await service.query({
-        filters: {
-          query: "1+2",
-          count: 10,
-          categories: ["Suggestion", "Action.Calculation"],
-          scope: "suggestion",
-        },
-      });
+      await service.query({ filters: { count: 10, categories: ["Tab"] } });
 
       expect(deps.actionService.parseIntent).not.toHaveBeenCalled();
     });

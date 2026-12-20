@@ -23,7 +23,7 @@ Chrome extension built with [WXT](https://wxt.dev/) + React 19 + TypeScript + Ta
 
 ## Query intent (how the search box is read)
 
-`parseQueryIntent(query, options)` in `src/services/action/intent.ts` is a pure function (no mathjs, no Chrome API) that decides which feature handles the input. The background calls it once per local query through `actionService.parseIntent`, and `buildIntentRows` in `src/services/result/service.ts` turns the intent into head rows. The first match wins:
+`parseQueryIntent(query, options)` in `src/services/action/intent.ts` is a pure function (no mathjs, no Chrome API) that decides which feature handles the input. `resultService.query` calls it once at the top through `actionService.parseIntent` (every scope, only when there is a query) and keeps it in `intent`; `INTENT_ROWS` in `src/services/result/service.ts` turns it into head rows (local scope). The first match wins:
 
 | # | Intent `kind` | Input shape | Rows (owner) |
 | - | ------------- | ----------- | ------------ |
@@ -38,20 +38,22 @@ Chrome extension built with [WXT](https://wxt.dev/) + React 19 + TypeScript + Ta
 
 - Steps 1–5 trim the input and read full-width `＞` / `：` as `>` / `:`. Steps 6–7 only trim, so calculation and URL results are exactly what they were before the classifier.
 - A `calculation` intent that fails to evaluate still tries the open-URL row (`192.168.1.1/24` is both shapes).
-- Intents 1–5 currently add no rows: the result service falls through to the normal search, so today's behaviour is unchanged until the owning PR adds its `case`.
+- Intents 1–5 currently add no rows (`none` in `INTENT_ROWS`): the normal search runs as before, so today's behaviour is unchanged until the owning PR fills in its entry.
+- Features that change the sources, not only add head rows (#330 hides the other sources and the suggestion fetch, #335 rewrites the query and narrows tabs / bookmarks / history), branch on `intent` at the top of `resultService.query`, before the source requests.
+- The UI may import the classifier only from `@/services/action/intent` (and types from `@/services/action/types`). `@/services/action` re-exports through `service.ts`, which pulls mathjs into the UI bundle.
 - `options.keywords` (default `[]`) and `options.isKnownTimeZone` (default: nothing is known) are where #333 and #340 plug in their data.
 - The `closed` + Tab type switch is a UI concern (`useSearch` / `matchType`) and is not part of the intent.
 
 ### Adding a new intent or row
 
 1. Add the variant to `QueryIntent` in `src/services/action/types.ts`, a `match*` step in `intent.ts` at its place in the order, and rows to the table in `intent.test.ts` (including false positives).
-2. Add a `case` in `buildIntentRows` (`src/services/result/service.ts`). The `never` check fails to compile until you do.
-3. Build rows with the action service: `actionService.copy({ value, label })` → `Action.Copy`, `actionService.command({ commandId, label })` → `Action.Command`, `convertOpenUrl` → `Action.OpenUrl`. Labels are already translated.
+2. Add its entry to `INTENT_ROWS` (`src/services/result/service.ts`); the mapped type fails to compile until every kind has one. Each kind is its own entry, so parallel PRs only touch their own line.
+3. Build rows with the action service: `actionService.copy({ value, label })` → `Action.Copy`, `actionService.command({ commandId, label })` → `Action.Command`, `actionService.openUrl({ query })` → `Action.OpenUrl` (a keyword row with its own URL needs a new builder around `convertOpenUrl(input, url)`). `label` is display text: rows are built in the background, so translate there with `i18n.t(key)` from `@/shared/lib/i18n` (`chrome.i18n` works in the service worker).
 4. A new row kind needs: a `Kind` in `action/types.ts` (+ `ActionDataMap`), `ResultDataMap` in `result/types.ts`, a row component in `ResultItem`'s `ItemMap`, a `FIXED_PLANS` entry in `useSelectResult/helper.ts` if it does not open a URL, and the kind in `defaultCategories`.
 
 ### Commands and copy rows
 
-- **Commands** live in `COMMANDS` (`src/services/command/constants.ts`): `{ id, labelKey, run(deps) }`, with the label in `src/locales/{en,ja}.json` under `commands.*`. Selecting an `Action.Command` row calls `runtimeService.runCommand({ commandId })` → `RUN_COMMAND` → `commandService.run`, which replies `false` for an unknown id or a failure. `commandService.list()` returns `{ id, labelKey }` for building rows.
+- **Commands** live in `COMMANDS` (`src/services/command/constants.ts`): `{ id, labelKey, run(deps) }`, with the label in `src/locales/{en,ja}.json` under `commands.*`. Selecting an `Action.Command` row calls `runtimeService.runCommand({ commandId })` → `RUN_COMMAND` → `commandService.run`, which replies `false` for an unknown id or a failure. `commandService.list()` returns `{ id, labelKey }` for building rows (translate `labelKey` in the background).
 - **Copy rows** (`Action.Copy`) copy `data.value` like the calculator: `navigator.clipboard.writeText` inside the user gesture (no `clipboardWrite` permission), then the "Copied" notice. They have no URL, so modifier keys and middle click also copy.
 - `planSelect`: `Action.Command` → `runCommand` (closes the popup, the side panel stays open), `Action.Copy` → `copy`, `Action.Calculation` → `copy` without modifiers, otherwise open the search page.
 

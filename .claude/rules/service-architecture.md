@@ -61,7 +61,7 @@ Each service in `src/services/` has a single, well-defined responsibility. Follo
 
 - Calls Tab / Bookmark / History / Suggestion / Action in parallel via `Promise.allSettled()`
 - Distributes the requested count evenly across services
-- Prepends action rows at the top: classifies the query once with `actionService.parseIntent` and builds rows in `buildIntentRows` (see "Query intent" in `architecture.md`)
+- Prepends action rows at the top: classifies the query once at the start of `query` with `actionService.parseIntent` and builds rows per intent kind in `INTENT_ROWS` (see "Query intent" in `architecture.md`)
 - Applies Fuse.js fuzzy search (threshold: 0.4) over title + url fields and attaches the Fuse `score` to each result
 - `filters.scope` limits the query to `"local"` (Tab / Bookmark / History / Session / actions) or `"suggestion"`; omitted means both. `categories` is always the full list so per-source counts do not change. The UI queries both scopes separately and merges them by score (`mergeResultParts`), which gives the same order as one query over everything
 - Merges duplicate pages (`normalizeUrl` in `services/core/url.ts`: no fragment, no trailing slash, query kept) across Tab / Bookmark / History, keeping Tab > Bookmark > History. Merged after Fuse filtering (only matched rows); the kept rows take the position and score of the group's first (best) row, so the list stays sorted. All tabs are kept; Session / Suggestion / actions (calculation, open URL) are never merged
