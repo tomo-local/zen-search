@@ -10,6 +10,7 @@ import {
   excludeRemovedTabs,
   generateCacheKey,
   generateScopedCacheKey,
+  getFailureHandling,
   invalidateLocalCache,
   isInvalidateCacheMessage,
   mergeResultParts,
@@ -491,5 +492,20 @@ describe("error message keys", () => {
     for (const messages of [en, ja]) {
       expect(typeof lookup(messages, "ui.retryHint")).toBe("string");
     }
+  });
+});
+
+describe("getFailureHandling", () => {
+  it("clears the results and shows the error when a search the user typed fails", () => {
+    expect(getFailureHandling(false, false)).toBe("show");
+    expect(getFailureHandling(false, true)).toBe("show");
+  });
+
+  it("keeps the results on screen without an error when a background refetch fails", () => {
+    expect(getFailureHandling(true, true)).toBe("ignore");
+  });
+
+  it("shows the error when a background refetch fails before any result of the search was shown", () => {
+    expect(getFailureHandling(true, false)).toBe("show");
   });
 });

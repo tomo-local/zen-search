@@ -297,3 +297,25 @@ export function toResultError(err: unknown): ResultError {
           : ERROR_CODES.UNKNOWN;
   return { code, messageKey: ERROR_MESSAGE_KEYS[code], originalError: err };
 }
+
+/** 取得に失敗したときの扱い。show: 結果を空にしてエラーを出す / ignore: 今の表示を残す */
+export type FailureHandling = "show" | "ignore";
+
+/**
+ * 取得に失敗したときの扱いを決める
+ *
+ * - ユーザーが打った検索の失敗は、前の結果と区別がつくよう結果を空にしてエラーを出す
+ * - 裏での再検索（キャッシュ無効化による取り直し）の失敗は、表示中の結果を残し、エラーも出さない
+ * - ただし裏での再検索でも、今の検索の結果をまだ一度も出していなければエラーにする
+ *   （ユーザーの検索の取得中に取り直しが割り込むと、ユーザーの検索の結果は捨てられるため。
+ *   無視すると読み込み中のまま終わらない）
+ * @param silent - 裏での再検索か
+ * @param shown - 今の検索の結果をすでに表示しているか
+ * @returns 扱い
+ */
+export function getFailureHandling(
+  silent: boolean,
+  shown: boolean,
+): FailureHandling {
+  return silent && shown ? "ignore" : "show";
+}

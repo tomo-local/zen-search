@@ -15,6 +15,7 @@ import {
   excludeRemovedTabs,
   generateCacheKey,
   generateScopedCacheKey,
+  getFailureHandling,
   invalidateLocalCache,
   isCacheValid,
   isInvalidateCacheMessage,
@@ -99,6 +100,9 @@ export default function useSearchResults(
   // 今の検索で受け取った範囲ごとの結果
   const localPartRef = useRef<ResultPart | null>(null);
   const suggestionPartRef = useRef<ResultPart | null>(null);
+
+  // 結果を表示した検索（generateCacheKey）。裏での再検索が失敗したとき、表示を残すか決めるのに使う
+  const shownSearchKeyRef = useRef<string | null>(null);
 
   // 閉じたタブの id。実行中の検索や再検索の結果で、閉じた行が戻らないようにする
   const removedTabIdsRef = useRef<Set<number>>(new Set());
@@ -214,6 +218,7 @@ export default function useSearchResults(
       if (view.status !== "show") return;
 
       setResults(excludeRemovedTabs(view.results, removedTabIdsRef.current));
+      shownSearchKeyRef.current = searchKey;
       // 裏での再検索（silent）で取り直せたら、前のエラーを消す
       setError(null);
       if (view.done) setLoadingState("success");
@@ -251,8 +256,8 @@ export default function useSearchResults(
       const wantSuggestion =
         categories.includes("Suggestion") && !!query?.trim();
 
-      // 裏での再検索（silent）では、取り直せるまで今のエラーを出したままにする
-      // （消すと、取り直している間「見つかりません」に見えてしまう）
+      // 裏での再検索（silent）では、今のエラーを出したままにする
+      // （消すと、取り直している間「見つかりません」に見えてしまう。取り直せたら render で消す）
       if (!silent) {
         setLoadingState("loading");
         setError(null);
@@ -277,11 +282,20 @@ export default function useSearchResults(
                 data: [],
               };
               if (searchKeyRef.current !== searchKey) return;
+              console.error("Failed to fetch search results:", err);
+              // 裏での再検索の失敗では、表示中の結果を残してエラーも出さない
+              if (
+                getFailureHandling(
+                  silent,
+                  shownSearchKeyRef.current === searchKey,
+                ) === "ignore"
+              )
+                return;
               // 前の検索の結果を残すと、失敗したことが分からないので空にする
+              shownSearchKeyRef.current = null;
               setResults([]);
               setError(toResultError(err));
               setLoadingState("error");
-              console.error("Failed to fetch search results:", err);
             }),
         );
       }
@@ -323,6 +337,14 @@ export default function useSearchResults(
               }
               // サジェストだけを検索しているときは、取れなければエラーにする
               if (searchKeyRef.current !== searchKey) return;
+              if (
+                getFailureHandling(
+                  silent,
+                  shownSearchKeyRef.current === searchKey,
+                ) === "ignore"
+              )
+                return;
+              shownSearchKeyRef.current = null;
               setResults([]);
               setError(toResultError(err));
               setLoadingState("error");
