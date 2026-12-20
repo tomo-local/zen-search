@@ -16,7 +16,7 @@ import useSearchKeyboard from "@/features/search/hooks/useSearchKeyboard";
 import useSearchResults from "@/features/search/hooks/useSearchResults";
 import useSearchShortcut from "@/features/search/hooks/useSearchShortcut";
 import useSearchEngines from "@/features/settings/hooks/useSearchEngines";
-import { isTabResult, type Kind, type Result } from "@/services/result";
+import { isTabResult, type Kind, type Result } from "@/services/result/types";
 import Layout, {
   commonClassName as layoutClassName,
 } from "@/shared/components/Layout/Layout";
