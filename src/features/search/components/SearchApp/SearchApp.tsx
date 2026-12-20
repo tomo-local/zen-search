@@ -48,14 +48,18 @@ export default function SearchApp({
   const { searchEngines } = useSearchEngines();
   const { suggestionsEnabled } = useSuggestionsEnabled();
 
-  const { results, loading: resultsLoading } = useSearchResults({
+  const {
+    results,
+    loading: resultsLoading,
+    removeTabResult,
+  } = useSearchResults({
     query: debouncedQuery,
     categories,
     searchEngines,
     suggestionsEnabled,
   });
 
-  const { updateTab, createTab } = useControlTab();
+  const { updateTab, createTab, removeTab } = useControlTab();
 
   const handleSelect = useCallback(
     (result: Result<Kind>) => {
@@ -92,6 +96,15 @@ export default function SearchApp({
     reset();
   }, [query, type, reset]);
 
+  // 閉じた行を結果から即時に除く。ポップアップは閉じない（選択位置は useSearchKeyboard が保つ）
+  const handleCloseTab = useCallback(
+    (result: Result<"Tab">) => {
+      removeTabResult(result.data.id);
+      removeTab(result.data.id);
+    },
+    [removeTabResult, removeTab],
+  );
+
   const {
     selectedIndex,
     listRef,
@@ -100,6 +113,8 @@ export default function SearchApp({
     handleEnterKey: handleEnter,
     handleTabKey: handleTab_,
     handleBackspaceKey: handleBackspace_,
+    handleCloseTabKey,
+    handleCloseTab: handleCloseTabFromList,
     handleEscapeKey: handleEscape,
   } = useSearchKeyboard(
     {
@@ -108,6 +123,7 @@ export default function SearchApp({
       onSelect: handleSelect,
       onTab: handleTab,
       onBackspace: handleBackspace,
+      onCloseTab: handleCloseTab,
       onEscape: onClose,
     },
     {
@@ -185,12 +201,14 @@ export default function SearchApp({
           onTabKeyDown={handleTab_}
           onEscapeKeyDown={handleEscape}
           onBackspaceKeyDown={handleBackspace_}
+          onDeleteKeyDown={handleCloseTabKey}
         />
         <div className="border-t border-gray-700 border-solid" />
         <ResultList
           ref={listRef}
           items={results}
           onClick={handleSelect}
+          onCloseTab={handleCloseTabFromList}
           selectedIndex={selectedIndex}
           className={isSidepanel ? "flex-1 min-h-0 flex flex-col" : undefined}
           listClassName={isSidepanel ? "flex-1 overflow-y-auto" : "max-h-56"}

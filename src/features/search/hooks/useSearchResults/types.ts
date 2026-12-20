@@ -76,6 +76,8 @@ export interface UseSearchResultsReturn {
   refresh: () => Promise<void>;
   /** キャッシュをクリア */
   clearCache: () => void;
+  /** 閉じたタブを結果から即時に除く。以後の検索結果にも出さない */
+  removeTabResult: (tabId: number) => void;
   /** リトライ */
   retry: () => Promise<void>;
 }

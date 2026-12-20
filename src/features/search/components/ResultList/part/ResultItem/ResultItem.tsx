@@ -10,6 +10,8 @@ export type ResultItemProps<T extends Kind> = {
   index: number;
   onClick: () => void;
   selected: boolean;
+  /** タブ行を閉じる。タブ以外の行では使わない */
+  onCloseTab?: () => void;
 };
 
 const ItemMap: Record<
@@ -19,6 +21,7 @@ const ItemMap: Record<
     index: number;
     onClick: () => void;
     selected: boolean;
+    onCloseTab?: () => void;
   }>
 > = {
   Tab: (props) => <TabItem {...(props as ResultItemProps<"Tab">)} />,
@@ -44,6 +47,7 @@ const ResultItem: React.FC<ResultItemProps<Kind>> = (props) => {
       index={props.index}
       onClick={props.onClick}
       selected={props.selected}
+      onCloseTab={props.onCloseTab}
     />
   );
 };

@@ -24,6 +24,14 @@ export const Default: Story = {
       },
     },
     onClick: action("onClick"),
+    onCloseTab: action("onCloseTab"),
     selected: false,
+  },
+};
+
+export const Selected: Story = {
+  args: {
+    ...Default.args,
+    selected: true,
   },
 };

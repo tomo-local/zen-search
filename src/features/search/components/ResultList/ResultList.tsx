@@ -1,5 +1,6 @@
 import React from "react";
 import type { Kind, Result } from "@/services/result";
+import { isTabResult } from "@/services/result/types";
 import NotFoundItem from "../NotFoundItem/NotFoundItem";
 import ItemComponent from "./part/ResultItem/ResultItem";
 
@@ -8,6 +9,8 @@ export interface ResultListProps {
   items: Result<Kind>[];
   selectedIndex?: number;
   onClick?: (item: Result<Kind>) => void;
+  /** タブ行の × ボタンが押されたとき */
+  onCloseTab?: (item: Result<"Tab">, index: number) => void;
   className?: string;
   listClassName?: string;
 }
@@ -15,7 +18,14 @@ export interface ResultListProps {
 /** 検索結果のリストを描画するコンポーネント。`forwardRef` で `ul` 要素を公開する。 */
 const ResultList = React.forwardRef<HTMLUListElement, ResultListProps>(
   (
-    { items, onClick, selectedIndex, className, listClassName = "max-h-56" },
+    {
+      items,
+      onClick,
+      onCloseTab,
+      selectedIndex,
+      className,
+      listClassName = "max-h-56",
+    },
     ref,
   ) => {
     const hasItems = items.length > 0;
@@ -34,6 +44,11 @@ const ResultList = React.forwardRef<HTMLUListElement, ResultListProps>(
                 index={index}
                 onClick={() => onClick?.(item)}
                 selected={index === selectedIndex}
+                onCloseTab={
+                  onCloseTab && isTabResult(item)
+                    ? () => onCloseTab(item, index)
+                    : undefined
+                }
               />
             ))
           ) : (

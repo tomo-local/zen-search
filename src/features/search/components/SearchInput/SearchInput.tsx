@@ -20,6 +20,7 @@ export interface SearchInputProps {
   onTabKeyDown?: (event: React.KeyboardEvent<HTMLInputElement>) => void;
   onEnterKeyDown?: (event: React.KeyboardEvent<HTMLInputElement>) => void;
   onBackspaceKeyDown?: (event: React.KeyboardEvent<HTMLInputElement>) => void;
+  onDeleteKeyDown?: (event: React.KeyboardEvent<HTMLInputElement>) => void;
 }
 
 export const commonClassName = {
@@ -55,6 +56,7 @@ export default function SearchInput({
   onTabKeyDown,
   onEnterKeyDown,
   onBackspaceKeyDown,
+  onDeleteKeyDown,
 }: SearchInputProps) {
   const { t } = useTranslation();
 
@@ -85,6 +87,12 @@ export default function SearchInput({
     if (e.key === "Backspace") {
       onBackspaceKeyDown?.(e);
       return;
+    }
+
+    if (e.key === "Delete") {
+      onDeleteKeyDown?.(e);
+      // 処理されなかったときは通常のキー操作に回す
+      if (e.defaultPrevented) return;
     }
 
     onKeyDown?.(e);

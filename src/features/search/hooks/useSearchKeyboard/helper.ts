@@ -120,3 +120,48 @@ export function debounce<T extends (...args: any[]) => void>(
     }, delayMs);
   };
 }
+
+/**
+ * 選択中のタブを閉じるキー（Shift+Delete）かどうか
+ *
+ * Ctrl/Cmd+Backspace は入力欄の単語削除・行削除と衝突するため使わない。
+ * Mac では fn+Shift+Backspace で Delete キーになる。
+ * @param event - キーボードイベント
+ * @returns 閉じるキーなら true
+ */
+export function isCloseTabKey(
+  event: Pick<
+    React.KeyboardEvent,
+    "key" | "shiftKey" | "ctrlKey" | "altKey" | "metaKey" | "repeat"
+  >,
+): boolean {
+  // 押しっぱなしで連続して閉じないよう、リピートは無視する
+  if (event.repeat) return false;
+  return (
+    event.key === "Delete" &&
+    event.shiftKey &&
+    !event.ctrlKey &&
+    !event.altKey &&
+    !event.metaKey
+  );
+}
+
+/**
+ * 行を一つ除いたあとの選択位置を計算
+ *
+ * 選択中の行より前が消えたら一つ詰め、選択中の行が消えたら同じ位置（末尾なら一つ前）に留める。
+ * @param selectedIndex - 除く前の選択位置
+ * @param removedIndex - 除いた行の位置
+ * @param newLength - 除いたあとの件数
+ * @returns 新しい選択位置
+ */
+export function indexAfterRemoval(
+  selectedIndex: number,
+  removedIndex: number,
+  newLength: number,
+): number {
+  if (newLength <= 0) return 0;
+  const shifted =
+    removedIndex < selectedIndex ? selectedIndex - 1 : selectedIndex;
+  return Math.min(Math.max(shifted, 0), newLength - 1);
+}

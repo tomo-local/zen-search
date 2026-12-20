@@ -9,7 +9,8 @@
     "openTab": "Open Tab",
     "switchToTab": "Switch to Tab",
     "openResult": "Open Result",
-    "changeTo": "Change to"
+    "changeTo": "Change to",
+    "closeTab": "Close tab"
   },
   "searchTypes": {
     "all": "All",
