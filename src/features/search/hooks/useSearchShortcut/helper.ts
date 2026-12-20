@@ -2,8 +2,15 @@
  * useSearchShortcut関連のヘルパー関数
  */
 
-import { KEY_MAP } from "./constants";
-import type { Platform, Shortcut, ShortcutConflict } from "./types";
+import { isImeComposing } from "@/shared/utils/keyboard";
+import { HELP_SHORTCUT_KEY, KEY_MAP } from "./constants";
+import type {
+  Platform,
+  Shortcut,
+  ShortcutConflict,
+  ShortcutHelpOptions,
+  ShortcutHelpSection,
+} from "./types";
 
 /**
  * 現在のプラットフォームを検出
@@ -58,6 +65,104 @@ export function shouldHandleHelpKey(
   // IMEで変換中のキー入力は文字入力の一部
   if (event.isComposing) return false;
   return !isEditableTarget(event.target);
+}
+
+/**
+ * ヘルプを開閉するキー（Ctrl+/）か判定する
+ *
+ * 入力欄にフォーカスがあっても使える。Ctrl+/ は Windows・Mac・Linux の Chrome では
+ * 割り当てがなく（ChromeOS ではヘルプだが予約キーではないので拡張が先に受け取る）、
+ * 文字の入力にも使わないため選んだ。F1 は Windows・Linux の Chrome のヘルプで、
+ * Mac のノートでは fn が要るので使わない。
+ * @param event - キーボードイベント
+ * @returns ヘルプを開閉するキーなら true
+ */
+export function isHelpShortcut(
+  event: Pick<
+    KeyboardEvent,
+    "key" | "ctrlKey" | "metaKey" | "altKey" | "isComposing" | "keyCode"
+  >,
+): boolean {
+  if (event.key !== HELP_SHORTCUT_KEY) return false;
+  if (!event.ctrlKey || event.metaKey || event.altKey) return false;
+  return !isImeComposing(event);
+}
+
+/**
+ * ヘルプを閉じる Escape か判定する（ヘルプ表示中だけ）
+ *
+ * IME の変換中の Escape は変換の取り消しなので対象外。
+ * @param event - キーボードイベント
+ * @param showHelp - ヘルプを表示中か
+ * @returns ヘルプを閉じるなら true
+ */
+export function shouldCloseHelpOnKey(
+  event: Pick<KeyboardEvent, "key" | "isComposing" | "keyCode">,
+  showHelp: boolean,
+): boolean {
+  return showHelp && event.key === "Escape" && !isImeComposing(event);
+}
+
+/**
+ * キー操作の一覧を作る（実際に効くキーだけを載せる）
+ * @param options - Mac かどうか、Emacs 風のキー操作がオンか
+ * @returns 一覧のまとまり
+ */
+export function buildShortcutHelp({
+  isMac,
+  emacsBindingsEnabled,
+}: ShortcutHelpOptions): ShortcutHelpSection[] {
+  // 裏で開く修飾キーは Mac は Cmd、それ以外は Ctrl（getOpenDisposition と同じ）
+  const mod = isMac ? "Cmd" : "Ctrl";
+
+  const navigation: ShortcutHelpSection = {
+    titleKey: "help.sections.navigation",
+    items: [
+      { keys: ["↑", "↓"], descriptionKey: "help.items.moveSelection" },
+      ...(emacsBindingsEnabled
+        ? [
+            {
+              keys: ["Ctrl+N", "Ctrl+P"],
+              descriptionKey: "help.items.moveSelection",
+            },
+          ]
+        : []),
+      // Meta+矢印は Mac 以外では Windows キーになり OS に取られるので Mac だけ
+      ...(isMac
+        ? [{ keys: ["Cmd+↑", "Cmd+↓"], descriptionKey: "help.items.firstLast" }]
+        : []),
+      { keys: ["PageUp", "PageDown"], descriptionKey: "help.items.movePage" },
+    ],
+  };
+
+  return [
+    navigation,
+    {
+      titleKey: "help.sections.open",
+      items: [
+        { keys: ["Enter"], descriptionKey: "help.items.open" },
+        { keys: [`${mod}+Enter`], descriptionKey: "help.items.openBackground" },
+        { keys: ["Shift+Enter"], descriptionKey: "help.items.openNewWindow" },
+        { keys: ["Alt+Enter"], descriptionKey: "help.items.openCurrentTab" },
+        { keys: ["Enter"], descriptionKey: "help.items.copyCalculation" },
+      ],
+    },
+    {
+      titleKey: "help.sections.search",
+      items: [
+        { keys: ["Tab"], descriptionKey: "help.items.switchType" },
+        { keys: ["Backspace"], descriptionKey: "help.items.backToAll" },
+        { keys: ["Shift+Delete"], descriptionKey: "help.items.closeTab" },
+      ],
+    },
+    {
+      titleKey: "help.sections.general",
+      items: [
+        { keys: ["Ctrl+/"], descriptionKey: "help.items.toggleHelp" },
+        { keys: ["Esc"], descriptionKey: "help.items.close" },
+      ],
+    },
+  ];
 }
 
 /**

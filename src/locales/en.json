@@ -59,6 +59,32 @@
     "keyboard": "Keyboard",
     "emacsBindings": "Ctrl+N / Ctrl+P to move selection"
   },
+  "help": {
+    "title": "Keyboard shortcuts",
+    "open": "Show keyboard shortcuts",
+    "close": "Close",
+    "sections": {
+      "navigation": "Move",
+      "open": "Open",
+      "search": "Search",
+      "general": "General"
+    },
+    "items": {
+      "moveSelection": "Move the selection up / down",
+      "firstLast": "Jump to the first / last result",
+      "movePage": "Move 5 results up / down",
+      "open": "Open the result (switch to the tab for tab results)",
+      "openBackground": "Open in a background tab and keep the popup open",
+      "openNewWindow": "Open in a new window",
+      "openCurrentTab": "Open in the current tab",
+      "copyCalculation": "On a calculation result: copy the value",
+      "switchType": "Switch to the search type shown on the right (e.g. Tab, closed)",
+      "backToAll": "With an empty search box: go back to All",
+      "closeTab": "Close the selected tab",
+      "toggleHelp": "Show / hide this list",
+      "close": "Close this list, then the popup"
+    }
+  },
   "language": {
     "en": "English",
     "ja": "日本語"

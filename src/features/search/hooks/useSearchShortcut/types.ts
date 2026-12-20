@@ -63,6 +63,8 @@ export interface UseSearchShortcutReturn {
   showHelp: boolean;
   /** ヘルプ表示をトグル */
   toggleHelp: () => void;
+  /** ヘルプを閉じる */
+  closeHelp: () => void;
 }
 
 /** ショートカットマッチング結果 */
@@ -71,4 +73,27 @@ export interface ShortcutMatch {
   matched: boolean;
   /** マッチしたショートカット */
   shortcut?: Shortcut;
+}
+
+/** キー操作の一覧の1行 */
+export interface ShortcutHelpItem {
+  /** 押すキー。複数あるときはどれでもよい（例: ["↑", "↓"]） */
+  keys: string[];
+  /** 説明の翻訳キー */
+  descriptionKey: string;
+}
+
+/** キー操作の一覧のまとまり */
+export interface ShortcutHelpSection {
+  /** 見出しの翻訳キー */
+  titleKey: string;
+  items: ShortcutHelpItem[];
+}
+
+/** キー操作の一覧を作るときの条件 */
+export interface ShortcutHelpOptions {
+  /** Mac かどうか（裏で開く修飾キーなどが変わる） */
+  isMac: boolean;
+  /** Emacs 風のキー操作（Ctrl+N / Ctrl+P）がオンかどうか */
+  emacsBindingsEnabled: boolean;
 }

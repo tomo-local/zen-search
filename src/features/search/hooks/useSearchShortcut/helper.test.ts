@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { isEditableTarget, shouldHandleHelpKey } from "./helper";
+import en from "@/locales/en.json";
+import ja from "@/locales/ja.json";
+import {
+  buildShortcutHelp,
+  isEditableTarget,
+  isHelpShortcut,
+  shouldCloseHelpOnKey,
+  shouldHandleHelpKey,
+} from "./helper";
 
 // テスト環境は node なので、DOM 要素は判定に使うプロパティだけを持つ物で代用する
 const asTarget = (props: Partial<HTMLElement>) =>
@@ -79,5 +87,143 @@ describe("shouldHandleHelpKey", () => {
 
   it("ignores keys other than the help key", () => {
     expect(shouldHandleHelpKey(keyEvent({ key: "a" }), "?")).toBe(false);
+  });
+});
+
+describe("isHelpShortcut", () => {
+  const helpEvent = (
+    overrides: Partial<Parameters<typeof isHelpShortcut>[0]> = {},
+  ) => ({
+    key: "/",
+    ctrlKey: true,
+    metaKey: false,
+    altKey: false,
+    isComposing: false,
+    keyCode: 191,
+    ...overrides,
+  });
+
+  it("matches Ctrl+/", () => {
+    expect(isHelpShortcut(helpEvent())).toBe(true);
+  });
+
+  it("does not match / without Ctrl so that it can be typed", () => {
+    expect(isHelpShortcut(helpEvent({ ctrlKey: false }))).toBe(false);
+  });
+
+  it.each(["metaKey", "altKey"] as const)(
+    "does not match Ctrl+/ with %s",
+    (modifier) => {
+      expect(isHelpShortcut(helpEvent({ [modifier]: true }))).toBe(false);
+    },
+  );
+
+  it("ignores Ctrl+/ during IME composition", () => {
+    expect(isHelpShortcut(helpEvent({ isComposing: true }))).toBe(false);
+    expect(isHelpShortcut(helpEvent({ keyCode: 229 }))).toBe(false);
+  });
+});
+
+describe("shouldCloseHelpOnKey", () => {
+  const esc = { key: "Escape", isComposing: false, keyCode: 27 };
+
+  it("closes the help on Escape while it is shown", () => {
+    expect(shouldCloseHelpOnKey(esc, true)).toBe(true);
+  });
+
+  it("leaves Escape alone when the help is hidden so the popup closes as before", () => {
+    expect(shouldCloseHelpOnKey(esc, false)).toBe(false);
+  });
+
+  it("leaves Escape to the IME while composing", () => {
+    expect(shouldCloseHelpOnKey({ ...esc, isComposing: true }, true)).toBe(
+      false,
+    );
+    expect(shouldCloseHelpOnKey({ ...esc, keyCode: 229 }, true)).toBe(false);
+  });
+
+  it("ignores other keys", () => {
+    expect(shouldCloseHelpOnKey({ ...esc, key: "Enter" }, true)).toBe(false);
+  });
+});
+
+describe("buildShortcutHelp", () => {
+  const allKeys = (options: Parameters<typeof buildShortcutHelp>[0]) =>
+    buildShortcutHelp(options).flatMap((section) =>
+      section.items.flatMap((item) => item.keys),
+    );
+
+  it("lists Ctrl+N / Ctrl+P only when the Emacs setting is on", () => {
+    expect(allKeys({ isMac: false, emacsBindingsEnabled: true })).toContain(
+      "Ctrl+N",
+    );
+    expect(
+      allKeys({ isMac: false, emacsBindingsEnabled: false }),
+    ).not.toContain("Ctrl+N");
+  });
+
+  it("uses Cmd for opening in the background on Mac and Ctrl elsewhere", () => {
+    expect(allKeys({ isMac: true, emacsBindingsEnabled: false })).toContain(
+      "Cmd+Enter",
+    );
+    expect(allKeys({ isMac: false, emacsBindingsEnabled: false })).toContain(
+      "Ctrl+Enter",
+    );
+  });
+
+  it("lists Cmd+arrow for first/last only on Mac", () => {
+    expect(allKeys({ isMac: true, emacsBindingsEnabled: false })).toContain(
+      "Cmd+↑",
+    );
+    expect(
+      allKeys({ isMac: false, emacsBindingsEnabled: false }).some((key) =>
+        key.includes("↑", 1),
+      ),
+    ).toBe(false);
+  });
+
+  it("does not list keys that do nothing", () => {
+    const keys = allKeys({ isMac: true, emacsBindingsEnabled: true });
+    for (const key of ["j", "k", "Home", "End"]) {
+      expect(keys).not.toContain(key);
+    }
+  });
+
+  it("lists the keys that open the help and close it", () => {
+    const keys = allKeys({ isMac: false, emacsBindingsEnabled: false });
+    expect(keys).toContain("Ctrl+/");
+    expect(keys).toContain("Esc");
+  });
+
+  it.each([
+    ["en", en],
+    ["ja", ja],
+  ])("has every title and description in the %s locale", (_, messages) => {
+    const lookup = (key: string) =>
+      key
+        .split(".")
+        .reduce<unknown>(
+          (node, part) =>
+            node && typeof node === "object"
+              ? (node as Record<string, unknown>)[part]
+              : undefined,
+          messages,
+        );
+    const sections = buildShortcutHelp({
+      isMac: true,
+      emacsBindingsEnabled: true,
+    });
+    const keys = [
+      "help.title",
+      "help.open",
+      "help.close",
+      ...sections.map((section) => section.titleKey),
+      ...sections.flatMap((section) =>
+        section.items.map((item) => item.descriptionKey),
+      ),
+    ];
+    for (const key of keys) {
+      expect(typeof lookup(key), key).toBe("string");
+    }
   });
 });
