@@ -3,7 +3,11 @@
  */
 
 import type { Kind, Result, ResultScope } from "@/services/result";
-import { isActionResult, isTabResult } from "@/services/result/types";
+import {
+  isActionResult,
+  isCopyResult,
+  isTabResult,
+} from "@/services/result/types";
 import {
   type InvalidateCacheKind,
   MessageType,
@@ -217,6 +221,16 @@ export function resolveResultParts(
     ),
     done: localPart !== undefined && suggestionPart !== undefined,
   };
+}
+
+/**
+ * 結果をキャッシュしてよいか。同じ入力でも値が毎回変わる行（`uuid`・`unix`・
+ * `now in london` のコピーの行）を含むときは、打ち直すたびに作り直すのでキャッシュしない
+ * @param results - 取得した結果
+ * @returns キャッシュしてよければ true
+ */
+export function isCacheable(results: Result<Kind>[]): boolean {
+  return !results.some((r) => isCopyResult(r) && r.data.volatile);
 }
 
 /**

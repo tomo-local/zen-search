@@ -67,6 +67,10 @@ export interface ActionCopyData {
   value: string;
   /** 値の説明（翻訳済み。例 "UUID"・"Base64"） */
   label: string;
+  /** 色の見本（CSS の色。色の変換 #341 の行だけ） */
+  swatch?: string;
+  /** 同じ入力でも値が毎回変わる（`uuid`・`unix`・`now in london`）。UI はこの結果をキャッシュしない */
+  volatile?: boolean;
 }
 
 export interface CalculationRequest {
@@ -95,10 +99,35 @@ export interface CommandActionRequest {
 export interface CopyActionRequest {
   value: string;
   label: string;
+  swatch?: string;
+  volatile?: boolean;
 }
 
 /** 予約した語で始まる入力の、変換の種類（#341） */
-export type UtilityName = "uuid" | "b64" | "b64d" | "url" | "urld" | "unix";
+export type UtilityName =
+  | "uuid"
+  | "b64"
+  | "b64d"
+  | "urlenc"
+  | "urldec"
+  | "unix";
+
+/** 日付の計算で足す期間の単位（#340） */
+export type DateUnit = "day" | "week" | "month" | "year";
+
+/**
+ * 日付の計算（#340）。`date` と `operation.date` は "today"・"tomorrow"・"yesterday"・"YYYY-MM-DD"
+ *
+ * - `subtract`: 日付 - 日付（`2026-12-25 - today`）→ 日数
+ * - `add`: 日付 ± 期間（`today + 30 days`）。引くときは amount が負
+ */
+export type DateIntent = {
+  kind: "date";
+  date: string;
+  operation:
+    | { type: "subtract"; date: string }
+    | { type: "add"; amount: number; unit: DateUnit };
+};
 
 /**
  * 入力の解釈（parseQueryIntent の結果）。上の種類ほど先に判定する。
@@ -108,7 +137,9 @@ export type UtilityName = "uuid" | "b64" | "b64d" | "url" | "urld" | "unix";
  * - `site`: `site:<ドメイン>` を含む。`query` はその語を除いた文字（#335）
  * - `utility`: 予約した語で始まる。`argument` は語の後ろ（#341）
  * - `color`: 色コードだけ（#341）
- * - `timeZone`: 「時刻 タイムゾーン in/to タイムゾーン」（#340）
+ * - `timeZone`: 「時刻 [タイムゾーン] in/to タイムゾーン」（#340）。`from` が null なら
+ *   この端末のタイムゾーン（`now in london`）
+ * - `date`: 日付の計算（#340）
  * - `calculation`: 数式・単位の換算
  * - `url`: スキームなしの URL
  * - `text`: どれでもない（ふつうの検索）。空の入力もここ
@@ -119,12 +150,19 @@ export type QueryIntent =
   | { kind: "site"; domain: string; query: string }
   | { kind: "utility"; name: UtilityName; argument: string }
   | { kind: "color"; value: string }
-  | { kind: "timeZone"; time: string; from: string; to: string }
+  | { kind: "timeZone"; time: string; from: string | null; to: string }
+  | DateIntent
   | { kind: "calculation"; expression: string }
   | { kind: "url"; input: string; url: string }
   | { kind: "text"; query: string };
 
 export type QueryIntentKind = QueryIntent["kind"];
+
+/** 値を変換してコピーの行を出す解釈（#340・#341） */
+export type ConversionIntent = Extract<
+  QueryIntent,
+  { kind: "utility" | "color" | "timeZone" | "date" }
+>;
 
 export interface ParseQueryIntentOptions {
   /** 登録したキーワード（#333）。大文字小文字は区別しない。既定は空 */

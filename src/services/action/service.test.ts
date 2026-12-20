@@ -1,12 +1,20 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  type ConversionEnv,
   calculateAction,
   commandAction,
+  conversionRows,
   copyAction,
   fillUrlTemplate,
   openLinkAction,
   openUrlAction,
+  parseIntent,
 } from "./service";
+
+// 翻訳は background の chrome.i18n なので、キーをそのまま返す
+vi.mock("@/shared/lib/i18n", () => ({
+  i18n: { t: (key: string) => `t(${key})` },
+}));
 
 describe("calculateAction", () => {
   beforeEach(() => {
@@ -141,5 +149,136 @@ describe("copyAction", () => {
       url: "",
       data: { value: "aGk=", label: "Base64" },
     });
+  });
+});
+
+describe("copyAction with a swatch", () => {
+  it("keeps the swatch for color rows", () => {
+    expect(
+      copyAction({ value: "#ff0000", label: "HEX", swatch: "rgb(255, 0, 0)" })
+        .data,
+    ).toEqual({ value: "#ff0000", label: "HEX", swatch: "rgb(255, 0, 0)" });
+  });
+});
+
+describe("parseIntent", () => {
+  it("knows the built-in time zones and cities", () => {
+    expect(parseIntent("10:00 tokyo to new york")).toEqual({
+      kind: "timeZone",
+      time: "10:00",
+      from: "tokyo",
+      to: "new york",
+    });
+  });
+
+  it("lets options override the time zone check", () => {
+    expect(
+      parseIntent("10:00 tokyo to new york", { isKnownTimeZone: () => false })
+        .kind,
+    ).toBe("text");
+  });
+});
+
+describe("conversionRows", () => {
+  const env: ConversionEnv = {
+    now: Date.UTC(2026, 11, 21, 12, 0),
+    localTimeZone: "Asia/Tokyo",
+    randomUUID: () => "3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e0f2a3b",
+  };
+
+  it("builds copy rows with a swatch for a color", () => {
+    const rows = conversionRows({ kind: "color", value: "#ff0000" }, env);
+    expect(rows.map((r) => [r.type, r.data])).toEqual([
+      [
+        "Action.Copy",
+        { label: "HEX", value: "#ff0000", swatch: "rgb(255, 0, 0)" },
+      ],
+      [
+        "Action.Copy",
+        { label: "RGB", value: "rgb(255, 0, 0)", swatch: "rgb(255, 0, 0)" },
+      ],
+      [
+        "Action.Copy",
+        { label: "HSL", value: "hsl(0, 100%, 50%)", swatch: "rgb(255, 0, 0)" },
+      ],
+    ]);
+  });
+
+  it("translates labels in the background", () => {
+    expect(
+      conversionRows(
+        { kind: "utility", name: "urlenc", argument: "a b" },
+        env,
+      ).map((r) => r.data),
+    ).toEqual([{ label: "t(conversions.urlEncoded)", value: "a%20b" }]);
+  });
+
+  it("builds a UUID row marked volatile so the UI does not cache it", () => {
+    expect(
+      conversionRows({ kind: "utility", name: "uuid", argument: "" }, env)[0]
+        ?.data,
+    ).toEqual({
+      label: "UUID",
+      value: "3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e0f2a3b",
+      volatile: true,
+    });
+  });
+
+  it("marks only the now time zone row volatile", () => {
+    expect(
+      conversionRows(
+        { kind: "timeZone", time: "now", from: null, to: "UTC" },
+        env,
+      )[0]?.data,
+    ).toEqual({ label: "UTC", value: "2026-12-21 12:00 GMT", volatile: true });
+  });
+
+  it("builds a time zone row", () => {
+    expect(
+      conversionRows(
+        { kind: "timeZone", time: "3pm", from: "JST", to: "PST" },
+        env,
+      ).map((r) => r.data),
+    ).toEqual([{ label: "PST", value: "2026-12-20 22:00 GMT-8" }]);
+  });
+
+  it("builds a day count row using today in the local time zone", () => {
+    // 2026-12-21 12:00 UTC は東京では 21 日の 21 時
+    expect(
+      conversionRows(
+        {
+          kind: "date",
+          date: "2026-12-25",
+          operation: { type: "subtract", date: "today" },
+        },
+        env,
+      ).map((r) => r.data),
+    ).toEqual([{ label: "t(conversions.days)", value: "4" }]);
+  });
+
+  it("builds a date row labelled with the weekday", () => {
+    const [row] = conversionRows(
+      {
+        kind: "date",
+        date: "today",
+        operation: { type: "add", amount: 30, unit: "day" },
+      },
+      env,
+    );
+    expect(row?.data.value).toBe("2027-01-20");
+    expect(row?.data.label).toBe(
+      new Intl.DateTimeFormat(undefined, { weekday: "long" }).format(
+        new Date(2027, 0, 20),
+      ),
+    );
+  });
+
+  it.each([
+    { kind: "utility", name: "unix", argument: "philosophy" },
+    { kind: "utility", name: "b64d", argument: "not base64!" },
+    { kind: "color", value: "rgb(300, 0, 0)" },
+    { kind: "timeZone", time: "10", from: "JST", to: "atlantis" },
+  ] as const)("returns no rows when no value can be produced: %j", (intent) => {
+    expect(conversionRows(intent, env)).toEqual([]);
   });
 });

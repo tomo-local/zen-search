@@ -65,6 +65,7 @@ export function convertCommand(
 export function convertCopy(
   value: string,
   label: string,
+  options: { swatch?: string; volatile?: boolean } = {},
 ): Type.Action<"Action.Copy"> {
   return {
     // 説明と値から決める（同じ値でも説明が違えば別の行）
@@ -73,6 +74,11 @@ export function convertCopy(
     title: `${label}: ${value}`,
     // コピーの行には開く先が無い
     url: "",
-    data: { value, label },
+    data: {
+      value,
+      label,
+      ...(options.swatch ? { swatch: options.swatch } : {}),
+      ...(options.volatile ? { volatile: true } : {}),
+    },
   };
 }

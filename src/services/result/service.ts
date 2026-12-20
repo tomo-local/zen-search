@@ -64,7 +64,12 @@ export type ResultServiceDependencies = {
   >;
   actionService: Pick<
     ActionService,
-    "parseIntent" | "calculate" | "openUrl" | "command" | "openLink"
+    | "parseIntent"
+    | "calculate"
+    | "openUrl"
+    | "command"
+    | "openLink"
+    | "conversionRows"
   >;
   commandService: Pick<CommandService, "search">;
   storageService: Pick<
@@ -89,6 +94,21 @@ type IntentRowBuilder<K extends QueryIntentKind> = (args: {
 }) => Type.Result<Type.Kind>[];
 
 const none = (): Type.Result<Type.Kind>[] => [];
+
+/**
+ * 変換（#340 時差・日付、#341 開発者向け）の結果をコピーの行にする。
+ * 値を作れないとき（`unix philosophy` など）は何も足さない。どちらでもふつうの検索はそのまま出る
+ */
+const conversionRows = ({
+  deps,
+  filters,
+  intent,
+}: Parameters<
+  IntentRowBuilder<"utility" | "color" | "timeZone" | "date">
+>[0]): Type.Result<Type.Kind>[] =>
+  filters.categories.includes("Action.Copy")
+    ? deps.actionService.conversionRows(intent)
+    : [];
 
 /** スキームなしの URL なら、開く行を作る（検索の行はサジェスト側にそのまま残る） */
 const openUrlRows = ({
@@ -130,9 +150,10 @@ const INTENT_ROWS: { [K in QueryIntentKind]: IntentRowBuilder<K> } = {
   },
   // site: は先頭の行を足さず、query の中でタブ・ブックマーク・履歴をドメインに絞る
   site: none,
-  utility: none, // #341
-  color: none, // #341
-  timeZone: none, // #340
+  utility: conversionRows, // #341
+  color: conversionRows, // #341
+  timeZone: conversionRows, // #340
+  date: conversionRows, // #340
   calculation: (args) => {
     const { deps, filters, query } = args;
     const rows: Type.Result<Type.Kind>[] = [];

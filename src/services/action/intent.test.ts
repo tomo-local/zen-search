@@ -1,13 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { normalizeQuery, parseQueryIntent } from "./intent";
+import { isKnownTimeZone } from "./timezone";
 import type { ParseQueryIntentOptions, QueryIntent } from "./types";
 
-// 時差の換算(#340)が入るまでの代わり。順番を確かめるために使う
+// 順番を確かめるための小さな一覧(単位の名前もタイムゾーンとして扱わせる)
 const KNOWN_ZONES = new Set(["JST", "PST", "UTC", "inch", "cm"]);
 const withZones: ParseQueryIntentOptions = {
   isKnownTimeZone: (name) => KNOWN_ZONES.has(name),
 };
-const withKeywords: ParseQueryIntentOptions = { keywords: ["gh", "url"] };
+// 本物の一覧(#340)
+const withRealZones: ParseQueryIntentOptions = { isKnownTimeZone };
+const withKeywords: ParseQueryIntentOptions = { keywords: ["gh", "urlenc"] };
 
 describe("normalizeQuery", () => {
   it("turns full-width > and : into half-width and trims", () => {
@@ -69,9 +72,9 @@ describe("parseQueryIntent", () => {
     });
 
     it("takes precedence over a reserved utility word with the same name", () => {
-      expect(parseQueryIntent("url example.com", withKeywords)).toEqual({
+      expect(parseQueryIntent("urlenc example.com", withKeywords)).toEqual({
         kind: "keyword",
-        keyword: "url",
+        keyword: "urlenc",
         query: "example.com",
       });
     });
@@ -119,11 +122,18 @@ describe("parseQueryIntent", () => {
         "b64d aGVsbG8=",
         { kind: "utility", name: "b64d", argument: "aGVsbG8=" },
       ],
-      ["url a b&c", { kind: "utility", name: "url", argument: "a b&c" }],
-      ["urld a%20b", { kind: "utility", name: "urld", argument: "a%20b" }],
+      ["urlenc a b&c", { kind: "utility", name: "urlenc", argument: "a b&c" }],
+      ["urldec a%20b", { kind: "utility", name: "urldec", argument: "a%20b" }],
       [
         "unix 1700000000",
         { kind: "utility", name: "unix", argument: "1700000000" },
+      ],
+      // 変換する文字は全角の：を直さない
+      ["urlenc a：b", { kind: "utility", name: "urlenc", argument: "a：b" }],
+      ["unix", { kind: "utility", name: "unix", argument: "" }],
+      [
+        "unix philosophy",
+        { kind: "utility", name: "unix", argument: "philosophy" },
       ],
       ["#fff", { kind: "color", value: "#fff" }],
       ["#FF0000", { kind: "color", value: "#FF0000" }],
@@ -144,6 +154,10 @@ describe("parseQueryIntent", () => {
       "rgb(red)",
       "uuids",
       "urls of the day",
+      // URL の変換は urlenc・urldec。url で始まるふつうの検索は邪魔しない
+      "url shortener",
+      "url",
+      "urld a%20b",
       "b64encode hello",
     ])("does not treat %j as a utility", (input) => {
       const { kind } = parseQueryIntent(input);
@@ -178,6 +192,76 @@ describe("parseQueryIntent", () => {
       expect(parseQueryIntent(input, withZones)).toEqual(expected);
     });
 
+    it.each<[string, QueryIntent]>([
+      [
+        "3pm JST in PST",
+        { kind: "timeZone", time: "3pm", from: "JST", to: "PST" },
+      ],
+      [
+        "10:00 tokyo to new york",
+        { kind: "timeZone", time: "10:00", from: "tokyo", to: "new york" },
+      ],
+      [
+        "10:00 New York to Los Angeles",
+        {
+          kind: "timeZone",
+          time: "10:00",
+          from: "New York",
+          to: "Los Angeles",
+        },
+      ],
+      [
+        "9am Asia/Tokyo to Europe/London",
+        {
+          kind: "timeZone",
+          time: "9am",
+          from: "Asia/Tokyo",
+          to: "Europe/London",
+        },
+      ],
+      [
+        "now in london",
+        { kind: "timeZone", time: "now", from: null, to: "london" },
+      ],
+      [
+        "NOW IN NEW YORK",
+        { kind: "timeZone", time: "NOW", from: null, to: "NEW YORK" },
+      ],
+      [
+        "3pm in tokyo",
+        { kind: "timeZone", time: "3pm", from: null, to: "tokyo" },
+      ],
+      [
+        "10:30 to PST",
+        { kind: "timeZone", time: "10:30", from: null, to: "PST" },
+      ],
+    ])(
+      "treats %j as a time zone conversion with the real zone list",
+      (input, expected) => {
+        expect(parseQueryIntent(input, withRealZones)).toEqual(expected);
+      },
+    );
+
+    it.each([
+      // 単位の換算は今まで通り
+      ["10 inch to cm", "calculation"],
+      ["3 days in hours", "calculation"],
+      ["100 kg in lb", "calculation"],
+      ["5 km to miles", "calculation"],
+      // 元を省けるのは now・HH:MM・am/pm のときだけ
+      ["10 in tokyo", "text"],
+      // 時刻として読めない
+      ["25:00 JST to PST", "text"],
+      ["13pm JST to PST", "text"],
+      ["10:75 JST to PST", "text"],
+      // 知らない都市
+      ["10:00 tokyo to atlantis", "text"],
+      ["now in the morning", "text"],
+      ["now in", "text"],
+    ])("classifies %j as %s with the real zone list", (input, kind) => {
+      expect(parseQueryIntent(input, withRealZones).kind).toBe(kind);
+    });
+
     it("is checked before unit conversion", () => {
       // 単位の換算の形にも当てはまるが、両方が既知のタイムゾーンなら時差の換算にする
       expect(parseQueryIntent("10 inch to cm", withZones).kind).toBe(
@@ -205,6 +289,82 @@ describe("parseQueryIntent", () => {
 
     it("never matches until known time zones are provided", () => {
       expect(parseQueryIntent("10 JST to PST").kind).not.toBe("timeZone");
+    });
+  });
+
+  describe("date (5)", () => {
+    it.each<[string, QueryIntent]>([
+      [
+        "2026-12-25 - today",
+        {
+          kind: "date",
+          date: "2026-12-25",
+          operation: { type: "subtract", date: "today" },
+        },
+      ],
+      [
+        "2026-12-25 - 2026-12-01",
+        {
+          kind: "date",
+          date: "2026-12-25",
+          operation: { type: "subtract", date: "2026-12-01" },
+        },
+      ],
+      [
+        "today + 30 days",
+        {
+          kind: "date",
+          date: "today",
+          operation: { type: "add", amount: 30, unit: "day" },
+        },
+      ],
+      [
+        "Today - 2 weeks",
+        {
+          kind: "date",
+          date: "today",
+          operation: { type: "add", amount: -2, unit: "week" },
+        },
+      ],
+      [
+        "tomorrow+1",
+        {
+          kind: "date",
+          date: "tomorrow",
+          operation: { type: "add", amount: 1, unit: "day" },
+        },
+      ],
+      [
+        "2026-01-31 + 1 month",
+        {
+          kind: "date",
+          date: "2026-01-31",
+          operation: { type: "add", amount: 1, unit: "month" },
+        },
+      ],
+      [
+        "yesterday + 1y",
+        {
+          kind: "date",
+          date: "yesterday",
+          operation: { type: "add", amount: 1, unit: "year" },
+        },
+      ],
+    ])("treats %j as date math", (input, expected) => {
+      expect(parseQueryIntent(input)).toEqual(expected);
+    });
+
+    it.each([
+      // 実在しない日付・単位なしの数は今まで通り数式
+      ["2026-02-30 - 2026-01-01", "calculation"],
+      ["2026-12-25 - 1", "calculation"],
+      ["2026-12-25", "calculation"],
+      ["today", "text"],
+      ["today + tomorrow", "text"],
+      ["today + 3 hours", "text"],
+      ["today's news", "text"],
+    ])("classifies %j as %s", (input, kind) => {
+      expect(parseQueryIntent(input).kind).toBe(kind);
     });
   });
 
@@ -272,6 +432,8 @@ describe("parseQueryIntent", () => {
       ["node.js", { kind: "text", query: "node.js" }],
       ["closed", { kind: "text", query: "closed" }],
       ["東京 天気", { kind: "text", query: "東京 天気" }],
+      ["url shortener", { kind: "text", query: "url shortener" }],
+      ["url", { kind: "text", query: "url" }],
     ])("treats %j as plain text", (input, expected) => {
       expect(parseQueryIntent(input)).toEqual(expected);
     });
@@ -290,9 +452,13 @@ describe("parseQueryIntent", () => {
       // site > calculation / url
       ["site:github.com 1+1", {}, "site"],
       // utility > time zone
-      ["url 10 JST to PST", withZones, "utility"],
+      ["urlenc 10 JST to PST", withZones, "utility"],
       // time zone > calculation
       ["10 JST to PST", withZones, "timeZone"],
+      // time zone > date
+      ["now in london", withRealZones, "timeZone"],
+      // date > calculation
+      ["2026-12-25 - 2026-12-01", {}, "date"],
       // calculation > url
       ["192.168.1.1/24", {}, "calculation"],
       // url > text

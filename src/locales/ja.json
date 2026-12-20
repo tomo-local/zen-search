@@ -78,6 +78,15 @@
     "current": "今のウィンドウ",
     "switchTo": "ウィンドウに切り替え"
   },
+  "conversions": {
+    "base64Decoded": "Base64 デコード",
+    "urlEncoded": "URL エンコード",
+    "urlDecoded": "URL デコード",
+    "unixSeconds": "Unix 時間(秒)",
+    "unixMilliseconds": "Unix 時間(ミリ秒)",
+    "localTime": "この端末の時刻",
+    "days": "日数"
+  },
   "theme": {
     "light": "ライト",
     "dark": "ダーク",
@@ -122,7 +131,7 @@
       "openBackground": "裏の新しいタブに開き、ポップアップは閉じない",
       "openNewWindow": "新しいウィンドウに開く",
       "openCurrentTab": "今のタブに開く",
-      "copyCalculation": "計算の結果で: 値をコピーする",
+      "copyCalculation": "計算・変換の結果で: 値をコピーする",
       "switchType": "右に出ている種類(タブ・閉じたタブ・ウィンドウ など)に切り替える",
       "backToAll": "検索欄が空のとき: すべてに戻す",
       "closeTab": "選択中のタブを閉じる(複数選んでいるときは選んだすべて)",

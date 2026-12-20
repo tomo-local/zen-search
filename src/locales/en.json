@@ -86,6 +86,15 @@
     "current": "Current window",
     "switchTo": "Switch to Window"
   },
+  "conversions": {
+    "base64Decoded": "Base64 decoded",
+    "urlEncoded": "URL encoded",
+    "urlDecoded": "URL decoded",
+    "unixSeconds": "Unix time (s)",
+    "unixMilliseconds": "Unix time (ms)",
+    "localTime": "Local time",
+    "days": "Days"
+  },
   "theme": {
     "light": "Light",
     "dark": "Dark",
@@ -130,7 +139,7 @@
       "openBackground": "Open in a background tab and keep the popup open",
       "openNewWindow": "Open in a new window",
       "openCurrentTab": "Open in the current tab",
-      "copyCalculation": "On a calculation result: copy the value",
+      "copyCalculation": "On a calculation or conversion result: copy the value",
       "switchType": "Switch to the search type shown on the right (e.g. Tab, closed, window)",
       "backToAll": "With an empty search box: go back to All",
       "closeTab": "Close the selected tab (all selected tabs when several are selected)",

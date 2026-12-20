@@ -13,6 +13,7 @@ import {
   generateScopedCacheKey,
   getFailureHandling,
   invalidateLocalCache,
+  isCacheable,
   isInvalidateCacheMessage,
   kindsAffectedBy,
   mergeResultParts,
@@ -53,6 +54,25 @@ const bookmark = (id: number): Result<Kind> =>
     url: "https://example.com",
     data: { id },
   }) as unknown as Result<Kind>;
+
+describe("isCacheable", () => {
+  const copyRow = (volatile?: boolean): Result<Kind> => ({
+    id: "copy-UUID-x",
+    type: "Action.Copy",
+    title: "UUID: x",
+    url: "",
+    data: { value: "x", label: "UUID", ...(volatile ? { volatile } : {}) },
+  });
+
+  it("caches results without rows whose value changes each time", () => {
+    expect(isCacheable([copyRow()])).toBe(true);
+    expect(isCacheable([])).toBe(true);
+  });
+
+  it("does not cache results with a volatile row (uuid, unix, now in london)", () => {
+    expect(isCacheable([copyRow(true)])).toBe(false);
+  });
+});
 
 describe("excludeRemovedTabs", () => {
   it("drops tab results whose Chrome tab id has been closed", () => {
@@ -342,6 +362,7 @@ describe("mergeResultParts with the result service", () => {
         openLink: vi.fn(),
         openUrl: vi.fn().mockReturnValue(null),
         command: vi.fn(),
+        conversionRows: vi.fn().mockReturnValue([]),
         calculate: vi.fn(),
       },
       storageService: {

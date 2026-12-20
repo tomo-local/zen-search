@@ -48,6 +48,13 @@ describe("isReservedSearchKeyword", () => {
     expect(isReservedSearchKeyword(keyword)).toBe(true);
   });
 
+  it("reserves the URL utilities urlenc and urldec, not url", () => {
+    expect(isReservedSearchKeyword("urlenc")).toBe(true);
+    expect(isReservedSearchKeyword("urldec")).toBe(true);
+    expect(isReservedSearchKeyword("url")).toBe(false);
+    expect(isReservedSearchKeyword("urld")).toBe(false);
+  });
+
   it("accepts an ordinary keyword", () => {
     expect(isReservedSearchKeyword("gh")).toBe(false);
   });
