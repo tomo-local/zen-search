@@ -63,7 +63,7 @@ export default function ResultFooter({
       <div className="flex flex-row items-center justify-between space-x-2">
         {left}
         <p className="text-base font-bold text-right dark:text-gray-400">
-          {count ?? 0} {t("ui.results")}
+          {t("ui.results", count ?? 0)}
         </p>
       </div>
     </Footer>
