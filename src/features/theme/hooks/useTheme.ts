@@ -7,6 +7,7 @@ import {
   SyncStorageKey,
   type ThemeValue,
 } from "@/services/storage";
+import { persistOptimistically } from "@/shared/utils/optimistic";
 
 type ThemeSnapshot = {
   theme: ThemeValue;
@@ -130,9 +131,11 @@ export default function useTheme() {
   }, [isDarkMode]);
 
   const setTheme = useCallback((value: ThemeValue) => {
-    updateSnapshot(value);
-    runtimeService.setTheme(value).catch((error) => {
-      console.error("Failed to persist theme", error);
+    void persistOptimistically(value, snapshot.theme, {
+      persist: runtimeService.setTheme,
+      update: updateSnapshot,
+      isCurrent: (theme) => snapshot.theme === theme,
+      onError: (error) => console.error("Failed to persist theme", error),
     });
   }, []);
 
