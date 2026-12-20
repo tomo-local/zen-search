@@ -8,7 +8,12 @@ import {
   STANDARD_KEYBINDINGS,
   VIM_KEYBINDINGS,
 } from "./constants";
-import { calculateNewIndex, findAction, scrollToIndex } from "./helper";
+import {
+  calculateNewIndex,
+  clampIndex,
+  findAction,
+  scrollToIndex,
+} from "./helper";
 import type { KeyBinding, UseSearchKeyboardOptions } from "./types";
 
 interface UseNavigationKeyParams {
@@ -50,6 +55,11 @@ export default function useNavigationKey(
   useEffect(() => {
     scrollToIndex(listRef, selectedIndex, opts.scrollBehavior);
   }, [selectedIndex, opts.scrollBehavior]);
+
+  // 結果が入れ替わって件数が減ったら、選択を範囲内に収める
+  useEffect(() => {
+    setSelectedIndex((index) => clampIndex(index, resultsLength));
+  }, [resultsLength]);
 
   const resetSelectedIndex = useCallback(() => setSelectedIndex(0), []);
 

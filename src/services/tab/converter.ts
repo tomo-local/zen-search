@@ -6,8 +6,12 @@
 import { getFaviconUrl } from "@/services/core/favicon";
 import type { Tab } from "./types";
 
+/**
+ * Result の id はタブ ID から決める。検索し直しても同じ行は同じ id になり、
+ * React の key が変わらないので一覧が作り直されない。
+ */
 export const convertTabToData = (newTab: chrome.tabs.Tab): Tab => ({
-  id: crypto.randomUUID(),
+  id: `tab-${newTab.id ?? 0}`,
   type: "Tab",
   title: newTab.title || "",
   url: newTab.url || "",

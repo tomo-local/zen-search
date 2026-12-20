@@ -24,6 +24,11 @@ export interface Result<T extends Kind> {
   title: string;
   url: string;
   data: ResultData<T>;
+  /**
+   * Fuse.js のスコア（0 が完全一致、大きいほど遠い）。クエリがあるときだけ付く。
+   * UI が範囲ごとに分けて受け取った結果を、まとめて検索したときと同じ順に並べるのに使う。
+   */
+  score?: number;
 }
 
 export type ResultDataMap = {
@@ -83,9 +88,19 @@ export interface QueryResultsInternalRequest extends QueryResultsRequest {
   signal?: AbortSignal;
 }
 
+/**
+ * 問い合わせる範囲。
+ * - "local": タブ・ブックマーク・履歴・最近閉じたタブ・計算（ネットワークに出ない）
+ * - "suggestion": サジェスト（ネットワークに出ることがある）
+ * 省くと両方を問い合わせる。
+ */
+export type ResultScope = "local" | "suggestion";
+
 export interface ResultFilters {
   query?: string;
   count?: number;
+  /** 範囲を絞っても全カテゴリを渡す（カテゴリごとの件数は categories の数で割って決まる） */
   categories: Kind[];
   searchEngines?: SearchEngineValue[];
+  scope?: ResultScope;
 }

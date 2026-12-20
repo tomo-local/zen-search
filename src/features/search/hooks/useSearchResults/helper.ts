@@ -2,14 +2,14 @@
  * useSearchResults関連のユーティリティ関数
  */
 
-import type { Kind, Result } from "@/services/result";
-import { isTabResult } from "@/services/result/types";
+import type { Kind, Result, ResultScope } from "@/services/result";
+import { isActionResult, isTabResult } from "@/services/result/types";
 import {
   type InvalidateCacheKind,
   MessageType,
 } from "@/services/runtime/types";
 import type { SearchEngineValue } from "@/services/storage/types";
-import type { CacheEntry } from "./types";
+import type { CacheEntry, ResultPart } from "./types";
 
 /**
  * メッセージが INVALIDATE_CACHE メッセージかどうかを確認する型ガード関数。
@@ -51,6 +51,137 @@ export function generateCacheKey(
   const e = searchEngines ? [...searchEngines].sort().join(",") : "";
   const s = suggestionsEnabled === false ? "off" : "on";
   return `${q}::${c}::${e}::${s}`;
+}
+
+/**
+ * 範囲ごとのキャッシュキーを生成
+ *
+ * ローカル（タブ・ブックマーク・履歴・計算）は検索エンジンやサジェスト設定に依らないので、
+ * それらをキーに含めない。設定を切り替えてもローカルの結果は取り直さない。
+ * @param scope - 問い合わせる範囲
+ * @param query - 検索クエリ
+ * @param categories - カテゴリ配列（範囲に依らず全部）
+ * @param searchEngines - 有効な検索エンジン一覧
+ * @param suggestionsEnabled - オンラインのサジェスト取得が有効か
+ * @returns キャッシュキー
+ */
+export function generateScopedCacheKey(
+  scope: ResultScope,
+  query: string | undefined,
+  categories: Kind[],
+  searchEngines?: SearchEngineValue[],
+  suggestionsEnabled?: boolean,
+): string {
+  const key =
+    scope === "local"
+      ? generateCacheKey(query, categories)
+      : generateCacheKey(query, categories, searchEngines, suggestionsEnabled);
+  return `${scope}::${key}`;
+}
+
+/**
+ * 変更のあった種類を含むローカルのキャッシュだけを消す
+ *
+ * サジェストのキャッシュはタブ・ブックマーク・履歴の変更に依らないので残す
+ * （残さないと、ページを読み込むたびに検索エンジンへ問い合わせ直してしまう）。
+ * @param cache - キャッシュ
+ * @param kind - 変更のあった種類
+ */
+export function invalidateLocalCache<T>(
+  cache: Map<string, CacheEntry<T>>,
+  kind: Kind,
+): void {
+  for (const [key, entry] of cache) {
+    if (entry.scope === "local" && entry.categories?.includes(kind)) {
+      cache.delete(key);
+    }
+  }
+}
+
+/**
+ * 範囲ごとに受け取った結果を一つの一覧にする
+ *
+ * - 計算結果はローカル側の先頭に入っているので、そのまま先頭に置く
+ * - 残りは Fuse のスコア順に混ぜる。同点はローカルを先にする
+ *   （まとめて検索したときもサジェストは最後に足されるため、同じ順になる）
+ * - クエリがなくスコアがないときは、ローカルの後ろにサジェストを並べる
+ * @param local - ローカルの結果（スコア順）
+ * @param suggestions - サジェストの結果（スコア順）
+ * @returns 一つにした結果
+ */
+export function mergeResultParts(
+  local: Result<Kind>[],
+  suggestions: Result<Kind>[],
+): Result<Kind>[] {
+  if (suggestions.length === 0) return local;
+
+  const head = local.filter(isActionResult);
+  const rest = local.filter((r) => !isActionResult(r));
+  const rank = (r: Result<Kind>) => r.score ?? Number.POSITIVE_INFINITY;
+
+  const merged: Result<Kind>[] = [...head];
+  let i = 0;
+  let j = 0;
+  while (i < rest.length && j < suggestions.length) {
+    const a = rest[i];
+    const b = suggestions[j];
+    if (a === undefined || b === undefined) break;
+    if (rank(a) <= rank(b)) {
+      merged.push(a);
+      i++;
+    } else {
+      merged.push(b);
+      j++;
+    }
+  }
+  merged.push(...rest.slice(i), ...suggestions.slice(j));
+  return merged;
+}
+
+/** 今の検索で受け取った範囲から決めた、表示する内容 */
+export type ResultPartsView =
+  | { status: "pending" }
+  | { status: "failed" }
+  | { status: "show"; results: Result<Kind>[]; done: boolean };
+
+/**
+ * 今の検索で受け取った範囲ごとの結果から、表示する内容を決める
+ *
+ * - 別の検索（古いクエリなど）の結果は使わない
+ * - ローカルを問い合わせるときは、ローカルが届いた時点で表示する（サジェストは後から足す）
+ * - ローカルを問い合わせないときは、サジェストが届くのを待つ
+ * - 先に表示する側が失敗したら failed。サジェストだけの失敗ではローカルの結果を出したままにする
+ * @param searchKey - 今の検索（generateCacheKey）
+ * @param wantLocal - ローカルを問い合わせるか
+ * @param wantSuggestion - サジェストを問い合わせるか
+ * @param local - 受け取ったローカルの結果
+ * @param suggestion - 受け取ったサジェストの結果
+ * @returns 表示する内容。done は両方そろったか
+ */
+export function resolveResultParts(
+  searchKey: string,
+  wantLocal: boolean,
+  wantSuggestion: boolean,
+  local: ResultPart | null,
+  suggestion: ResultPart | null,
+): ResultPartsView {
+  const pick = (want: boolean, part: ResultPart | null) =>
+    !want ? null : part?.key === searchKey ? part : undefined;
+  const localPart = pick(wantLocal, local);
+  const suggestionPart = pick(wantSuggestion, suggestion);
+
+  const first = wantLocal ? localPart : suggestionPart;
+  if (first === undefined) return { status: "pending" };
+  if (first?.status === "failed") return { status: "failed" };
+
+  return {
+    status: "show",
+    results: mergeResultParts(
+      localPart?.status === "done" ? localPart.data : [],
+      suggestionPart?.status === "done" ? suggestionPart.data : [],
+    ),
+    done: localPart !== undefined && suggestionPart !== undefined,
+  };
 }
 
 /**
@@ -125,7 +256,7 @@ export async function withRetry<T>(
 /**
  * 閉じたタブを検索結果から取り除く
  *
- * Result の id は検索のたびに作り直されるため、Chrome のタブ id（data.id）で照合する。
+ * Chrome のタブ id（data.id）で照合する。
  * @param results - 検索結果
  * @param removedTabIds - 閉じたタブの id
  * @returns 閉じたタブを含まない検索結果。何も除かなければ同じ配列を返す

@@ -9,7 +9,8 @@ export function convertBookmark(
   bookmark: chrome.bookmarks.BookmarkTreeNode,
 ): Bookmark {
   return {
-    id: crypto.randomUUID(),
+    // ブックマーク ID から決める（検索し直しても同じ行は同じ id）
+    id: `bookmark-${bookmark.id}`,
     type: "Bookmark",
     title: bookmark.title || "",
     url: bookmark.url || "",

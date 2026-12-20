@@ -26,7 +26,8 @@ export function convertSuggestions(
 ): Suggestion {
   const url = buildSearchUrl(suggestion, engine);
   return {
-    id: crypto.randomUUID(),
+    // エンジンと候補の文字列から決める（検索し直しても同じ行は同じ id）
+    id: `suggestion-${engine}-${suggestion}`,
     type: "Suggestion",
     title: suggestion,
     url,

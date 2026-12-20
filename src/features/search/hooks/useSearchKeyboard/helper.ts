@@ -196,3 +196,16 @@ export function getOpenDisposition(
   if (event.altKey) return "currentTab";
   return "foreground";
 }
+
+/**
+ * 選択位置を結果の範囲内に収める
+ *
+ * 再検索で結果が減ったときに、選択が一覧の外を指したままにならないようにする。
+ * @param selectedIndex - 今の選択位置
+ * @param length - 結果の件数
+ * @returns 範囲内の選択位置（結果がなければ 0）
+ */
+export function clampIndex(selectedIndex: number, length: number): number {
+  if (length <= 0) return 0;
+  return Math.min(Math.max(selectedIndex, 0), length - 1);
+}

@@ -1,11 +1,18 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { Kind, Result } from "@/services/result";
+import type { ResultServiceDependencies } from "@/services/result/service";
+import { createResultService } from "@/services/result/service";
 import { MessageType } from "@/services/runtime/types";
 import {
   excludeRemovedTabs,
   generateCacheKey,
+  generateScopedCacheKey,
+  invalidateLocalCache,
   isInvalidateCacheMessage,
+  mergeResultParts,
+  resolveResultParts,
 } from "./helper";
+import type { CacheEntry, ResultPart } from "./types";
 
 describe("generateCacheKey", () => {
   it("differs when the online suggestions setting is switched off", () => {
@@ -22,10 +29,9 @@ describe("generateCacheKey", () => {
   });
 });
 
-// Result の id は検索のたびに作り直される（randomUUID）ので、id は毎回変える
 const tab = (tabId: number): Result<Kind> =>
   ({
-    id: crypto.randomUUID(),
+    id: `tab-${tabId}`,
     type: "Tab",
     title: `tab ${tabId}`,
     url: "https://example.com",
@@ -34,7 +40,7 @@ const tab = (tabId: number): Result<Kind> =>
 
 const bookmark = (id: number): Result<Kind> =>
   ({
-    id: crypto.randomUUID(),
+    id: `bookmark-${id}`,
     type: "Bookmark",
     title: "bookmark",
     url: "https://example.com",
@@ -50,7 +56,7 @@ describe("excludeRemovedTabs", () => {
     ]);
   });
 
-  it("keeps a closed tab out of results fetched later even though result ids are regenerated", () => {
+  it("keeps a closed tab out of results fetched later", () => {
     const refetched = [tab(2), tab(4)];
     expect(excludeRemovedTabs(refetched, new Set([2]))).toEqual([refetched[1]]);
   });
@@ -89,5 +95,320 @@ describe("isInvalidateCacheMessage", () => {
         kind: "Unknown",
       }),
     ).toBe(false);
+  });
+});
+
+describe("generateScopedCacheKey", () => {
+  it("ignores the engines and the suggestion setting for the local scope", () => {
+    expect(
+      generateScopedCacheKey("local", "test", ["Tab"], ["google"], true),
+    ).toBe(generateScopedCacheKey("local", "test", ["Tab"], ["bing"], false));
+  });
+
+  it("differs for the suggestion scope when the suggestion setting is switched off", () => {
+    expect(
+      generateScopedCacheKey("suggestion", "test", ["Suggestion"], ["google"]),
+    ).not.toBe(
+      generateScopedCacheKey(
+        "suggestion",
+        "test",
+        ["Suggestion"],
+        ["google"],
+        false,
+      ),
+    );
+  });
+
+  it("differs between scopes for the same search", () => {
+    expect(generateScopedCacheKey("local", "test", ["Tab"])).not.toBe(
+      generateScopedCacheKey("suggestion", "test", ["Tab"]),
+    );
+  });
+});
+
+describe("invalidateLocalCache", () => {
+  const entry = (
+    key: string,
+    scope: "local" | "suggestion",
+    categories: Kind[],
+  ): [string, CacheEntry<Result<Kind>[]>] => [
+    key,
+    { key, data: [], timestamp: 0, scope, categories },
+  ];
+
+  it("drops only local entries that include the changed kind", () => {
+    const cache = new Map([
+      entry("a", "local", ["Tab", "History"]),
+      entry("b", "local", ["Bookmark"]),
+      entry("c", "suggestion", ["Tab", "Suggestion"]),
+    ]);
+
+    invalidateLocalCache(cache, "Tab");
+
+    expect([...cache.keys()]).toEqual(["b", "c"]);
+  });
+
+  it("drops local entries for recently closed tabs when sessions change", () => {
+    const cache = new Map([
+      entry("closed", "local", ["Session"]),
+      entry("tabs", "local", ["Tab"]),
+    ]);
+
+    invalidateLocalCache(cache, "Session");
+
+    expect([...cache.keys()]).toEqual(["tabs"]);
+  });
+
+  it("keeps suggestion entries so that a page load does not refetch suggestions", () => {
+    const cache = new Map([
+      entry("s", "suggestion", ["Tab", "History", "Suggestion"]),
+    ]);
+
+    invalidateLocalCache(cache, "History");
+
+    expect(cache.has("s")).toBe(true);
+  });
+});
+
+describe("mergeResultParts", () => {
+  const scored = (id: string, type: Kind, score?: number): Result<Kind> =>
+    ({ id, type, title: id, url: "", data: {}, score }) as Result<Kind>;
+
+  it("returns the local results as is when there are no suggestions", () => {
+    const local = [scored("tab-1", "Tab", 0.1)];
+    expect(mergeResultParts(local, [])).toBe(local);
+  });
+
+  it("keeps the calculation at the head even when a suggestion scores better", () => {
+    const merged = mergeResultParts(
+      [scored("calc", "Action.Calculation"), scored("tab-1", "Tab", 0.3)],
+      [scored("s1", "Suggestion", 0)],
+    );
+
+    expect(merged.map((r) => r.id)).toEqual(["calc", "s1", "tab-1"]);
+  });
+
+  it("interleaves the two parts by score and puts local first on ties", () => {
+    const merged = mergeResultParts(
+      [scored("tab-1", "Tab", 0.1), scored("history-1", "History", 0.3)],
+      [scored("s1", "Suggestion", 0.1), scored("s2", "Suggestion", 0.2)],
+    );
+
+    expect(merged.map((r) => r.id)).toEqual(["tab-1", "s1", "s2", "history-1"]);
+  });
+
+  it("puts suggestions after local results when there are no scores", () => {
+    const merged = mergeResultParts(
+      [scored("tab-1", "Tab"), scored("tab-2", "Tab")],
+      [scored("s1", "Suggestion")],
+    );
+
+    expect(merged.map((r) => r.id)).toEqual(["tab-1", "tab-2", "s1"]);
+  });
+});
+
+describe("mergeResultParts with the result service", () => {
+  const item = (
+    type: "Tab" | "Bookmark" | "History",
+    id: number,
+    title: string,
+    url: string,
+  ): Result<Kind> =>
+    ({
+      id: `${type.toLowerCase()}-${id}`,
+      type,
+      title,
+      url,
+      data: { id, lastAccessed: 0 },
+    }) as unknown as Result<Kind>;
+
+  const suggestion = (title: string, direct = false): Result<Kind> =>
+    ({
+      id: `${direct ? "direct" : "suggestion"}-google-${title}`,
+      type: "Suggestion",
+      title,
+      url: `https://www.google.com/search?q=${encodeURIComponent(title)}`,
+      data: {},
+    }) as unknown as Result<Kind>;
+
+  const makeService = (query: string) => {
+    const deps: ResultServiceDependencies = {
+      tabService: {
+        query: vi
+          .fn()
+          .mockResolvedValue([
+            item("Tab", 1, "React docs", "https://react.dev/"),
+            item("Tab", 2, "リアクト入門", "https://example.com/react"),
+            item("Tab", 3, "Unrelated", "https://unrelated.example/"),
+          ]),
+      },
+      bookmarkService: {
+        query: vi
+          .fn()
+          .mockResolvedValue([
+            item("Bookmark", 4, "react", "https://react.example/"),
+          ]),
+        getRecent: vi.fn().mockResolvedValue([]),
+      },
+      historyService: {
+        query: vi
+          .fn()
+          .mockResolvedValue([
+            item("History", 5, "React hooks", "https://react.dev/hooks"),
+            item("History", 6, "りあくと", "https://example.com/kana"),
+          ]),
+      },
+      suggestionService: {
+        multiEngineQuery: vi
+          .fn()
+          .mockResolvedValue([
+            suggestion(query, true),
+            suggestion(`${query} hooks`),
+            suggestion(`${query} native`),
+            suggestion("react"),
+          ]),
+        directSearch: vi.fn().mockReturnValue([]),
+      },
+      sessionService: { query: vi.fn().mockResolvedValue([]) },
+      actionService: {
+        isCalculation: vi.fn().mockReturnValue(false),
+        calculate: vi.fn(),
+      },
+      storageService: {
+        getSearchEngines: vi.fn().mockResolvedValue(["google"]),
+        getSuggestionsEnabled: vi.fn().mockResolvedValue(true),
+      },
+    };
+    return createResultService(deps);
+  };
+
+  it.each(["react", "リアクト", "hooks"])(
+    "orders the merged parts the same as a single query over everything: %s",
+    async (query) => {
+      const service = makeService(query);
+      const filters = {
+        query,
+        count: 100,
+        categories: ["Tab", "Bookmark", "History", "Suggestion"] as Kind[],
+      };
+
+      const all = await service.query({ filters });
+      const local = await service.query({
+        filters: { ...filters, scope: "local" },
+      });
+      const suggestions = await service.query({
+        filters: { ...filters, scope: "suggestion" },
+      });
+
+      expect(mergeResultParts(local, suggestions).map((r) => r.id)).toEqual(
+        all.map((r) => r.id),
+      );
+    },
+  );
+});
+
+describe("resolveResultParts", () => {
+  const row = (id: string, type: Kind = "Tab"): Result<Kind> =>
+    ({ id, type, title: id, url: "", data: {} }) as Result<Kind>;
+  const done = (key: string, ids: string[], type?: Kind): ResultPart => ({
+    key,
+    status: "done",
+    data: ids.map((id) => row(id, type)),
+  });
+  const failed = (key: string): ResultPart => ({
+    key,
+    status: "failed",
+    data: [],
+  });
+  const ids = (view: ReturnType<typeof resolveResultParts>) =>
+    view.status === "show" ? view.results.map((r) => r.id) : view.status;
+
+  it("shows local results before suggestions arrive", () => {
+    const view = resolveResultParts(
+      "now",
+      true,
+      true,
+      done("now", ["tab-1"]),
+      null,
+    );
+
+    expect(ids(view)).toEqual(["tab-1"]);
+    expect(view).toMatchObject({ done: false });
+  });
+
+  it("ignores suggestions that belong to another search", () => {
+    const view = resolveResultParts(
+      "now",
+      true,
+      true,
+      done("now", ["tab-1"]),
+      done("old", ["suggestion-google-old"], "Suggestion"),
+    );
+
+    expect(ids(view)).toEqual(["tab-1"]);
+    expect(view).toMatchObject({ done: false });
+  });
+
+  it("does not show suggestions before the local results when both are requested", () => {
+    const view = resolveResultParts(
+      "now",
+      true,
+      true,
+      done("old", ["tab-1"]),
+      done("now", ["suggestion-google-now"], "Suggestion"),
+    );
+
+    expect(view.status).toBe("pending");
+  });
+
+  it("adds suggestions to the local results and finishes when both arrive", () => {
+    const view = resolveResultParts(
+      "now",
+      true,
+      true,
+      done("now", ["tab-1"]),
+      done("now", ["suggestion-google-now"], "Suggestion"),
+    );
+
+    expect(ids(view)).toEqual(["tab-1", "suggestion-google-now"]);
+    expect(view).toMatchObject({ done: true });
+  });
+
+  it("keeps the local results and finishes when only the suggestions fail", () => {
+    const view = resolveResultParts(
+      "now",
+      true,
+      true,
+      done("now", ["tab-1"]),
+      failed("now"),
+    );
+
+    expect(ids(view)).toEqual(["tab-1"]);
+    expect(view).toMatchObject({ done: true });
+  });
+
+  it("fails when only suggestions are requested and they fail", () => {
+    expect(
+      resolveResultParts("now", false, true, null, failed("now")).status,
+    ).toBe("failed");
+  });
+
+  it("fails when the local results fail", () => {
+    expect(
+      resolveResultParts(
+        "now",
+        true,
+        true,
+        failed("now"),
+        done("now", ["suggestion-google-now"], "Suggestion"),
+      ).status,
+    ).toBe("failed");
+  });
+
+  it("finishes with no results when nothing is requested", () => {
+    const view = resolveResultParts("now", false, false, null, null);
+
+    expect(ids(view)).toEqual([]);
+    expect(view).toMatchObject({ done: true });
   });
 });

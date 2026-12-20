@@ -196,26 +196,46 @@ export function routeMessage(
     }
 
     case QUERY_RESULT: {
+      const { filters } = message;
+
+      // ローカル（タブ・ブックマーク・履歴）だけの問い合わせはネットワークに出ないので取り消さない。
+      // ここで取り消すと、同じ送信元が並行して出しているサジェストの取得まで止めてしまう
+      if (filters.scope === "local") {
+        resultService
+          .query({ filters })
+          .then((results) => sendResponse(QUERY_RESULT, results, response))
+          .catch((error) => {
+            console.error("Error handling QUERY_RESULT:", error);
+            sendResponse(QUERY_RESULT, [], response);
+          });
+        return true;
+      }
+
       // 送信元ごとに前回のリクエストをキャンセルして新しいコントローラーを作成
       const senderKey = sender.documentId ?? sender.url ?? "unknown";
       queryResultControllers.get(senderKey)?.abort();
       const controller = new AbortController();
       queryResultControllers.set(senderKey, controller);
       const { signal } = controller;
+      // 後から来たリクエストのコントローラーを消さないよう、自分のときだけ消す
+      const release = () => {
+        if (queryResultControllers.get(senderKey) === controller) {
+          queryResultControllers.delete(senderKey);
+        }
+      };
 
-      const { filters } = message;
       resultService
         .query({ filters, signal })
         .then((results) => {
           sendResponse(QUERY_RESULT, results, response);
-          queryResultControllers.delete(senderKey);
+          release();
         })
         .catch((error) => {
           if (!signal.aborted) {
             console.error("Error handling QUERY_RESULT:", error);
           }
           sendResponse(QUERY_RESULT, [], response);
-          queryResultControllers.delete(senderKey);
+          release();
         });
       return true;
     }

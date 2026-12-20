@@ -62,7 +62,8 @@ Each service in `src/services/` has a single, well-defined responsibility. Follo
 - Calls Tab / Bookmark / History / Suggestion / Action in parallel via `Promise.allSettled()`
 - Distributes the requested count evenly across services
 - Prepends Action (calculation) results at the top
-- Applies Fuse.js fuzzy search (threshold: 0.4) over title + url fields
+- Applies Fuse.js fuzzy search (threshold: 0.4) over title + url fields and attaches the Fuse `score` to each result
+- `filters.scope` limits the query to `"local"` (Tab / Bookmark / History / Session / calculation) or `"suggestion"`; omitted means both. `categories` is always the full list so per-source counts do not change. The UI queries both scopes separately and merges them by score (`mergeResultParts`), which gives the same order as one query over everything
 - Do not add Chrome API calls here — delegate to source services
 
 ### tab
