@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useReducer, useState } from "react";
 import { categoriesMap, initialState } from "./constants";
-import { matchType } from "./helper";
+import { matchType, toInputQuery, toSearchQuery } from "./helper";
 import { queryReducer } from "./reducer";
 import type { ResultType, UseSearchOptions } from "./types";
 
@@ -43,31 +43,40 @@ export default function useSearch(options: UseSearchOptions = {}) {
   } = options;
 
   const [state, dispatch] = useReducer(queryReducer, initialState);
-  const [debouncedQuery, setDebouncedQuery] = useState(state.query);
+  const [debouncedQuery, setDebouncedQuery] = useState(
+    toSearchQuery(state.query, autoTrim),
+  );
   const [isComposing, setIsComposing] = useState(false);
 
   // デバウンス処理
   useEffect(() => {
     const handler = setTimeout(() => {
-      setDebouncedQuery(state.query);
+      setDebouncedQuery(toSearchQuery(state.query, autoTrim));
     }, debounceMs);
 
     return () => {
       clearTimeout(handler);
     };
-  }, [state.query, debounceMs]);
+  }, [state.query, debounceMs, autoTrim]);
 
   // サジェスション判定
   useEffect(() => {
-    if (state.type === "All" && state.query) {
-      const suggestion = matchType(state.query, similarityThreshold);
+    const searchQuery = toSearchQuery(state.query, autoTrim);
+    if (state.type === "All" && searchQuery) {
+      const suggestion = matchType(searchQuery, similarityThreshold);
       if (suggestion !== state.suggestion) {
         dispatch({ type: "suggestion", value: suggestion });
       }
     } else if (state.suggestion !== null) {
       dispatch({ type: "suggestion", value: null });
     }
-  }, [state.query, state.type, state.suggestion, similarityThreshold]);
+  }, [
+    state.query,
+    state.type,
+    state.suggestion,
+    similarityThreshold,
+    autoTrim,
+  ]);
 
   /**
    * クエリを更新
@@ -75,17 +84,13 @@ export default function useSearch(options: UseSearchOptions = {}) {
    */
   const setQuery = useCallback(
     (rawQuery: string) => {
-      // 自動トリム
-      let processedQuery = autoTrim ? rawQuery.trim() : rawQuery;
-
-      // 最大文字数チェック
-      if (processedQuery.length > maxQueryLength) {
-        processedQuery = processedQuery.slice(0, maxQueryLength);
-      }
-
-      dispatch({ type: "query", value: processedQuery });
+      // 空白は削らずに持つ。trim は検索に使うとき(toSearchQuery)だけ
+      dispatch({
+        type: "query",
+        value: toInputQuery(rawQuery, maxQueryLength),
+      });
     },
-    [autoTrim, maxQueryLength],
+    [maxQueryLength],
   );
 
   /**

@@ -37,3 +37,22 @@ export function matchType(query: string, threshold = 0.5): ResultType | null {
 
   return match ? (match as ResultType) : null;
 }
+
+/**
+ * 入力欄に表示するクエリを作る
+ * 打った空白はそのまま残す(ここで trim すると、末尾のスペースが消えて単語の区切りが打てない)
+ * @param rawQuery - 入力されたクエリ
+ * @param maxLength - 最大文字数
+ */
+export function toInputQuery(rawQuery: string, maxLength: number): string {
+  return rawQuery.length > maxLength ? rawQuery.slice(0, maxLength) : rawQuery;
+}
+
+/**
+ * 検索に使うクエリを作る
+ * @param query - 入力欄のクエリ
+ * @param autoTrim - 前後の空白を削るか
+ */
+export function toSearchQuery(query: string, autoTrim: boolean): string {
+  return autoTrim ? query.trim() : query;
+}
