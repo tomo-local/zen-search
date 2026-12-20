@@ -2,16 +2,73 @@
 
 [English README](../README.md)
 
-Zen Searchは、[WXT](https://wxt.dev/) + React 19 + TypeScript + Tailwind CSS v4で構築された軽量で直感的なChrome/Firefox拡張機能です。検索ポップアップ（`Cmd+T` / `Ctrl+T`）を開き、タブ、ブックマーク、履歴、ブラウザの候補をひとつの画面から検索できます。
+[![Version](https://img.shields.io/github/v/release/tomo-local/zen-search)](https://github.com/tomo-local/zen-search/releases)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green)](../LICENSE)
+[![Chrome Web Store](https://img.shields.io/badge/Chrome%20Web%20Store-インストール-blue?logo=googlechrome)](https://chromewebstore.google.com/detail/zen-search/cglbkdhmcchklmmhcoekgfmalocmaabl)
 
-## 特徴
+> **ブラウザの何でも、即座に見つかる。`Cmd+T` / `Ctrl+T` を押すだけ。**
 
-- **統合検索**: タブ、ブックマーク、履歴、ブラウザの候補を1つのポップアップで横断検索。
-- **キーボードショートカット**: 矢印キーやEnterキーで結果を操作。
-- **軽量で高速**: 最小限のリソースで動作し、スムーズなパフォーマンスを提供。
-- **モダンなデザイン**: Tailwind CSS v4を使用した洗練されたレスポンシブUI。
+![Zen Search デモ](assets/demo.gif)
 
-## アーキテクチャ
+---
+
+## なぜ Zen Search？
+
+30個のタブを開き、数百のページをブックマークし、何ヶ月分もの閲覧履歴が溜まる。何かを探すとき、タブをスクロールしたり、ブックマークを掘り返したり、URLを記憶から打ち込んだりしていませんか？
+
+Zen Search は、そのすべてをキーボード操作ひとつのポップアップにまとめます。ショートカット1回、検索ボックス1つで、タブ・ブックマーク・履歴・Web候補が関連度順に並び、ミリ秒単位で表示されます。
+
+**マウス不要。余分なクリックも不要。ただ、検索するだけ。**
+
+---
+
+## 機能
+
+- **統合検索** — タブ、ブックマーク、履歴、ブラウザ候補を1つのポップアップで並列検索
+- **キーボードファースト** — `Cmd+T` / `Ctrl+T` で開き、矢印キーでナビゲート、`Enter` で開く。キーボードから手を離さない
+- **内蔵計算機** — `2+2` や `(12*8)+4` と入力するだけで、インラインで計算結果が表示される
+- **サイドパネルモード** — 検索パネルをブラウザのサイドバーに固定して常時表示
+- **ライト / ダーク / システムテーマ** — OS の設定に合わせるか、手動で切り替え
+- **ブラウザの中で検索** — タブ・ブックマーク・履歴はブラウザの中で検索する。入力した文字はサジェストのために選んだ検索エンジンへ、サイトのドメインはアイコンを取るために Google へ送られる
+- **Chrome と Firefox 対応** — 主要ブラウザ両方で動作
+- **軽量** — 最小限のフットプリント。ブラウジングのパフォーマンスに影響しない
+
+---
+
+## インストール
+
+**Chrome:** [Chrome Web Store からインストール](https://chromewebstore.google.com/detail/zen-search/cglbkdhmcchklmmhcoekgfmalocmaabl)
+
+**Firefox:** ソースから `pnpm build:firefox` でビルドしてください(下の「開発者向け」を参照)
+
+### 使い方
+
+1. `Cmd+T`（Mac）または `Ctrl+T`（Windows/Linux）で検索ポップアップを開く
+2. 入力を始めると、すべてのソースから即座に結果が表示される
+3. `↑` / `↓` でナビゲート、`Enter` で開く、`Esc` で閉じる
+
+---
+
+## このリポジトリにスターを
+
+Zen Search が役に立ったら、GitHub スターで応援してください。他の人が見つけやすくなります。
+
+[![GitHub stars](https://img.shields.io/github/stars/tomo-local/zen-search?style=social)](https://github.com/tomo-local/zen-search)
+
+---
+
+## コントリビューション
+
+コントリビューションを歓迎します。[GitHub](https://github.com/tomo-local/zen-search) にて Issue や Pull Request をお気軽にどうぞ。
+
+---
+
+## 開発者向け
+
+<details>
+<summary>アーキテクチャとディレクトリ構成</summary>
+
+[WXT](https://wxt.dev/) + React 19 + TypeScript + Tailwind CSS v4 で構築。
 
 ### ディレクトリ構成
 
@@ -43,30 +100,43 @@ src/
   assets/         # グローバルスタイル
 ```
 
-## インストール方法
+### ローカル開発
 
-1. リポジトリをクローンします:
+1. リポジトリをクローン:
    ```bash
-   git clone https://github.com/your-repo/zen-search.git
+   git clone https://github.com/tomo-local/zen-search.git
    cd zen-search
    ```
 
-2. 必要な依存関係をインストールします:
+2. 依存関係をインストール:
    ```bash
    pnpm install
    ```
 
-3. 開発サーバーを起動します:
+3. 開発サーバーを起動:
    ```bash
-   pnpm dev
+   pnpm dev          # Chrome
+   pnpm dev:firefox  # Firefox
    ```
 
-4. ブラウザで拡張機能を読み込み、Zen Searchをお楽しみください！
+4. ブラウザで拡張機能を読み込む。
 
-## ロードマップ
+### コマンド
 
-TBD
+```bash
+pnpm dev           # 開発サーバー起動 (Chrome)
+pnpm dev:firefox   # 開発サーバー起動 (Firefox)
+pnpm build         # Chrome向けビルド
+pnpm build:firefox # Firefox向けビルド
+pnpm check         # Biome lint + format (自動修正)
+pnpm compile       # TypeScript 型チェック
+pnpm storybook     # Storybook 起動 (port 6006)
+```
+
+</details>
+
+---
 
 ## ライセンス
 
-このプロジェクトはMITライセンスの下で提供されています。
+MIT ライセンス — 詳細は [LICENSE](../LICENSE) を参照してください。

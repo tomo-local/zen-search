@@ -2,16 +2,73 @@
 
 [日本語版はこちら](docs/README-ja.md)
 
-Zen Search is a lightweight and intuitive Chrome/Firefox extension built with [WXT](https://wxt.dev/) + React 19 + TypeScript + Tailwind CSS v4. It opens a search popup (`Cmd+T` / `Ctrl+T`) that lets you search tabs, bookmarks, history, and browser suggestions — all from one place.
+[![Version](https://img.shields.io/github/v/release/tomo-local/zen-search)](https://github.com/tomo-local/zen-search/releases)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE)
+[![Chrome Web Store](https://img.shields.io/badge/Chrome%20Web%20Store-install-blue?logo=googlechrome)](https://chromewebstore.google.com/detail/zen-search/cglbkdhmcchklmmhcoekgfmalocmaabl)
+
+> **Find anything in your browser — instantly. Just press `Cmd+T` / `Ctrl+T`.**
+
+![Zen Search demo](docs/assets/demo.gif)
+
+---
+
+## Why Zen Search?
+
+You open 30 tabs, bookmark hundreds of pages, and accumulate months of browser history. When you need something, you end up scrolling through tabs, digging through bookmarks, or typing the same URL from memory.
+
+Zen Search puts everything in one keyboard-driven popup. One shortcut, one search box, everything — tabs, bookmarks, history, and web suggestions — ranked by relevance and ready in milliseconds.
+
+**No mouse required. No extra clicks. Just search.**
+
+---
 
 ## Features
 
-- **Unified Search**: Search across tabs, bookmarks, history, and browser suggestions in a single popup.
-- **Keyboard Shortcuts**: Navigate results and perform actions using arrow keys, Enter, and more.
-- **Lightweight and Fast**: Minimal resource usage ensures smooth performance.
-- **Modern Design**: Built with Tailwind CSS v4 for a sleek and responsive interface.
+- **Unified search** — Tabs, bookmarks, history, and browser suggestions in a single popup, searched in parallel
+- **Keyboard-first** — Open with `Cmd+T` / `Ctrl+T`, navigate with arrow keys, open with `Enter` — never leave the keyboard
+- **Built-in calculator** — Type `2+2` or `(12*8)+4` and get the result inline
+- **Side panel mode** — Pin the search panel to your browser sidebar for persistent access
+- **Light / dark / system theme** — Matches your OS preference or set it manually
+- **Searches in your browser** — Tabs, bookmarks and history are searched locally. What you type is sent to your chosen search engine for suggestions, and site domains are sent to Google to fetch icons
+- **Chrome and Firefox** — Works on both major browsers
+- **Lightweight** — Minimal footprint; no impact on browsing performance
 
-## Architecture
+---
+
+## Install
+
+**Chrome:** [Install from Chrome Web Store](https://chromewebstore.google.com/detail/zen-search/cglbkdhmcchklmmhcoekgfmalocmaabl)
+
+**Firefox:** Build from source with `pnpm build:firefox` (see [Local Development](#local-development))
+
+### Usage
+
+1. Press `Cmd+T` (Mac) or `Ctrl+T` (Windows/Linux) to open the search popup
+2. Start typing — results appear instantly across all sources
+3. Use `↑` / `↓` to navigate, `Enter` to open, `Esc` to close
+
+---
+
+## Star this repo
+
+If Zen Search saves you time, a GitHub star helps others find it.
+
+[![GitHub stars](https://img.shields.io/github/stars/tomo-local/zen-search?style=social)](https://github.com/tomo-local/zen-search)
+
+---
+
+## Contributing
+
+Contributions are welcome. Please open an issue or pull request on [GitHub](https://github.com/tomo-local/zen-search).
+
+---
+
+## For Developers
+
+<details>
+<summary>Architecture and directory structure</summary>
+
+Built with [WXT](https://wxt.dev/) + React 19 + TypeScript + Tailwind CSS v4.
 
 ### Directory Structure
 
@@ -43,11 +100,11 @@ src/
   assets/         # Global styles
 ```
 
-## Installation
+### Local Development
 
 1. Clone the repository:
    ```bash
-   git clone https://github.com/your-repo/zen-search.git
+   git clone https://github.com/tomo-local/zen-search.git
    cd zen-search
    ```
 
@@ -58,15 +115,28 @@ src/
 
 3. Start the development server:
    ```bash
-   pnpm dev
+   pnpm dev        # Chrome
+   pnpm dev:firefox  # Firefox
    ```
 
-4. Load the extension in your browser and enjoy Zen Search!
+4. Load the unpacked extension in your browser.
 
-## Roadmap
+### Commands
 
-TBD
+```bash
+pnpm dev           # Start dev server (Chrome)
+pnpm dev:firefox   # Start dev server (Firefox)
+pnpm build         # Build for Chrome
+pnpm build:firefox # Build for Firefox
+pnpm check         # Biome lint + format (auto-fix)
+pnpm compile       # TypeScript type check
+pnpm storybook     # Run Storybook on port 6006
+```
+
+</details>
+
+---
 
 ## License
 
-This project is licensed under the MIT License.
+MIT License — see [LICENSE](LICENSE) for details.
