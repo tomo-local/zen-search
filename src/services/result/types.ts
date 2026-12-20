@@ -34,6 +34,27 @@ export interface Result<T extends Kind> {
    * UI が範囲ごとに分けて受け取った結果を、まとめて検索したときと同じ順に並べるのに使う。
    */
   score?: number;
+  /**
+   * 検索語と一致した範囲（#336）。行の部品が太字にするだけで、計算は検索の側でする。
+   * 検索語があり、タブ・ブックマーク・履歴・最近閉じたタブ・ウィンドウ・Chrome のページの行だけに付く
+   */
+  highlights?: Highlights;
+}
+
+/** 文字列の中の範囲。start から end の手前まで（UTF-16 の位置） */
+export interface TextRange {
+  start: number;
+  end: number;
+}
+
+/**
+ * 行に表示する文字の、検索語と一致した範囲
+ * - `title`: 行の題名（行の部品が出す文字と同じ。displayTitleOf）
+ * - `subtitle`: 題名の横・下に出す文字（ブックマーク・履歴はドメイン、Chrome のページは URL）
+ */
+export interface Highlights {
+  title?: TextRange[];
+  subtitle?: TextRange[];
 }
 
 export type ResultDataMap = {

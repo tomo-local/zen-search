@@ -3,11 +3,13 @@ import WindowIcon from "@heroicons/react/16/solid/WindowIcon";
 import clsx from "clsx";
 import type React from "react";
 import { useMemo } from "react";
+import type { Highlights } from "@/services/result/types";
 import type { Session } from "@/services/session/types";
 import ButtonItem, {
   type ButtonItemProps,
   defaultClassName,
 } from "@/shared/components/ButtonItem/ButtonItem";
+import HighlightedText from "@/shared/components/HighlightedText/HighlightedText";
 import SquareIcon from "@/shared/components/SquareIcon/SquareIcon";
 import { useTranslation } from "@/shared/hooks/useTranslation";
 
@@ -22,6 +24,8 @@ export type SessionItemProps = Pick<
 > & {
   item: {
     data: SessionData;
+    /** 検索語と一致した範囲（太字にする） */
+    highlights?: Highlights;
   };
 };
 
@@ -98,7 +102,10 @@ const SessionItem: React.FC<SessionItemProps> = ({
               {t("session.windowTabs", item.data.tabCount)}
             </span>
           )}
-          {item.data.title}
+          <HighlightedText
+            text={item.data.title}
+            ranges={item.highlights?.title}
+          />
         </div>
       </div>
     </ButtonItem>

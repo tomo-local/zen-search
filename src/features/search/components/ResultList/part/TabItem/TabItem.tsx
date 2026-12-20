@@ -8,11 +8,13 @@ import XMarkIcon from "@heroicons/react/16/solid/XMarkIcon";
 import clsx from "clsx";
 import type React from "react";
 import { useMemo } from "react";
+import type { Highlights } from "@/services/result/types";
 import type { Tab } from "@/services/tab/types";
 import ButtonItem, {
   type ButtonItemProps,
   defaultClassName,
 } from "@/shared/components/ButtonItem/ButtonItem";
+import HighlightedText from "@/shared/components/HighlightedText/HighlightedText";
 import SquareIcon from "@/shared/components/SquareIcon/SquareIcon";
 import { useTranslation } from "@/shared/hooks/useTranslation";
 
@@ -31,6 +33,8 @@ export type TabItemProps = Pick<
 > & {
   item: {
     data: TabData;
+    /** 検索語と一致した範囲（太字にする） */
+    highlights?: Highlights;
   };
   /** Shift+↑/↓ で選んだタブの行か（印を付ける） */
   marked?: boolean;
@@ -199,7 +203,10 @@ const TabItem: React.FC<TabItemProps> = ({
           </span>
         )}
         <div className="text-sm truncate whitespace-nowrap">
-          {item.data.title}
+          <HighlightedText
+            text={item.data.title ?? ""}
+            ranges={item.highlights?.title}
+          />
         </div>
       </div>
     </ButtonItem>

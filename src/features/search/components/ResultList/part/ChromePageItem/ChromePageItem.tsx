@@ -4,10 +4,12 @@ import clsx from "clsx";
 import type React from "react";
 import { useMemo } from "react";
 import type { ChromePage } from "@/services/chromePage/types";
+import type { Highlights } from "@/services/result/types";
 import ButtonItem, {
   type ButtonItemProps,
   defaultClassName,
 } from "@/shared/components/ButtonItem/ButtonItem";
+import HighlightedText from "@/shared/components/HighlightedText/HighlightedText";
 import SquareIcon from "@/shared/components/SquareIcon/SquareIcon";
 import { useTranslation } from "@/shared/hooks/useTranslation";
 
@@ -19,6 +21,8 @@ export type ChromePageItemProps = Pick<
 > & {
   item: {
     data: ChromePageData;
+    /** 検索語と一致した範囲（太字にする） */
+    highlights?: Highlights;
   };
 };
 
@@ -80,10 +84,16 @@ const ChromePageItem: React.FC<ChromePageItemProps> = ({
     >
       <div className="min-w-0 w-full">
         <div className="text-sm truncate whitespace-nowrap">
-          {item.data.title}
+          <HighlightedText
+            text={item.data.title}
+            ranges={item.highlights?.title}
+          />
         </div>
         <div className="text-xs truncate whitespace-nowrap opacity-60">
-          {item.data.url}
+          <HighlightedText
+            text={item.data.url}
+            ranges={item.highlights?.subtitle}
+          />
         </div>
       </div>
     </ButtonItem>
