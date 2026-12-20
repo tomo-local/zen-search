@@ -43,7 +43,7 @@ Chrome extension built with [WXT](https://wxt.dev/) + React 19 + TypeScript + Ta
 - Features that change the sources, not only add head rows (#330 hides the other sources and the suggestion fetch, #335 rewrites the query and narrows tabs / bookmarks / history), branch on `intent` at the top of `resultService.query`, before the source requests.
 - The UI may import the classifier only from `@/services/action/intent` (and types from `@/services/action/types`). `@/services/action` re-exports through `service.ts`, which pulls mathjs into the UI bundle.
 - `options.keywords` (default `[]`) and `options.isKnownTimeZone` (default: nothing is known) are where #333 and #340 plug in their data.
-- The `closed` + Tab type switch is a UI concern (`useSearch` / `matchType`) and is not part of the intent.
+- The `closed` / `window` + Tab type switches are a UI concern (`useSearch` / `matchType`) and are not part of the intent. Empty input over all categories is the "home" list (recent tabs, pages picked often), decided by `isHomeQuery` in the result helper, not by the intent.
 
 ### Adding a new intent or row
 

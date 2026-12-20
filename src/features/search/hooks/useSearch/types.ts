@@ -11,7 +11,8 @@ export type ResultType =
   | "History"
   | "Bookmark"
   | "Google"
-  | "Closed";
+  | "Closed"
+  | "Window";
 
 /** クエリの状態 */
 export interface QueryState {

@@ -1,10 +1,17 @@
 import { describe, expect, it } from "vitest";
+import type { Window } from "@/services/window/types";
 import {
+  buildHomeResults,
   calcFrecencyBonus,
   dedupeByUrl,
   FRECENCY_HALF_LIFE_MS,
   FRECENCY_MAX_BONUS,
+  HOME_FREQUENT_COUNT,
+  HOME_RECENT_TAB_COUNT,
+  isHomeQuery,
   rankByScore,
+  rankFrequentUrls,
+  withWindowNumbers,
 } from "./helper";
 import type { Kind, Result } from "./types";
 
@@ -200,5 +207,128 @@ describe("rankByScore", () => {
       "tab-b",
       "History-https://none.test/",
     ]);
+  });
+});
+
+describe("isHomeQuery", () => {
+  it("is true for an empty query over all categories", () => {
+    expect(
+      isHomeQuery({ categories: ["Tab", "History", "Bookmark", "Suggestion"] }),
+    ).toBe(true);
+  });
+
+  it("is false once something is typed", () => {
+    expect(isHomeQuery({ query: "a", categories: ["Tab", "History"] })).toBe(
+      false,
+    );
+  });
+
+  it("is false for a search narrowed to one type", () => {
+    expect(isHomeQuery({ categories: ["Tab"] })).toBe(false);
+    expect(isHomeQuery({ categories: ["Session"] })).toBe(false);
+    expect(isHomeQuery({ categories: ["Window"] })).toBe(false);
+  });
+});
+
+describe("rankFrequentUrls", () => {
+  const NOW = 1_700_000_000_000;
+  const DAY = 24 * 60 * 60 * 1000;
+
+  it("orders pages by how often and how recently they were picked", () => {
+    const entries = [
+      { url: "a", at: NOW - 60 * DAY },
+      { url: "a", at: NOW - 60 * DAY },
+      { url: "a", at: NOW - 60 * DAY },
+      { url: "b", at: NOW },
+      { url: "b", at: NOW },
+    ];
+    expect(rankFrequentUrls(entries, NOW)).toEqual(["b", "a"]);
+  });
+
+  it("leaves out pages picked fewer times than the minimum", () => {
+    const entries = [
+      { url: "a", at: NOW },
+      { url: "b", at: NOW },
+      { url: "b", at: NOW },
+    ];
+    expect(rankFrequentUrls(entries, NOW, 2)).toEqual(["b"]);
+  });
+});
+
+describe("buildHomeResults", () => {
+  const tab = (id: number, url = `https://t${id}.test/`) =>
+    ({
+      id: `tab-${id}`,
+      type: "Tab",
+      title: `Tab ${id}`,
+      url,
+      data: { id },
+    }) as unknown as Result<Kind>;
+  const history = (url: string) =>
+    ({
+      id: `history-${url}`,
+      type: "History",
+      title: url,
+      url,
+      data: {},
+    }) as unknown as Result<Kind>;
+
+  it("limits the frequent rows and does not repeat rows", () => {
+    const tabs = Array.from({ length: 12 }, (_, i) => tab(i + 1));
+    const frequent = [tab(2), ...tabs.slice(6, 12)];
+    const ids = buildHomeResults(tabs, frequent, undefined).map((r) => r.id);
+
+    expect(ids.slice(0, HOME_RECENT_TAB_COUNT + HOME_FREQUENT_COUNT)).toEqual([
+      "tab-1",
+      "tab-2",
+      "tab-3",
+      "tab-4",
+      "tab-5",
+      "tab-7",
+      "tab-8",
+      "tab-9",
+      "tab-10",
+      "tab-11",
+    ]);
+    expect(new Set(ids).size).toBe(12);
+  });
+
+  it("drops the current tab and the current page everywhere", () => {
+    const results = [tab(1, "https://now.test/"), tab(2)];
+    const ids = buildHomeResults(
+      results,
+      [history("https://now.test/")],
+      1,
+    ).map((r) => r.id);
+
+    expect(ids).toEqual(["tab-2"]);
+  });
+});
+
+describe("withWindowNumbers", () => {
+  const tabIn = (windowId: number) =>
+    ({
+      id: `tab-${windowId}`,
+      type: "Tab",
+      title: "",
+      url: "",
+      data: { id: windowId, windowId },
+    }) as unknown as Result<Kind>;
+  const win = (id: number, number: number) =>
+    ({ data: { id, number } }) as unknown as Window;
+
+  it("returns the same rows when one window is open", () => {
+    const rows = [tabIn(1)];
+    expect(withWindowNumbers(rows, [win(1, 1)])).toBe(rows);
+  });
+
+  it("adds the window number to tab rows when two windows are open", () => {
+    const rows = withWindowNumbers(
+      [tabIn(4), tabIn(9)],
+      [win(4, 1), win(9, 2)],
+    );
+    expect(
+      rows.map((r) => (r.data as { windowNumber?: number }).windowNumber),
+    ).toEqual([1, 2]);
   });
 });

@@ -15,7 +15,10 @@ import { useTranslation } from "@/shared/hooks/useTranslation";
 /** タブを閉じるキー（isCloseTabKey と同じ）。aria-keyshortcuts の書式 */
 const CLOSE_TAB_KEY_SHORTCUT = "Shift+Delete";
 
-type TabData = Pick<Tab["data"], "id" | "title" | "url" | "favIconUrl">;
+type TabData = Pick<
+  Tab["data"],
+  "id" | "title" | "url" | "favIconUrl" | "windowNumber"
+>;
 
 export type TabItemProps = Pick<
   ButtonItemProps,
@@ -71,6 +74,12 @@ const TabItem: React.FC<TabItemProps> = ({
   const RightContent = useMemo(
     () => (
       <div className="flex items-center gap-1.5">
+        {/* ウィンドウが2つ以上あるときだけ、どのウィンドウのタブかを出す */}
+        {item.data.windowNumber !== undefined && (
+          <span className="shrink-0 whitespace-nowrap text-xs opacity-70">
+            {t("windows.number", [String(item.data.windowNumber)])}
+          </span>
+        )}
         <span className={defaultClassName.actionLabel}>
           {t("actions.switchToTab")}
         </span>
@@ -84,7 +93,7 @@ const TabItem: React.FC<TabItemProps> = ({
         </SquareIcon>
       </div>
     ),
-    [selected, t],
+    [item.data.windowNumber, selected, t],
   );
 
   const CloseButton = useMemo(

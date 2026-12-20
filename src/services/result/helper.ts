@@ -4,7 +4,13 @@
 import Fuse from "fuse.js";
 import { normalizeUrl } from "@/services/core/url";
 import type { UsageEntry } from "@/services/usage/types";
-import type { Kind, Result } from "./types";
+import type { Window } from "@/services/window/types";
+import {
+  isTabResult,
+  type Kind,
+  type Result,
+  type ResultFilters,
+} from "./types";
 
 /**
  * 指定された表示件数とサービス数から、各サービスが返すべき件数を計算する
@@ -187,4 +193,100 @@ export const rankByScore = (
     const y = rank(b);
     return x === y ? 0 : x < y ? -1 : 1;
   });
+};
+
+/** 何も打っていないときに先頭に出す、最近使ったタブの数 */
+export const HOME_RECENT_TAB_COUNT = 5;
+
+/** 何も打っていないときに出す、よく選ぶ結果の数 */
+export const HOME_FREQUENT_COUNT = 5;
+
+/** よく選ぶ結果とみなす、選んだ回数の下限 */
+export const HOME_FREQUENT_MIN_PICKS = 2;
+
+/**
+ * 何も打っていない「すべて」の検索（ホーム）かどうか。
+ * 種類で絞った検索（タブ・履歴・閉じたタブ・ウィンドウなど）は categories が一つなので、ホームにしない
+ * @param filters - 検索の条件
+ */
+export const isHomeQuery = (filters: ResultFilters): boolean =>
+  !filters.query &&
+  filters.categories.includes("Tab") &&
+  filters.categories.length > 1;
+
+/**
+ * 選んだ記録から、よく選ぶページの URL を、よく選ぶ順（最近の選択ほど重い）に返す
+ * @param entries - 選んだ記録
+ * @param now - 今の時刻（エポックミリ秒）
+ * @param minPicks - これより少なく選んだページは出さない
+ * @returns 正規化した URL（よく選ぶ順）
+ */
+export const rankFrequentUrls = (
+  entries: readonly UsageEntry[],
+  now: number,
+  minPicks: number = HOME_FREQUENT_MIN_PICKS,
+): string[] => {
+  const picks = new Map<string, number>();
+  for (const { url } of entries) picks.set(url, (picks.get(url) ?? 0) + 1);
+  const bonus = calcFrecencyBonus(entries, now);
+  return [...bonus.entries()]
+    .filter(([url]) => (picks.get(url) ?? 0) >= minPicks)
+    .sort((a, b) => b[1] - a[1])
+    .map(([url]) => url);
+};
+
+/**
+ * ウィンドウが2つ以上あるとき、タブの行にどのウィンドウかの番号を付ける
+ * @param results - 検索結果
+ * @param windows - 開いているウィンドウ
+ * @returns 番号を付けた結果（ウィンドウが一つ以下ならそのまま）
+ */
+export const withWindowNumbers = (
+  results: Result<Kind>[],
+  windows: readonly Window[],
+): Result<Kind>[] => {
+  if (windows.length < 2) return results;
+  const numbers = new Map(windows.map((w) => [w.data.id, w.data.number]));
+  return results.map((r) => {
+    if (!isTabResult(r)) return r;
+    const windowNumber = numbers.get(r.data.windowId);
+    return windowNumber === undefined
+      ? r
+      : { ...r, data: { ...r.data, windowNumber } };
+  });
+};
+
+/**
+ * 何も打っていないときの並び（ホーム）を作る
+ *
+ * 1. 最近使ったタブ（今のタブは除く）を HOME_RECENT_TAB_COUNT 件
+ * 2. よく選ぶ結果（frequent。呼び出し側で解決した行）
+ * 3. 残り（今までと同じ、タブ・ブックマーク・履歴の順）
+ *
+ * 同じ行は二度出さない。今のタブはどこにも出さない。
+ * @param results - 重複をまとめた結果（タブは最近使った順）
+ * @param frequent - よく選ぶ結果の行（よく選ぶ順）
+ * @param currentTabId - 今のタブの ID
+ */
+export const buildHomeResults = (
+  results: Result<Kind>[],
+  frequent: Result<Kind>[],
+  currentTabId: number | undefined,
+): Result<Kind>[] => {
+  const isCurrent = (r: Result<Kind>) =>
+    isTabResult(r) && currentTabId !== undefined && r.data.id === currentTabId;
+  const current = results.find(isCurrent);
+  // よく選ぶページが今のページなら、履歴やブックマークの行としても出さない
+  const currentUrl = current ? normalizeUrl(current.url) : undefined;
+  const visible = results.filter((r) => !isCurrent(r));
+  const recent = visible.filter(isTabResult).slice(0, HOME_RECENT_TAB_COUNT);
+  const shown = new Set(recent.map((r) => r.id));
+  const picked = frequent.filter((r) => {
+    if (shown.size >= recent.length + HOME_FREQUENT_COUNT) return false;
+    if (isCurrent(r) || shown.has(r.id)) return false;
+    if (!isTabResult(r) && normalizeUrl(r.url) === currentUrl) return false;
+    shown.add(r.id);
+    return true;
+  });
+  return [...recent, ...picked, ...visible.filter((r) => !shown.has(r.id))];
 };

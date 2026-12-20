@@ -31,7 +31,7 @@ The migration is done: UI code calls no service other than `runtimeService`.
 | `runtime` | ✅ correct   | `runtimeService` in the search / settings / theme hooks and `popup/main.tsx`, `sidepanel/main.tsx`         |
 | `storage` | ✅ correct   | Only pure helpers and types (`SyncStorageKey`, `getDefault*`, `isValid*`); reads/writes go through runtime |
 | `result`  | ✅ correct   | Only types and pure type guards (`isTabResult`, `isActionResult`)                                          |
-| others    | ✅ type-only | `content`, `tab`, `bookmark`, `history`, `suggestion`, `action`, `session`, `usage`, `command` (types or not imported) |
+| others    | ✅ type-only | `content`, `tab`, `bookmark`, `history`, `suggestion`, `action`, `session`, `usage`, `command`, `window` (types or not imported) |
 
 Do not add direct service calls to UI code — route through `runtime` instead.
 
@@ -65,7 +65,9 @@ Each service in `src/services/` has a single, well-defined responsibility. Follo
 - Applies Fuse.js fuzzy search (threshold: 0.4) over title + url fields and attaches the Fuse `score` to each result
 - `filters.scope` limits the query to `"local"` (Tab / Bookmark / History / Session / actions) or `"suggestion"`; omitted means both. `categories` is always the full list so per-source counts do not change. The UI queries both scopes separately and merges them by score (`mergeResultParts`), which gives the same order as one query over everything
 - Merges duplicate pages (`normalizeUrl` in `services/core/url.ts`: no fragment, no trailing slash, query kept) across Tab / Bookmark / History, keeping Tab > Bookmark > History. Merged after Fuse filtering (only matched rows); the kept rows take the position and score of the group's first (best) row, so the list stays sorted. All tabs are kept; Session / Suggestion / actions (calculation, open URL) are never merged
-- Subtracts a usage (frecency) bonus from the score of Tab / Bookmark / History results, using `usageService.getEntries()` (local scope with a query only), and re-sorts by score. Scores can become negative. Suggestions get no bonus, so `mergeResultParts` still gives the same order as one query
+- Home (empty query over all categories, `isHomeQuery`): recent tabs first (up to 5, without the current tab = the active tab of `windowService`'s current window), then pages picked at least twice (`rankFrequentUrls`, resolved to existing Tab / Bookmark / History rows or looked up in history; deleted history is not brought back), then the rest as before. No suggestion fetch. Type-filtered empty searches (Tab, History, Closed, Window …) are unchanged
+- When two or more windows are open, Tab rows get `data.windowNumber` (`withWindowNumbers`); the `Window` category lists `windowService.query()` rows. A failed window read only drops the numbers
+- Subtracts a usage (frecency) bonus from the score of Tab / Bookmark / History results, using `usageService.getEntries()` (local scope with a query, or home), and re-sorts by score. Scores can become negative. Suggestions get no bonus, so `mergeResultParts` still gives the same order as one query
 - Do not add Chrome API calls here — delegate to source services
 
 ### tab

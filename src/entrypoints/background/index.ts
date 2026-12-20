@@ -68,6 +68,15 @@ export default defineBackground(() => {
   chrome.tabs.onUpdated.addListener((_id, info) => {
     if (info.status === "complete") broadcastInvalidateCache("Tab");
   });
+  // 今のタブ・今のウィンドウが変わると、何も打っていないときの並び（今のタブを除く）と
+  // ウィンドウの番号・一覧が変わる（サイドパネルは開いたままなので取り直す）
+  chrome.tabs.onActivated.addListener(() => broadcastInvalidateCache("Tab"));
+  chrome.tabs.onAttached.addListener(() => broadcastInvalidateCache("Tab"));
+  chrome.windows.onCreated.addListener(() => broadcastInvalidateCache("Tab"));
+  chrome.windows.onRemoved.addListener(() => broadcastInvalidateCache("Tab"));
+  chrome.windows.onFocusChanged.addListener(() =>
+    broadcastInvalidateCache("Tab"),
+  );
 
   // ストレージ変更を UI へ通知する（UI 側は STORAGE_CHANGED を受信して state を更新する）
   chrome.storage.onChanged.addListener((changes, areaName) => {

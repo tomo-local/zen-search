@@ -35,4 +35,6 @@ export const categoriesMap: { [key in ResultType]: Kind[] } = {
   Google: ["Suggestion"],
   // 最近閉じたタブ・ウィンドウは履歴と重なるので、絞り込んだときだけ出す
   Closed: ["Session"],
+  // 開いているウィンドウの一覧。`window` と打って Tab で切り替える
+  Window: ["Window"],
 };

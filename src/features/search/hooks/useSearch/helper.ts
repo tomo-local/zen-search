@@ -19,23 +19,29 @@ export function matchType(query: string, threshold = 0.5): ResultType | null {
   }
 
   const lowerQuery = query.toLowerCase();
-  const match = ["All", "Tab", "History", "Bookmark", "Google", "Closed"].find(
-    (type) => {
-      const lowerType = type.toLowerCase();
+  const match = [
+    "All",
+    "Tab",
+    "History",
+    "Bookmark",
+    "Google",
+    "Closed",
+    "Window",
+  ].find((type) => {
+    const lowerType = type.toLowerCase();
 
-      if (lowerType.length < lowerQuery.length) {
-        return false;
-      }
+    if (lowerType.length < lowerQuery.length) {
+      return false;
+    }
 
-      if (lowerType === lowerQuery) {
-        return true;
-      }
+    if (lowerType === lowerQuery) {
+      return true;
+    }
 
-      const score = matchScore(lowerQuery, lowerType);
+    const score = matchScore(lowerQuery, lowerType);
 
-      return score >= threshold;
-    },
-  );
+    return score >= threshold;
+  });
 
   return match ? (match as ResultType) : null;
 }

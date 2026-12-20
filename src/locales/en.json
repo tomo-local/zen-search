@@ -51,6 +51,15 @@
       "n": "$1 tabs"
     }
   },
+  "windows": {
+    "others": {
+      "1": "and 1 more tab",
+      "n": "and $1 more tabs"
+    },
+    "number": "Window $1",
+    "current": "Current window",
+    "switchTo": "Switch to Window"
+  },
   "theme": {
     "light": "Light",
     "dark": "Dark",
@@ -94,7 +103,7 @@
       "openNewWindow": "Open in a new window",
       "openCurrentTab": "Open in the current tab",
       "copyCalculation": "On a calculation result: copy the value",
-      "switchType": "Switch to the search type shown on the right (e.g. Tab, closed)",
+      "switchType": "Switch to the search type shown on the right (e.g. Tab, closed, window)",
       "backToAll": "With an empty search box: go back to All",
       "closeTab": "Close the selected tab",
       "commandMode": "Type first: show commands (close duplicate tabs, bookmark this page, ...)",

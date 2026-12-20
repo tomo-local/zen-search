@@ -147,6 +147,10 @@ describe("kindsAffectedBy", () => {
     expect(kindsAffectedBy("Usage")).toEqual(["Tab", "Bookmark", "History"]);
   });
 
+  it("maps a tab change to tabs and windows", () => {
+    expect(kindsAffectedBy("Tab")).toEqual(["Tab", "Window"]);
+  });
+
   it("maps other kinds to themselves", () => {
     expect(kindsAffectedBy("Session")).toEqual(["Session"]);
   });
@@ -281,6 +285,7 @@ describe("mergeResultParts with the result service", () => {
 
   const makeService = (query: string, usage: UsageEntry[] = []) => {
     const deps: ResultServiceDependencies = {
+      windowService: { query: vi.fn().mockResolvedValue([]) },
       tabService: {
         query: vi
           .fn()

@@ -35,3 +35,17 @@ export const Selected: Story = {
     selected: true,
   },
 };
+
+export const InOtherWindow: Story = {
+  args: {
+    ...Default.args,
+    item: {
+      data: {
+        id: 2,
+        title: "Example Domain",
+        url: "https://example.com",
+        windowNumber: 2,
+      },
+    },
+  },
+};
