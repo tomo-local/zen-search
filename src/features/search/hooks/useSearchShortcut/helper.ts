@@ -115,14 +115,15 @@ export function detectConflicts(shortcuts: Shortcut[]): ShortcutConflict[] {
 
   for (let i = 0; i < shortcuts.length; i++) {
     for (let j = i + 1; j < shortcuts.length; j++) {
-      const keys1 = shortcutToKeys(shortcuts[i]);
-      const keys2 = shortcutToKeys(shortcuts[j]);
+      const shortcut1 = shortcuts[i];
+      const shortcut2 = shortcuts[j];
+      if (!shortcut1 || !shortcut2) continue;
+
+      const keys1 = shortcutToKeys(shortcut1);
+      const keys2 = shortcutToKeys(shortcut2);
 
       if (areKeysEqual(keys1, keys2)) {
-        conflicts.push({
-          shortcut1: shortcuts[i],
-          shortcut2: shortcuts[j],
-        });
+        conflicts.push({ shortcut1, shortcut2 });
       }
     }
   }

@@ -22,7 +22,7 @@ export const chromeStorageGet = <K extends SyncStorageKey>(
         reject(chrome.runtime.lastError);
         return;
       }
-      resolve(result[key]);
+      resolve(result[key] as SyncStorage[K] | undefined);
     });
   });
 };
