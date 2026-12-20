@@ -18,6 +18,12 @@ export interface UseSearchResultsParams {
   maxCount?: number;
   /** 有効な検索エンジン一覧 */
   searchEngines?: SearchEngineValue[];
+  /**
+   * オンラインのサジェスト取得が有効か（表示用）。
+   * キャッシュキーと再検索のきっかけにだけ使い、バックグラウンドへは送らない。
+   * 取得するかどうかはバックグラウンドが保存された設定で決める。
+   */
+  suggestionsEnabled?: boolean;
 }
 
 /** 検索結果のオプション */

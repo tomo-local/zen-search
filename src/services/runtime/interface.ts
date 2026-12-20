@@ -45,4 +45,8 @@ export interface RuntimeService {
   getSearchEngines: () => Promise<SearchEngineValue[]>;
   /** Persists the search engines via the background. */
   setSearchEngines: (engines: SearchEngineValue[]) => Promise<void>;
+  /** Reads whether online suggestions are enabled via the background. */
+  getSuggestionsEnabled: () => Promise<boolean>;
+  /** Persists whether online suggestions are enabled via the background. */
+  setSuggestionsEnabled: (enabled: boolean) => Promise<void>;
 }

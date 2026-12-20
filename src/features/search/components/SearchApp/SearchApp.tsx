@@ -16,6 +16,7 @@ import useSearchKeyboard from "@/features/search/hooks/useSearchKeyboard";
 import useSearchResults from "@/features/search/hooks/useSearchResults";
 import useSearchShortcut from "@/features/search/hooks/useSearchShortcut";
 import useSearchEngines from "@/features/settings/hooks/useSearchEngines";
+import useSuggestionsEnabled from "@/features/settings/hooks/useSuggestionsEnabled";
 import { isTabResult, type Kind, type Result } from "@/services/result/types";
 import Layout, {
   commonClassName as layoutClassName,
@@ -45,11 +46,13 @@ export default function SearchApp({
   } = useSearch();
 
   const { searchEngines } = useSearchEngines();
+  const { suggestionsEnabled } = useSuggestionsEnabled();
 
   const { results, loading: resultsLoading } = useSearchResults({
     query: debouncedQuery,
     categories,
     searchEngines,
+    suggestionsEnabled,
   });
 
   const { updateTab, createTab } = useControlTab();

@@ -102,3 +102,15 @@ export const isValidSearchEngines = (
     Array.isArray(value) && value.length > 0 && value.every(isValidSearchEngine)
   );
 };
+
+/**
+ * オンラインのサジェスト取得の既定値。既定はオン（従来どおりの挙動）
+ */
+export const getDefaultSuggestionsEnabled = (): boolean => true;
+
+/**
+ * サジェスト取得の有効・無効値のバリデーション
+ */
+export const isValidSuggestionsEnabled = (value: unknown): value is boolean => {
+  return typeof value === "boolean";
+};

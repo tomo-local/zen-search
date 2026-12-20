@@ -4,12 +4,15 @@ import ComputerDesktopIcon from "@heroicons/react/16/solid/ComputerDesktopIcon";
 import GlobeAltIcon from "@heroicons/react/16/solid/GlobeAltIcon";
 import MoonIcon from "@heroicons/react/16/solid/MoonIcon";
 import RectangleGroupIcon from "@heroicons/react/16/solid/RectangleGroupIcon";
+import SignalIcon from "@heroicons/react/16/solid/SignalIcon";
+import SignalSlashIcon from "@heroicons/react/16/solid/SignalSlashIcon";
 import Squares2X2Icon from "@heroicons/react/16/solid/Squares2X2Icon";
 import SunIcon from "@heroicons/react/16/solid/SunIcon";
 import { CheckCircleIcon } from "@heroicons/react/20/solid";
 import clsx from "clsx";
 import { useCallback, useContext } from "react";
 import useSearchEngines from "@/features/settings/hooks/useSearchEngines";
+import useSuggestionsEnabled from "@/features/settings/hooks/useSuggestionsEnabled";
 import useViewMode from "@/features/settings/hooks/useViewMode";
 import { ThemeContext } from "@/features/theme/context/ThemeProvider";
 import { MessageType } from "@/services/runtime/types";
@@ -50,6 +53,8 @@ export default function SettingsButton(props: SettingsButtonProps) {
   const { theme, setTheme } = useContext(ThemeContext);
   const { viewMode, setViewMode } = useViewMode();
   const { searchEngines, toggleSearchEngine } = useSearchEngines();
+  const { suggestionsEnabled, toggleSuggestionsEnabled } =
+    useSuggestionsEnabled();
 
   const handleViewModeChange = useCallback(
     async (value: ViewModeValue) => {
@@ -194,6 +199,32 @@ export default function SettingsButton(props: SettingsButtonProps) {
             </button>
           );
         })}
+        <div className="border-t border-gray-200 dark:border-gray-600 my-1" />
+        <div className="px-3 py-1 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">
+          {t("settings.suggestions")}
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={suggestionsEnabled}
+          className={clsx(
+            "flex items-center w-full px-3 py-2 space-x-2 hover:cursor-pointer hover:bg-gray-400 hover:opacity-80 dark:hover:bg-gray-700",
+            suggestionsEnabled
+              ? "text-gray-800 dark:text-gray-300"
+              : "text-gray-400 dark:text-gray-500",
+          )}
+          onClick={toggleSuggestionsEnabled}
+        >
+          {suggestionsEnabled ? (
+            <SignalIcon className="size-5" />
+          ) : (
+            <SignalSlashIcon className="size-5" />
+          )}
+          <div className="min-w-24">{t("settings.fetchSuggestions")}</div>
+          {suggestionsEnabled && (
+            <CheckCircleIcon className="flex-none ml-auto size-5" />
+          )}
+        </button>
       </PopoverPanel>
     </Popover>
   );

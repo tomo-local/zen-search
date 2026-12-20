@@ -6,6 +6,7 @@ export enum SyncStorageKey {
   Theme = "theme",
   ViewMode = "viewMode",
   SearchEngines = "searchEngines",
+  SuggestionsEnabled = "suggestionsEnabled",
 }
 
 export type ThemeValue = "light" | "dark" | "system";
@@ -23,6 +24,7 @@ export interface SyncStorage {
   [SyncStorageKey.Theme]: ThemeValue;
   [SyncStorageKey.ViewMode]: ViewModeValue;
   [SyncStorageKey.SearchEngines]: SearchEngineValue[];
+  [SyncStorageKey.SuggestionsEnabled]: boolean;
 }
 
 // リクエスト型定義

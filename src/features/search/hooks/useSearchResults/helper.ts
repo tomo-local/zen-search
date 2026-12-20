@@ -32,17 +32,21 @@ export function isInvalidateCacheMessage(message: unknown): message is {
  * キャッシュキーを生成
  * @param query - 検索クエリ
  * @param categories - カテゴリ配列
+ * @param searchEngines - 有効な検索エンジン一覧
+ * @param suggestionsEnabled - オンラインのサジェスト取得が有効か
  * @returns キャッシュキー
  */
 export function generateCacheKey(
   query: string | undefined,
   categories: Kind[],
   searchEngines?: SearchEngineValue[],
+  suggestionsEnabled?: boolean,
 ): string {
   const q = query || "";
   const c = [...categories].sort().join(",");
   const e = searchEngines ? [...searchEngines].sort().join(",") : "";
-  return `${q}::${c}::${e}`;
+  const s = suggestionsEnabled === false ? "off" : "on";
+  return `${q}::${c}::${e}::${s}`;
 }
 
 /**

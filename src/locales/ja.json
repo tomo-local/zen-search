@@ -34,6 +34,8 @@
     "theme": "テーマ",
     "viewMode": "表示モード",
     "searchEngine": "検索エンジン",
+    "suggestions": "サジェスト",
+    "fetchSuggestions": "Web のサジェストを取得",
     "open": "設定を開く"
   },
   "language": {

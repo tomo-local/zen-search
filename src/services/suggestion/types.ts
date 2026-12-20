@@ -41,6 +41,12 @@ export interface MultiEngineQuerySuggestionsRequest {
   signal?: AbortSignal;
 }
 
+export interface DirectSearchRequest {
+  query: string;
+  option?: QueryOption;
+  searchEngines: SearchEngineValue[];
+}
+
 export interface QueryOption {
   count?: number;
 }

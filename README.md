@@ -30,6 +30,7 @@ Zen Search puts everything in one keyboard-driven popup. One shortcut, one searc
 - **Side panel mode** — Pin the search panel to your browser sidebar for persistent access
 - **Light / dark / system theme** — Matches your OS preference or set it manually
 - **Searches in your browser** — Tabs, bookmarks and history are searched locally. What you type is sent to your chosen search engine for suggestions, and site domains are sent to Google to fetch icons
+- **Turn off web suggestions** — Uncheck "Fetch web suggestions" in Settings and what you type is no longer sent for suggestions. The row that searches your typed text with the chosen engine stays, and is sent only when you open it. Site domains are still sent to Google for icons
 - **Lightweight** — Minimal footprint; no impact on browsing performance
 
 ---
@@ -77,7 +78,7 @@ src/
   features/       # Feature-scoped components and hooks by domain
     search/       # Search state, results, keyboard navigation, shortcuts
     theme/        # Theme management (useTheme, ThemeProvider)
-    settings/     # Settings (view mode, search engine selection)
+    settings/     # Settings (view mode, search engine selection, web suggestions on/off)
   services/       # Service layer — see docs/services.md for layer design
     result/       # Aggregates results in parallel, fuses with Fuse.js
     tab/          # Wraps chrome.tabs API

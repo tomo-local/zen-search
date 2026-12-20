@@ -82,9 +82,15 @@ export default function useSearchResults(
       query: string | undefined,
       categories: Kind[],
       searchEngines: UseSearchResultsParams["searchEngines"],
+      suggestionsEnabled: UseSearchResultsParams["suggestionsEnabled"],
     ): Promise<Result<Kind>[]> => {
-      // キャッシュキー生成
-      const cacheKey = generateCacheKey(query, categories, searchEngines);
+      // キャッシュキー生成（設定を切り替えたら古い結果を使わない）
+      const cacheKey = generateCacheKey(
+        query,
+        categories,
+        searchEngines,
+        suggestionsEnabled,
+      );
 
       // キャッシュチェック
       if (opts.enableCache) {
@@ -146,6 +152,7 @@ export default function useSearchResults(
         params.query,
         params.categories,
         params.searchEngines,
+        params.suggestionsEnabled,
       );
       if (requestId !== requestIdRef.current) return;
       setResults(results);
@@ -185,7 +192,13 @@ export default function useSearchResults(
       setLoadingState("error");
       console.error("Failed to fetch search results:", err);
     }
-  }, [fetchResults, params.query, params.categories, params.searchEngines]);
+  }, [
+    fetchResults,
+    params.query,
+    params.categories,
+    params.searchEngines,
+    params.suggestionsEnabled,
+  ]);
 
   /**
    * キャッシュをクリア
