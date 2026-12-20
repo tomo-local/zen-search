@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Kind, Result } from "@/services/result/types";
-import { planSelect, planUsageRecord } from "./helper";
+import { planSelect, planUsageRecord, shouldCloseView } from "./helper";
 
 describe("planSelect", () => {
   it("switches to the tab and closes the view for a tab result", () => {
@@ -156,5 +156,20 @@ describe("planUsageRecord", () => {
     expect(planUsageRecord(result("Action.Calculation"))).toBeNull();
     expect(planUsageRecord(result("Session"))).toBeNull();
     expect(planUsageRecord(result("Action.OpenUrl"))).toBeNull();
+  });
+});
+
+describe("shouldCloseView", () => {
+  it("closes the popup when the selection asks to close", () => {
+    expect(shouldCloseView(false, true)).toBe(true);
+  });
+
+  it("keeps the popup open when the selection does not ask to close, such as a background tab", () => {
+    expect(shouldCloseView(false, false)).toBe(false);
+  });
+
+  it("keeps the side panel open after any selection", () => {
+    expect(shouldCloseView(true, true)).toBe(false);
+    expect(shouldCloseView(true, false)).toBe(false);
   });
 });

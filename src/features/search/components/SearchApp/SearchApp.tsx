@@ -108,7 +108,10 @@ export default function SearchApp({
     onClose();
   }, [showHelp, onClose]);
 
-  const { handleSelect, copied } = useSelectResult({ onClose });
+  const { handleSelect, copied } = useSelectResult({
+    onClose,
+    keepOpen: variant === "sidepanel",
+  });
 
   const handleTab = useCallback(() => {
     if (!suggestion) return;

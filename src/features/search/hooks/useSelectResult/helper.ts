@@ -68,3 +68,16 @@ export function planUsageRecord(
   }
   return null;
 }
+
+/**
+ * 結果を選んだあとにポップアップ・サイドパネルを閉じるか決める
+ *
+ * サイドパネルは続けて使えるように、結果を選んでも閉じない。
+ * ポップアップは、選んだ動き（planSelect の closeView）に従う。
+ * @param keepOpen - 結果を選んでも閉じないか（サイドパネルなら true）
+ * @param planned - 選んだ動きが閉じることを求めているか
+ * @returns 閉じるなら true
+ */
+export function shouldCloseView(keepOpen: boolean, planned: boolean): boolean {
+  return !keepOpen && planned;
+}
