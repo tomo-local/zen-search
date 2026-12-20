@@ -39,3 +39,5 @@ dist
 
 # Local planning documents
 .plan/
+# Storybook
+storybook-static
