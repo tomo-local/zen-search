@@ -10,6 +10,7 @@ import {
   isCommandResult,
   isSessionResult,
   isTabResult,
+  isWindowResult,
   type Kind,
   type Result,
 } from "@/services/result/types";
@@ -75,6 +76,14 @@ export default function useSelectResult({
         closeView();
         const { id: tabId, windowId } = result.data;
         updateTab(tabId, windowId);
+        return;
+      }
+
+      if (plan.action === "switchWindow") {
+        if (!isWindowResult(result)) return;
+        closeView();
+        // 前面のタブを選び直し、そのウィンドウを前に出す（UPDATE_TAB と同じ）
+        updateTab(result.data.activeTabId, result.data.id);
         return;
       }
 

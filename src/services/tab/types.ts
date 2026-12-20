@@ -3,7 +3,15 @@ export interface Tab {
   type: "Tab";
   title: string;
   url: string;
-  data: chrome.tabs.Tab & { id: number; lastAccessed: number };
+  data: chrome.tabs.Tab & {
+    id: number;
+    lastAccessed: number;
+    /**
+     * どのウィンドウのタブか（ウィンドウの一覧と同じ、作った順の番号）。
+     * ウィンドウが2つ以上あるときだけ result サービスが付ける
+     */
+    windowNumber?: number;
+  };
 }
 
 export interface QueryTabsRequest {

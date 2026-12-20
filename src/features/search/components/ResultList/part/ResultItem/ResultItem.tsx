@@ -8,6 +8,7 @@ import OpenUrlItem from "../OpenUrlItem/OpenUrlItem";
 import SessionItem from "../SessionItem/SessionItem";
 import SuggestionItem from "../SuggestionItem/SuggestionItem";
 import TabItem from "../TabItem/TabItem";
+import WindowItem from "../WindowItem/WindowItem";
 
 export type ResultItemProps<T extends Kind> = {
   item: Result<T>;
@@ -50,6 +51,7 @@ const ItemMap: Record<
   Suggestion: (props) => (
     <SuggestionItem {...(props as ResultItemProps<"Suggestion">)} />
   ),
+  Window: (props) => <WindowItem {...(props as ResultItemProps<"Window">)} />,
   "Action.Calculation": (props) => (
     <CalculationItem {...(props as ResultItemProps<"Action.Calculation">)} />
   ),

@@ -7,6 +7,7 @@ import { storageService } from "@/services/storage";
 import { suggestionService } from "@/services/suggestion";
 import { tabService } from "@/services/tab";
 import { usageService } from "@/services/usage";
+import { windowService } from "@/services/window";
 
 const resultServiceDependencies = {
   actionService,
@@ -18,6 +19,7 @@ const resultServiceDependencies = {
   suggestionService,
   tabService,
   usageService,
+  windowService,
 };
 
 export default resultServiceDependencies;

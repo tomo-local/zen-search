@@ -33,6 +33,7 @@ Chrome API や外部システムをラップし、型付きインターフェー
 | `bookmark` | `chrome.bookmarks` のラッパー — ブックマークの検索および最近のブックマークの取得 |
 | `history` | `chrome.history` のラッパー — 時間範囲フィルタ付きのブラウザ履歴検索 |
 | `session` | `chrome.sessions` のラッパー — 最近閉じたタブ・ウィンドウの一覧と復元 |
+| `window` | `chrome.windows` のラッパー — 開いている通常のウィンドウをタブ付きで一覧にし、開いた順に番号を振る（切り替えは `tab.update` を使う） |
 | `suggestion` | 外部検索サジェスト API のラッパー — 複数エンジンにまたがるサジェストの取得と重複排除 |
 | `storage` | `chrome.storage.sync` のラッパー — ユーザー設定の永続化と変更購読 |
 | `usage` | `chrome.storage.local` のラッパー — 選んだ結果（URL と日時、最大500件）をこの端末の中だけに記録し、消す |
@@ -53,6 +54,7 @@ UI
                      ├─ bookmarkService.query()
                      ├─ historyService.query()
                      ├─ sessionService.query()
+                     ├─ windowService.query()
                      ├─ suggestionService.query()
                      ├─ usageService.getEntries()
                      └─ actionService.parseIntent() → calculate() / openUrl()

@@ -6,12 +6,15 @@ import type { ActionService } from "@/services/action/interface";
 import type { QueryIntent, QueryIntentKind } from "@/services/action/types";
 import type { BookmarkService } from "@/services/bookmark/interface";
 import type { CommandService } from "@/services/command/interface";
+import { normalizeUrl } from "@/services/core/url";
 import type { HistoryService } from "@/services/history/interface";
 import type { SessionService } from "@/services/session/interface";
 import type { StorageService } from "@/services/storage/interface";
 import type { SuggestionService } from "@/services/suggestion/interface";
 import type { TabService } from "@/services/tab/interface";
 import type { UsageService } from "@/services/usage/interface";
+import type { WindowService } from "@/services/window/interface";
+import type { Window } from "@/services/window/types";
 import resultServiceDependencies from "./container";
 import * as Helper from "./helper";
 import type { ResultService } from "./interface";
@@ -43,6 +46,7 @@ export type ResultServiceDependencies = {
     "getSearchEngines" | "getSuggestionsEnabled"
   >;
   usageService: Pick<UsageService, "getEntries">;
+  windowService: Pick<WindowService, "query">;
   /** 今の時刻（エポックミリ秒）。テストで差し替える */
   now?: () => number;
 };
@@ -132,6 +136,48 @@ const commandRows = async (
   );
 };
 
+/** よく選ぶページを行にするときに調べる URL の数（最近使ったタブと重なる分を見込んで多めに） */
+const HOME_FREQUENT_LOOKUP_COUNT = Helper.HOME_FREQUENT_COUNT * 2;
+
+/**
+ * よく選ぶページ（正規化した URL）を、表示する行にする
+ *
+ * 選んだ記録には URL しかないので、取得済みの結果（タブ > ブックマーク > 履歴）から同じページの行を探す。
+ * 無ければ履歴から探し、履歴からも消えていたら出さない（消した履歴を戻さない）。
+ * @param deps - 依存
+ * @param urls - よく選ぶ順の URL
+ * @param results - 重複をまとめた結果
+ */
+const resolveFrequentRows = async (
+  deps: ResultServiceDependencies,
+  urls: string[],
+  results: Type.Result<Type.Kind>[],
+): Promise<Type.Result<Type.Kind>[]> => {
+  const byUrl = new Map<string, Type.Result<Type.Kind>>();
+  for (const r of results) {
+    const key = normalizeUrl(r.url);
+    if (!byUrl.has(key)) byUrl.set(key, r);
+  }
+  const rows = await Promise.all(
+    urls.slice(0, HOME_FREQUENT_LOOKUP_COUNT).map(async (url) => {
+      const found = byUrl.get(url);
+      if (found) return found;
+      try {
+        const history = await deps.historyService.query({
+          query: url,
+          startTime: HISTORY_SEARCH_START_TIME,
+          count: 10,
+        });
+        return history.find((h) => normalizeUrl(h.url) === url) ?? null;
+      } catch (error) {
+        logger.warn("Frequent page lookup failed", { error: String(error) });
+        return null;
+      }
+    }),
+  );
+  return rows.filter((r): r is Type.Result<Type.Kind> => r !== null);
+};
+
 /** サービスのエクスポート */
 export const createResultService = (
   deps: ResultServiceDependencies,
@@ -157,6 +203,10 @@ export const createResultService = (
       return includeLocal ? commandRows(deps, filters, intent) : [];
     }
 
+    // 何も打っていない「すべて」（ホーム）では、最近使ったタブとよく選ぶ結果を先に出す。
+    // サジェストは問い合わせない
+    const home = Helper.isHomeQuery(filters);
+
     const headResults: Type.Result<Type.Kind>[] = [];
     const queryPromises = [];
 
@@ -174,6 +224,26 @@ export const createResultService = (
             option: { count, currentWindow: false },
           })
           .then((result) => ({ service: "Tab", data: result }) as const),
+      );
+    }
+
+    // ウィンドウの一覧は、タブの行の番号・ホームの今のタブ・ウィンドウの検索に使う
+    const windowsPromise: Promise<Window[]> =
+      includeLocal &&
+      (filters.categories.includes("Tab") ||
+        filters.categories.includes("Window"))
+        ? deps.windowService.query({}).catch((error) => {
+            logger.error("Error querying windows:", error);
+            return [];
+          })
+        : Promise.resolve([]);
+
+    if (includeLocal && filters.categories.includes("Window")) {
+      queryPromises.push(
+        windowsPromise.then(
+          (windows) =>
+            ({ service: "Window", data: windows.slice(0, count) }) as const,
+        ),
       );
     }
 
@@ -218,7 +288,11 @@ export const createResultService = (
       );
     }
 
-    if (includeSuggestion && filters.categories.includes("Suggestion")) {
+    if (
+      includeSuggestion &&
+      !home &&
+      filters.categories.includes("Suggestion")
+    ) {
       const [engines, suggestionsEnabled] = await Promise.all([
         filters.searchEngines?.length
           ? filters.searchEngines
@@ -251,18 +325,20 @@ export const createResultService = (
     }
 
     // よく選ぶ結果の加点は、検索語があってタブ・ブックマーク・履歴を探すときだけ使う
+    // ホームでは、よく選ぶ結果を出すのに使う
     const usagePromise =
       includeLocal &&
-      filters?.query &&
+      (filters?.query || home) &&
       filters.categories.some(
         (c) => c === "Tab" || c === "Bookmark" || c === "History",
       )
         ? deps.usageService.getEntries()
         : Promise.resolve([]);
 
-    const [resultArrays, usageEntries] = await Promise.all([
+    const [resultArrays, usageEntries, windows] = await Promise.all([
       Promise.allSettled(queryPromises),
       usagePromise,
+      windowsPromise,
     ]);
 
     const results = resultArrays.reduce((acc, curr) => {
@@ -276,13 +352,33 @@ export const createResultService = (
       return acc;
     }, [] as Type.Result<Type.Kind>[]);
 
+    // ウィンドウが2つ以上あるときは、タブの行にどのウィンドウかを付ける
+    const numbered = Helper.withWindowNumbers(results, windows);
+    const now = (deps.now ?? Date.now)();
+
     // 同じページはタブ > ブックマーク > 履歴 の順で一件にまとめる。
     const rankedResults = filters?.query
       ? Helper.rankByScore(
-          Helper.dedupeByUrl(Helper.fuseSearch(filters.query, results)),
-          Helper.calcFrecencyBonus(usageEntries, (deps.now ?? Date.now)()),
+          Helper.dedupeByUrl(Helper.fuseSearch(filters.query, numbered)),
+          Helper.calcFrecencyBonus(usageEntries, now),
         )
-      : Helper.dedupeByUrl(results);
+      : Helper.dedupeByUrl(numbered);
+
+    if (home && includeLocal) {
+      const frequent = await resolveFrequentRows(
+        deps,
+        Helper.rankFrequentUrls(usageEntries, now),
+        rankedResults,
+      );
+      return [
+        ...headResults,
+        ...Helper.buildHomeResults(
+          rankedResults,
+          frequent,
+          windows.find((w) => w.data.current)?.data.activeTabId,
+        ),
+      ];
+    }
 
     // headResultsを先頭に配置
     return [...headResults, ...rankedResults];

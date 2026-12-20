@@ -43,7 +43,13 @@ describe("matchType", () => {
     expect(matchType("close")).toBe("Closed");
   });
 
+  it("suggests the Window type for the word window", () => {
+    expect(matchType("window")).toBe("Window");
+  });
+
   it("keeps suggesting the existing types", () => {
+    expect(matchType("close")).toBe("Closed");
+    expect(matchType("bookmark")).toBe("Bookmark");
     expect(matchType("tab")).toBe("Tab");
     expect(matchType("history")).toBe("History");
   });
@@ -52,6 +58,14 @@ describe("matchType", () => {
 describe("categoriesMap", () => {
   it("searches only recently closed sessions for the Closed type", () => {
     expect(categoriesMap.Closed).toEqual(["Session"]);
+  });
+
+  it("lists only the open windows for the Window type", () => {
+    expect(categoriesMap.Window).toEqual(["Window"]);
+  });
+
+  it("does not include windows in the default search", () => {
+    expect(defaultCategories).not.toContain("Window");
   });
 
   it("does not include recently closed sessions in the default search", () => {

@@ -9,6 +9,7 @@ import type { Session } from "@/services/session/types";
 import type { SearchEngineValue } from "@/services/storage/types";
 import type { Suggestion } from "@/services/suggestion/types";
 import type { Tab } from "@/services/tab/types";
+import type { Window } from "@/services/window/types";
 
 export type Kind =
   | "Tab"
@@ -16,6 +17,7 @@ export type Kind =
   | "History"
   | "Session"
   | "Suggestion"
+  | "Window"
   | ActionKind;
 
 export interface Result<T extends Kind> {
@@ -38,6 +40,7 @@ export type ResultDataMap = {
   History: History["data"];
   Session: Session["data"];
   Suggestion: Suggestion["data"];
+  Window: Window["data"];
   // 特殊なAction機能
   "Action.Calculation": Action<"Action.Calculation">["data"];
   "Action.OpenUrl": Action<"Action.OpenUrl">["data"];
@@ -68,6 +71,12 @@ export function isSessionResult(
   result: Result<Kind>,
 ): result is Result<"Session"> {
   return result.type === "Session";
+}
+
+export function isWindowResult(
+  result: Result<Kind>,
+): result is Result<"Window"> {
+  return result.type === "Window";
 }
 
 /** 入力から先頭に出す行（計算・URL を開く・コマンド・コピー）かどうか */

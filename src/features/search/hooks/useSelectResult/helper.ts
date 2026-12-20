@@ -18,6 +18,8 @@ import type { OpenDisposition } from "@/services/tab/types";
 export type SelectPlan =
   /** そのタブへ切り替えて閉じる */
   | { action: "switchTab"; closeView: true }
+  /** そのウィンドウを前に出して閉じる */
+  | { action: "switchWindow"; closeView: true }
   /** 閉じたタブ・ウィンドウを復元して閉じる（戻る履歴も戻る） */
   | { action: "restoreSession"; closeView: true }
   /** 値（計算の結果・コピーの行の値）をクリップボードにコピーし、「コピーしました」を見せてから閉じる */
@@ -44,6 +46,8 @@ const FIXED_PLANS: Partial<
   // コマンド・コピーの行には開く先が無いので、修飾キー・中クリックでも同じ動きにする
   "Action.Command": () => ({ action: "runCommand", closeView: true }),
   "Action.Copy": () => ({ action: "copy" }),
+  // ウィンドウの行は開き方を無視して、そのウィンドウを前に出す
+  Window: () => ({ action: "switchWindow", closeView: true }),
 };
 
 /**

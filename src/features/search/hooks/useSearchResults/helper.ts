@@ -47,7 +47,10 @@ export function isInvalidateCacheMessage(message: unknown): message is {
  * @returns 結果が変わるカテゴリ
  */
 export function kindsAffectedBy(kind: InvalidateCacheKind): Kind[] {
-  return kind === "Usage" ? ["Tab", "Bookmark", "History"] : [kind];
+  if (kind === "Usage") return ["Tab", "Bookmark", "History"];
+  // ウィンドウの一覧はタブから作るので、タブが変われば一緒に取り直す
+  if (kind === "Tab") return ["Tab", "Window"];
+  return [kind];
 }
 
 /**

@@ -33,6 +33,7 @@ Wrap Chrome APIs or external systems and expose them as typed interfaces. These 
 | `bookmark` | Wrap `chrome.bookmarks` — search bookmarks and retrieve recent bookmarks |
 | `history` | Wrap `chrome.history` — search browser history with optional time-range filtering |
 | `session` | Wrap `chrome.sessions` — list recently closed tabs and windows and restore them |
+| `window` | Wrap `chrome.windows` — list open normal windows with their tabs, numbered by creation order (switching reuses `tab.update`) |
 | `suggestion` | Wrap external search suggestion APIs — fetch and deduplicate suggestions across engines |
 | `storage` | Wrap `chrome.storage.sync` — persist and subscribe to user preferences |
 | `usage` | Wrap `chrome.storage.local` — record selected results (URL and time, up to 500) on this device only, and clear them |
@@ -53,6 +54,7 @@ UI
                      ├─ bookmarkService.query()
                      ├─ historyService.query()
                      ├─ sessionService.query()
+                     ├─ windowService.query()
                      ├─ suggestionService.query()
                      ├─ usageService.getEntries()
                      └─ actionService.parseIntent() → calculate() / openUrl()

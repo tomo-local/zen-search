@@ -5,6 +5,7 @@ import type { History } from "@/services/history/types";
 import type { Session } from "@/services/session/types";
 import type { Suggestion } from "@/services/suggestion/types";
 import type { Tab } from "@/services/tab/types";
+import type { Window } from "@/services/window/types";
 import type { ResultServiceDependencies } from "./service";
 import { createResultService } from "./service";
 
@@ -47,6 +48,7 @@ const makeDeps = (
   },
   usageService: { getEntries: vi.fn().mockResolvedValue([]) },
   commandService: { search: vi.fn().mockResolvedValue([]) },
+  windowService: { query: vi.fn().mockResolvedValue([]) },
   now: () => NOW,
   ...overrides,
 });
@@ -1201,6 +1203,18 @@ describe("createResultService", () => {
       expect(results.map((r) => r.title)).toEqual(["Close duplicate tabs (2)"]);
     });
 
+    it("does not read the windows or the selection history", async () => {
+      const deps = makeCommandDeps();
+      const service = createResultService(deps);
+
+      await service.query({
+        filters: { ...filters, categories: [...filters.categories, "Window"] },
+      });
+
+      expect(deps.windowService.query).not.toHaveBeenCalled();
+      expect(deps.usageService.getEntries).not.toHaveBeenCalled();
+    });
+
     it("does not query tabs, bookmarks, history, sessions or suggestions", async () => {
       const deps = makeCommandDeps();
       const service = createResultService(deps);
@@ -1252,5 +1266,357 @@ describe("createResultService", () => {
       expect(results).toEqual([]);
       expect(deps.tabService.query).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe("empty search box (home)", () => {
+  const ALL = [
+    "Tab",
+    "History",
+    "Bookmark",
+    "Suggestion",
+    "Action.Calculation",
+    "Action.OpenUrl",
+  ] as const;
+
+  const tab = (id: number, url: string, windowId = 1): Tab => ({
+    id: `tab-${id}`,
+    type: "Tab",
+    title: `Tab ${id}`,
+    url,
+    data: { id, windowId, lastAccessed: 100 - id } as Tab["data"],
+  });
+  const historyAt = (url: string, title = "Page"): History => ({
+    id: `history-${url}`,
+    type: "History",
+    title,
+    url,
+    data: { id: url, title, url } as History["data"],
+  });
+  const bookmarkAt = (url: string): Bookmark => ({
+    id: `bookmark-${url}`,
+    type: "Bookmark",
+    title: "Bookmark",
+    url,
+    data: { id: url, title: "Bookmark", url } as Bookmark["data"],
+  });
+  const win = (id: number, activeTabId: number, current: boolean): Window => ({
+    id: `window-${id}`,
+    type: "Window",
+    title: `Window ${id}`,
+    url: "https://example.com/",
+    data: {
+      id,
+      activeTabId,
+      activeTabTitle: `Tab ${activeTabId}`,
+      tabCount: 1,
+      number: id,
+      current,
+      lastAccessed: 0,
+    },
+  });
+  const picks = (url: string, times: number) =>
+    Array.from({ length: times }, (_, i) => ({ url, at: NOW - i * 1000 }));
+
+  const homeDeps = (opts: {
+    tabs?: Tab[];
+    history?: History[];
+    bookmarks?: Bookmark[];
+    windows?: Window[];
+    usage?: { url: string; at: number }[];
+    historyLookup?: (query: string) => History[];
+  }) =>
+    makeDeps({
+      tabService: { query: vi.fn().mockResolvedValue(opts.tabs ?? []) },
+      bookmarkService: {
+        query: vi.fn().mockResolvedValue([]),
+        getRecent: vi.fn().mockResolvedValue(opts.bookmarks ?? []),
+      },
+      historyService: {
+        query: vi.fn(async ({ query }: { query: string }) =>
+          query ? (opts.historyLookup?.(query) ?? []) : (opts.history ?? []),
+        ),
+      },
+      windowService: {
+        query: vi.fn().mockResolvedValue(opts.windows ?? []),
+      },
+      usageService: {
+        getEntries: vi.fn().mockResolvedValue(opts.usage ?? []),
+      },
+    });
+
+  it("leaves out the tab of the current page", async () => {
+    const deps = homeDeps({
+      tabs: [tab(1, "https://a.test/"), tab(2, "https://b.test/")],
+      windows: [win(1, 1, true)],
+    });
+    const results = await createResultService(deps).query({
+      filters: { count: 30, categories: [...ALL] },
+    });
+
+    expect(results.map((r) => r.id)).toEqual(["tab-2"]);
+  });
+
+  it("shows the most recent tabs first, then pages picked often, then the rest", async () => {
+    const tabs = Array.from({ length: 7 }, (_, i) =>
+      tab(i + 1, `https://t${i + 1}.test/`),
+    );
+    const deps = homeDeps({
+      tabs,
+      history: [historyAt("https://h.test/")],
+      windows: [win(1, 1, true)],
+      // 7番目のタブ（最近使ったタブの範囲の外）と履歴にあるページをよく選ぶ
+      usage: [...picks("https://t7.test", 3), ...picks("https://h.test", 2)],
+    });
+    const results = await createResultService(deps).query({
+      filters: { count: 30, categories: [...ALL] },
+    });
+
+    expect(results.map((r) => r.id)).toEqual([
+      "tab-2",
+      "tab-3",
+      "tab-4",
+      "tab-5",
+      "tab-6",
+      "tab-7",
+      "history-https://h.test/",
+    ]);
+  });
+
+  it("finds a page picked often in the history when it is not among the recent results", async () => {
+    const deps = homeDeps({
+      tabs: [tab(1, "https://a.test/")],
+      windows: [win(1, 1, true)],
+      usage: picks("https://old.test/docs", 2),
+      historyLookup: (query) =>
+        query === "https://old.test/docs"
+          ? [historyAt("https://old.test/docs/", "Old docs")]
+          : [],
+    });
+    const results = await createResultService(deps).query({
+      filters: { count: 30, categories: [...ALL] },
+    });
+
+    expect(results.map((r) => r.title)).toEqual(["Old docs"]);
+  });
+
+  it("does not bring back a page picked often whose history was deleted", async () => {
+    const deps = homeDeps({
+      tabs: [tab(1, "https://a.test/")],
+      windows: [win(1, 1, true)],
+      usage: picks("https://gone.test", 3),
+    });
+    const results = await createResultService(deps).query({
+      filters: { count: 30, categories: [...ALL] },
+    });
+
+    expect(results).toEqual([]);
+  });
+
+  it("does not show a page picked only once as picked often", async () => {
+    const deps = homeDeps({
+      tabs: [tab(1, "https://a.test/")],
+      windows: [win(1, 1, true)],
+      usage: picks("https://once.test", 1),
+      historyLookup: () => [historyAt("https://once.test/")],
+    });
+    const results = await createResultService(deps).query({
+      filters: { count: 30, categories: [...ALL] },
+    });
+
+    expect(results).toEqual([]);
+  });
+
+  it("does not show the current page as a page picked often", async () => {
+    const deps = homeDeps({
+      tabs: [tab(1, "https://a.test/")],
+      windows: [win(1, 1, true)],
+      usage: picks("https://a.test", 5),
+      historyLookup: () => [historyAt("https://a.test/")],
+    });
+    const results = await createResultService(deps).query({
+      filters: { count: 30, categories: [...ALL] },
+    });
+
+    expect(results).toEqual([]);
+  });
+
+  it("shows an open tab rather than its history entry for a page picked often", async () => {
+    const tabs = Array.from({ length: 7 }, (_, i) =>
+      tab(i + 1, `https://t${i + 1}.test/`),
+    );
+    const deps = homeDeps({
+      tabs,
+      history: [historyAt("https://t7.test/")],
+      windows: [win(1, 1, true)],
+      usage: picks("https://t7.test", 2),
+    });
+    const results = await createResultService(deps).query({
+      filters: { count: 30, categories: [...ALL] },
+    });
+
+    expect(results.map((r) => r.id).slice(5, 6)).toEqual(["tab-7"]);
+    expect(results.some((r) => r.type === "History")).toBe(false);
+  });
+
+  it("keeps recent bookmarks and history after the tabs", async () => {
+    const deps = homeDeps({
+      tabs: [tab(1, "https://a.test/"), tab(2, "https://b.test/")],
+      bookmarks: [bookmarkAt("https://bm.test/")],
+      history: [historyAt("https://h.test/")],
+      windows: [win(1, 1, true)],
+    });
+    const results = await createResultService(deps).query({
+      filters: { count: 30, categories: [...ALL] },
+    });
+
+    expect(results.map((r) => r.type)).toEqual(["Tab", "Bookmark", "History"]);
+  });
+
+  it("does not query suggestions", async () => {
+    const deps = homeDeps({ tabs: [tab(1, "https://a.test/")] });
+    await createResultService(deps).query({
+      filters: { count: 30, categories: [...ALL] },
+    });
+
+    expect(deps.suggestionService.multiEngineQuery).not.toHaveBeenCalled();
+    expect(deps.suggestionService.directSearch).not.toHaveBeenCalled();
+    expect(deps.storageService.getSuggestionsEnabled).not.toHaveBeenCalled();
+  });
+
+  it("keeps the current tab and reads no selection history in the Tab type", async () => {
+    const deps = homeDeps({
+      tabs: [tab(1, "https://a.test/"), tab(2, "https://b.test/")],
+      windows: [win(1, 1, true)],
+    });
+    const results = await createResultService(deps).query({
+      filters: { count: 30, categories: ["Tab"] },
+    });
+
+    expect(results.map((r) => r.id)).toEqual(["tab-1", "tab-2"]);
+    expect(deps.usageService.getEntries).not.toHaveBeenCalled();
+  });
+
+  it("is not used once something is typed", async () => {
+    const deps = homeDeps({
+      tabs: [tab(1, "https://a.test/"), tab(2, "https://b.test/")],
+      windows: [win(1, 1, true)],
+    });
+    const results = await createResultService(deps).query({
+      filters: { query: "tab", count: 30, categories: [...ALL] },
+    });
+
+    expect(results.map((r) => r.id)).toContain("tab-1");
+  });
+});
+
+describe("windows", () => {
+  const tabIn = (id: number, windowId: number): Tab => ({
+    id: `tab-${id}`,
+    type: "Tab",
+    title: `Tab ${id}`,
+    url: `https://t${id}.test/`,
+    data: { id, windowId, lastAccessed: 0 } as Tab["data"],
+  });
+  const win = (id: number, number: number, title: string): Window => ({
+    id: `window-${id}`,
+    type: "Window",
+    title,
+    url: "https://example.com/",
+    data: {
+      id,
+      activeTabId: id * 10,
+      activeTabTitle: title,
+      tabCount: 2,
+      number,
+      current: false,
+      lastAccessed: 0,
+    },
+  });
+
+  it("adds the window number to tab rows when two or more windows are open", async () => {
+    const deps = makeDeps({
+      tabService: {
+        query: vi.fn().mockResolvedValue([tabIn(1, 7), tabIn(2, 9)]),
+      },
+      windowService: {
+        query: vi
+          .fn()
+          .mockResolvedValue([win(7, 1, "First"), win(9, 2, "Second")]),
+      },
+    });
+    const results = (await createResultService(deps).query({
+      filters: { count: 30, categories: ["Tab"] },
+    })) as Tab[];
+
+    expect(results.map((r) => r.data.windowNumber)).toEqual([1, 2]);
+  });
+
+  it("does not add the window number when only one window is open", async () => {
+    const deps = makeDeps({
+      tabService: { query: vi.fn().mockResolvedValue([tabIn(1, 7)]) },
+      windowService: {
+        query: vi.fn().mockResolvedValue([win(7, 1, "First")]),
+      },
+    });
+    const results = (await createResultService(deps).query({
+      filters: { count: 30, categories: ["Tab"] },
+    })) as Tab[];
+
+    expect(results[0]?.data.windowNumber).toBeUndefined();
+  });
+
+  it("still returns tabs when the window list cannot be read", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const deps = makeDeps({
+      tabService: { query: vi.fn().mockResolvedValue([tabIn(1, 7)]) },
+      windowService: { query: vi.fn().mockRejectedValue(new Error("x")) },
+    });
+    const results = await createResultService(deps).query({
+      filters: { count: 30, categories: ["Tab"] },
+    });
+
+    expect(results.map((r) => r.id)).toEqual(["tab-1"]);
+    vi.restoreAllMocks();
+  });
+
+  it("lists the windows in the Window type", async () => {
+    const deps = makeDeps({
+      windowService: {
+        query: vi
+          .fn()
+          .mockResolvedValue([win(9, 2, "GitHub"), win(7, 1, "Docs")]),
+      },
+    });
+    const results = await createResultService(deps).query({
+      filters: { count: 30, categories: ["Window"] },
+    });
+
+    expect(results.map((r) => r.id)).toEqual(["window-9", "window-7"]);
+    expect(deps.tabService.query).not.toHaveBeenCalled();
+  });
+
+  it("filters the windows by their name", async () => {
+    const deps = makeDeps({
+      windowService: {
+        query: vi
+          .fn()
+          .mockResolvedValue([win(9, 2, "GitHub"), win(7, 1, "Docs")]),
+      },
+    });
+    const results = await createResultService(deps).query({
+      filters: { query: "github", count: 30, categories: ["Window"] },
+    });
+
+    expect(results.map((r) => r.id)).toEqual(["window-9"]);
+  });
+
+  it("does not read the windows when neither tabs nor windows are requested", async () => {
+    const deps = makeDeps();
+    await createResultService(deps).query({
+      filters: { count: 30, categories: ["History"] },
+    });
+
+    expect(deps.windowService.query).not.toHaveBeenCalled();
   });
 });

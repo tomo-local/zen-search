@@ -42,6 +42,20 @@ describe("planSelect", () => {
     }
   });
 
+  it("brings the window to the front regardless of modifier keys", () => {
+    for (const disposition of [
+      "foreground",
+      "background",
+      "newWindow",
+      "currentTab",
+    ] as const) {
+      expect(planSelect("Window", disposition)).toEqual({
+        action: "switchWindow",
+        closeView: true,
+      });
+    }
+  });
+
   it("opens a new foreground tab and closes the view without modifiers", () => {
     expect(planSelect("Bookmark", "foreground")).toEqual({
       action: "open",
@@ -216,6 +230,7 @@ describe("planUsageRecord", () => {
     expect(planUsageRecord(result("Suggestion"))).toBeNull();
     expect(planUsageRecord(result("Action.Calculation"))).toBeNull();
     expect(planUsageRecord(result("Session"))).toBeNull();
+    expect(planUsageRecord(result("Window"))).toBeNull();
     expect(planUsageRecord(result("Action.OpenUrl"))).toBeNull();
     expect(planUsageRecord(result("Action.Command"))).toBeNull();
     expect(planUsageRecord(result("Action.Copy"))).toBeNull();
