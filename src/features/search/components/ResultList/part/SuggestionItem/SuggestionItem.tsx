@@ -34,7 +34,7 @@ const ENGINE_ICONS: Record<SuggestionData["type"], string> = {
 
 export type SuggestionItemProps = Pick<
   ButtonItemProps,
-  "onClick" | "onMiddleClick" | "selected"
+  "onClick" | "onMiddleClick" | "selected" | "optionId"
 > & {
   item: {
     data: SuggestionData;
@@ -42,6 +42,7 @@ export type SuggestionItemProps = Pick<
 };
 
 const SuggestionItem: React.FC<SuggestionItemProps> = ({
+  optionId,
   item,
   onClick,
   onMiddleClick,
@@ -53,7 +54,7 @@ const SuggestionItem: React.FC<SuggestionItemProps> = ({
       <SquareIcon>
         <img
           src={item.data.favIconUrl ?? ENGINE_ICONS[item.data.type]}
-          alt="favicon"
+          alt=""
           className={defaultClassName.icon.size}
         />
       </SquareIcon>
@@ -90,6 +91,7 @@ const SuggestionItem: React.FC<SuggestionItemProps> = ({
       onClick={onClick}
       onMiddleClick={onMiddleClick}
       selected={selected}
+      optionId={optionId}
       LeftContent={LeftIcon}
       RightContent={RightContent}
     >

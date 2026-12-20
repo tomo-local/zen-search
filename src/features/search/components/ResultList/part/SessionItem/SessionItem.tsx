@@ -16,13 +16,17 @@ type SessionData = Pick<
   "sessionId" | "kind" | "title" | "favIconUrl" | "tabCount"
 >;
 
-export type SessionItemProps = Pick<ButtonItemProps, "onClick" | "selected"> & {
+export type SessionItemProps = Pick<
+  ButtonItemProps,
+  "onClick" | "selected" | "optionId"
+> & {
   item: {
     data: SessionData;
   };
 };
 
 const SessionItem: React.FC<SessionItemProps> = ({
+  optionId,
   onClick,
   selected,
   item,
@@ -36,7 +40,7 @@ const SessionItem: React.FC<SessionItemProps> = ({
         {item.data.favIconUrl && !isWindow ? (
           <img
             src={item.data.favIconUrl}
-            alt={t("accessibility.favicon")}
+            alt=""
             className={clsx(
               defaultClassName.icon.size,
               defaultClassName.icon.text,
@@ -52,7 +56,7 @@ const SessionItem: React.FC<SessionItemProps> = ({
         )}
       </SquareIcon>
     ),
-    [item.data.favIconUrl, isWindow, t],
+    [item.data.favIconUrl, isWindow],
   );
 
   const RightContent = useMemo(
@@ -83,10 +87,11 @@ const SessionItem: React.FC<SessionItemProps> = ({
       )}
       onClick={onClick}
       selected={selected}
+      optionId={optionId}
       LeftContent={LeftIcon}
       RightContent={RightContent}
     >
-      <div id={item.data.sessionId} className="min-w-0 w-full">
+      <div className="min-w-0 w-full">
         <div className="text-sm truncate whitespace-nowrap">
           {isWindow && (
             <span className="mr-1.5 text-xs opacity-70">

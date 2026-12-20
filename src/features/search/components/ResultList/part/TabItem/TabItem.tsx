@@ -16,7 +16,7 @@ type TabData = Pick<Tab["data"], "id" | "title" | "url" | "favIconUrl">;
 
 export type TabItemProps = Pick<
   ButtonItemProps,
-  "onClick" | "onMiddleClick" | "selected"
+  "onClick" | "onMiddleClick" | "selected" | "optionId"
 > & {
   item: {
     data: TabData;
@@ -26,6 +26,7 @@ export type TabItemProps = Pick<
 };
 
 const TabItem: React.FC<TabItemProps> = ({
+  optionId,
   item,
   onClick,
   onMiddleClick,
@@ -39,7 +40,7 @@ const TabItem: React.FC<TabItemProps> = ({
         {item.data.favIconUrl ? (
           <img
             src={item.data.favIconUrl}
-            alt="Favicon"
+            alt=""
             className={clsx(
               defaultClassName.icon.size,
               defaultClassName.icon.text,
@@ -82,15 +83,17 @@ const TabItem: React.FC<TabItemProps> = ({
       onCloseTab ? (
         <button
           type="button"
+          // 行は入力欄の aria-activedescendant で辿るので、× は Tab の順に入れない（Shift+Delete で閉じられる）
+          tabIndex={-1}
           aria-label={t("actions.closeTab")}
           title={`${t("actions.closeTab")} (Shift+Delete)`}
           className={clsx(
             "flex items-center justify-center rounded-md size-7 hover:cursor-pointer",
             "hover:bg-gray-200 hover:text-gray-800 dark:hover:bg-gray-600 dark:hover:text-gray-100",
-            // ホバー中か選択中の行だけ見せる。キーボードで辿られたときも見せる
+            // ホバー中か選択中の行だけ見せる（キーボードでは Shift+Delete で閉じる）
             selected
               ? "opacity-100 text-gray-100 dark:text-gray-300"
-              : "opacity-0 group-hover:opacity-100 focus-visible:opacity-100 text-gray-500 dark:text-gray-300",
+              : "opacity-0 group-hover:opacity-100 text-gray-500 dark:text-gray-300",
           )}
           // クリックで入力欄からフォーカスを奪わない（キー操作を続けられるように）
           onMouseDown={(e) => e.preventDefault()}
@@ -112,11 +115,12 @@ const TabItem: React.FC<TabItemProps> = ({
       onClick={onClick}
       onMiddleClick={onMiddleClick}
       selected={selected}
+      optionId={optionId}
       LeftContent={LeftIcon}
       RightContent={RightContent}
       Accessory={CloseButton}
     >
-      <div id={item.data.id?.toString()} className="min-w-0 w-full">
+      <div className="min-w-0 w-full">
         <div className="text-sm truncate whitespace-nowrap">
           {item.data.title}
         </div>

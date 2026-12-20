@@ -11,12 +11,13 @@ import ButtonItem, {
 } from "@/shared/components/ButtonItem/ButtonItem";
 import SquareIcon from "@/shared/components/SquareIcon/SquareIcon";
 import { useTranslation } from "@/shared/hooks/useTranslation";
+import { displayDomain } from "@/shared/utils/url";
 
 type HistoryData = Pick<History["data"], "id" | "title" | "url" | "favIconUrl">;
 
 export type HistoryItemProps = Pick<
   ButtonItemProps,
-  "onClick" | "onMiddleClick" | "selected"
+  "onClick" | "onMiddleClick" | "selected" | "optionId"
 > & {
   item: {
     data: HistoryData;
@@ -24,19 +25,21 @@ export type HistoryItemProps = Pick<
 };
 
 const HistoryItem: React.FC<HistoryItemProps> = ({
+  optionId,
   onClick,
   onMiddleClick,
   selected,
   item,
 }) => {
   const { t } = useTranslation();
+  const domain = displayDomain(item.data.url);
   const LeftIcon = useMemo(
     () => (
       <SquareIcon>
         {item.data.favIconUrl ? (
           <img
             src={item.data.favIconUrl}
-            alt="Favicon"
+            alt=""
             className={clsx(
               defaultClassName.icon.size,
               defaultClassName.icon.text,
@@ -84,13 +87,17 @@ const HistoryItem: React.FC<HistoryItemProps> = ({
       onClick={onClick}
       onMiddleClick={onMiddleClick}
       selected={selected}
+      optionId={optionId}
       LeftContent={LeftIcon}
       RightContent={RightContent}
     >
-      <div id={item.data.id} className="min-w-0 w-full">
-        <div className="text-sm truncate whitespace-nowrap">
-          {item.data.title}
+      <div className="flex items-baseline gap-2 min-w-0 w-full">
+        <div className="min-w-0 text-sm truncate whitespace-nowrap">
+          {item.data.title || item.data.url}
         </div>
+        {item.data.title && domain && (
+          <div className={defaultClassName.subLabel}>{domain}</div>
+        )}
       </div>
     </ButtonItem>
   );
