@@ -11,6 +11,7 @@ import ButtonItem, {
 } from "@/shared/components/ButtonItem/ButtonItem";
 import SquareIcon from "@/shared/components/SquareIcon/SquareIcon";
 import { useTranslation } from "@/shared/hooks/useTranslation";
+import { displayDomain } from "@/shared/utils/url";
 
 type HistoryData = Pick<History["data"], "id" | "title" | "url" | "favIconUrl">;
 
@@ -30,6 +31,7 @@ const HistoryItem: React.FC<HistoryItemProps> = ({
   item,
 }) => {
   const { t } = useTranslation();
+  const domain = displayDomain(item.data.url);
   const LeftIcon = useMemo(
     () => (
       <SquareIcon>
@@ -87,10 +89,13 @@ const HistoryItem: React.FC<HistoryItemProps> = ({
       LeftContent={LeftIcon}
       RightContent={RightContent}
     >
-      <div id={item.data.id} className="min-w-0 w-full">
-        <div className="text-sm truncate whitespace-nowrap">
-          {item.data.title}
+      <div className="flex items-baseline gap-2 min-w-0 w-full">
+        <div className="min-w-0 text-sm truncate whitespace-nowrap">
+          {item.data.title || item.data.url}
         </div>
+        {item.data.title && domain && (
+          <div className={defaultClassName.subLabel}>{domain}</div>
+        )}
       </div>
     </ButtonItem>
   );

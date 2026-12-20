@@ -36,6 +36,8 @@ export const defaultClassName = {
   },
   text: "dark:text-gray-300 text-xs font-medium",
   actionLabel: "text-xs opacity-50 whitespace-nowrap",
+  /** タイトルの右に薄く添える補足（ドメインなど） */
+  subLabel: "flex-none max-w-[40%] truncate text-xs opacity-50",
   accessory: {
     /** Accessory を重ねる位置 */
     position: "absolute right-2 top-1/2 -translate-y-1/2",

@@ -24,3 +24,17 @@ export const Default: Story = {
     selected: false,
   },
 };
+
+export const WithoutTitle: Story = {
+  args: {
+    item: {
+      data: {
+        id: "2",
+        title: "",
+        url: "https://example.com/some/page",
+      },
+    },
+    onClick: action("clicked"),
+    selected: false,
+  },
+};

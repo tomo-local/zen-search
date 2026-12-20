@@ -10,6 +10,7 @@ import ButtonItem, {
 } from "@/shared/components/ButtonItem/ButtonItem";
 import SquareIcon from "@/shared/components/SquareIcon/SquareIcon";
 import { useTranslation } from "@/shared/hooks/useTranslation";
+import { displayDomain } from "@/shared/utils/url";
 
 type BookmarkData = Pick<
   Bookmark["data"],
@@ -32,6 +33,7 @@ const BookmarkItem: React.FC<BookmarkItemProps> = ({
   item,
 }) => {
   const { t } = useTranslation();
+  const domain = displayDomain(item.data.url);
   const LeftIcon = useMemo(
     () => (
       <SquareIcon>
@@ -89,10 +91,13 @@ const BookmarkItem: React.FC<BookmarkItemProps> = ({
         defaultClassName.hover,
       )}
     >
-      <div id={item.data.id} className="min-w-0 w-full">
-        <div className="text-sm truncate whitespace-nowrap">
+      <div className="flex items-baseline gap-2 min-w-0 w-full">
+        <div className="min-w-0 text-sm truncate whitespace-nowrap">
           {item.data.title || item.data.url}
         </div>
+        {item.data.title && domain && (
+          <div className={defaultClassName.subLabel}>{domain}</div>
+        )}
       </div>
     </ButtonItem>
   );
