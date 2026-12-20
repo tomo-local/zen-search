@@ -25,6 +25,42 @@ export function detectPlatform(): Platform {
 }
 
 /**
+ * 文字を入力できる要素か判定する(input・textarea・select・contenteditable)
+ * @param target - イベントの対象
+ * @returns 文字を入力できる要素ならtrue
+ */
+export function isEditableTarget(target: EventTarget | null): boolean {
+  if (!target || typeof target !== "object") return false;
+
+  const element = target as Partial<HTMLElement>;
+  if (element.isContentEditable) return true;
+
+  const tagName = element.tagName?.toLowerCase();
+  return tagName === "input" || tagName === "textarea" || tagName === "select";
+}
+
+/**
+ * ヘルプキーとして処理すべきキー入力か判定する
+ * 入力欄で打った文字は、その欄に入力させるため処理しない
+ * @param event - キーボードイベント
+ * @param helpKey - ヘルプを表示するキー
+ * @returns ヘルプキーとして処理すべきならtrue
+ */
+export function shouldHandleHelpKey(
+  event: Pick<
+    KeyboardEvent,
+    "key" | "ctrlKey" | "metaKey" | "altKey" | "isComposing" | "target"
+  >,
+  helpKey: string,
+): boolean {
+  if (event.key !== helpKey) return false;
+  if (event.ctrlKey || event.metaKey || event.altKey) return false;
+  // IMEで変換中のキー入力は文字入力の一部
+  if (event.isComposing) return false;
+  return !isEditableTarget(event.target);
+}
+
+/**
  * ショートカット文字列を正規化
  * @param shortcutString - ショートカット文字列（例: "Cmd+Shift+P"）
  * @returns 正規化されたキーの配列（ソート済み）

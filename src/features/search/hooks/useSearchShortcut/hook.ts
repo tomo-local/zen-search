@@ -13,6 +13,7 @@ import {
   loadCustomShortcuts,
   normalizeChromeShortcut,
   saveCustomShortcuts,
+  shouldHandleHelpKey,
 } from "./helper";
 import type {
   Platform,
@@ -178,10 +179,10 @@ export default function useSearchShortcut(
     setShowHelp((prev) => !prev);
   }, []);
 
-  // ヘルプキーの監視
+  // ヘルプキーの監視(入力欄で打った文字は入力させるため対象外)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === opts.helpKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      if (shouldHandleHelpKey(e, opts.helpKey)) {
         e.preventDefault();
         toggleHelp();
       }
