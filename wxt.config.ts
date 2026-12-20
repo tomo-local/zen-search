@@ -19,7 +19,7 @@ export default defineConfig({
     default_locale: "en",
     current_locale: "en",
     description: "__MSG_manifest_description__",
-    version: "1.8.3",
+    version: "1.8.4",
     permissions: ["tabs", "history", "activeTab", "bookmarks", "storage", "sidePanel", "sessions", "favicon"],
     host_permissions: [
       "https://www.google.com/complete/*",
