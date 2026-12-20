@@ -12,6 +12,7 @@ export const defaultCategories: Kind[] = [
   "Bookmark",
   "Suggestion",
   "Action.Calculation",
+  "Action.OpenUrl",
 ];
 
 /** 初期状態 */

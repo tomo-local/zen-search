@@ -17,6 +17,17 @@ export const calSingleCount = (
   return Math.floor(count / serviceCount);
 };
 
+/**
+ * 件数を割り振るサービスの数を数える。入力から先頭に出す行（Action.*）は合わせて一つと数える
+ * （Action の種類を増やしても、タブ・履歴などの件数が変わらないように）
+ * @param categories
+ * @returns {number}
+ */
+export const countSources = (categories: Kind[]): number => {
+  const others = categories.filter((c) => !c.startsWith("Action.")).length;
+  return others + (others === categories.length ? 0 : 1);
+};
+
 /** カタカナをひらがなに変換（ひらがな・カタカナ混在クエリの検索精度向上） */
 const normalizeKana = (str: string): string =>
   str.replace(/[\u30A1-\u30F6]/g, (ch) =>

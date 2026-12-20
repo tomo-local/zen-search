@@ -30,7 +30,7 @@ export type ResultServiceDependencies = {
     SuggestionService,
     "multiEngineQuery" | "directSearch"
   >;
-  actionService: Pick<ActionService, "isCalculation" | "calculate">;
+  actionService: Pick<ActionService, "isCalculation" | "calculate" | "openUrl">;
   storageService: Pick<
     StorageService,
     "getSearchEngines" | "getSuggestionsEnabled"
@@ -55,7 +55,7 @@ export const createResultService = (
     // 範囲を絞っても categories は全部渡ってくるので、カテゴリごとの件数は変わらない
     const count = Helper.calSingleCount(
       filters.count,
-      filters.categories.length,
+      Helper.countSources(filters.categories),
     );
 
     if (includeLocal && filters.categories.includes("Tab")) {
@@ -159,6 +159,16 @@ export const createResultService = (
           });
         }
       }
+    }
+
+    if (
+      includeLocal &&
+      filters.categories.includes("Action.OpenUrl") &&
+      filters?.query
+    ) {
+      // スキームなしの URL なら、開く行を先頭に出す（検索の行はサジェスト側にそのまま残る）
+      const action = deps.actionService.openUrl({ query: filters.query });
+      if (action) headResults.push(action);
     }
 
     const resultArrays = await Promise.allSettled(queryPromises);

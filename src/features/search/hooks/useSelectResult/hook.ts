@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import useControlTab from "@/features/search/hooks/useControlTab";
 import {
-  isActionResult,
+  isCalculationResult,
   isSessionResult,
   isTabResult,
   type Kind,
@@ -62,7 +62,7 @@ export default function useSelectResult({ onClose }: UseSelectResultParams) {
       }
 
       if (plan.action === "copy") {
-        if (!isActionResult(result)) return;
+        if (!isCalculationResult(result)) return;
         copyingRef.current = true;
         // ユーザーの操作の中（await より前）で呼ぶ。拡張のページでは操作の中なら clipboardWrite の権限は要らない
         navigator.clipboard

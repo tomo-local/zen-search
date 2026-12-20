@@ -2,6 +2,7 @@ import type { Kind, Result } from "@/services/result";
 import BookmarkItem from "../BookmarkItem/BookmarkItem";
 import CalculationItem from "../CalculationItem/CalculationItem";
 import HistoryItem from "../HistoryItem/HistoryItem";
+import OpenUrlItem from "../OpenUrlItem/OpenUrlItem";
 import SessionItem from "../SessionItem/SessionItem";
 import SuggestionItem from "../SuggestionItem/SuggestionItem";
 import TabItem from "../TabItem/TabItem";
@@ -43,6 +44,9 @@ const ItemMap: Record<
   ),
   "Action.Calculation": (props) => (
     <CalculationItem {...(props as ResultItemProps<"Action.Calculation">)} />
+  ),
+  "Action.OpenUrl": (props) => (
+    <OpenUrlItem {...(props as ResultItemProps<"Action.OpenUrl">)} />
   ),
 };
 

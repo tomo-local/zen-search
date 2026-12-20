@@ -188,6 +188,15 @@ describe("mergeResultParts", () => {
     expect(merged.map((r) => r.id)).toEqual(["calc", "s1", "tab-1"]);
   });
 
+  it("keeps the open-url row at the head even when a suggestion scores better", () => {
+    const merged = mergeResultParts(
+      [scored("open-url", "Action.OpenUrl"), scored("tab-1", "Tab", 0.3)],
+      [scored("s1", "Suggestion", 0)],
+    );
+
+    expect(merged.map((r) => r.id)).toEqual(["open-url", "s1", "tab-1"]);
+  });
+
   it("interleaves the two parts by score and puts local first on ties", () => {
     const merged = mergeResultParts(
       [scored("tab-1", "Tab", 0.1), scored("history-1", "History", 0.3)],
@@ -272,6 +281,7 @@ describe("mergeResultParts with the result service", () => {
       sessionService: { query: vi.fn().mockResolvedValue([]) },
       actionService: {
         isCalculation: vi.fn().mockReturnValue(false),
+        openUrl: vi.fn().mockReturnValue(null),
         calculate: vi.fn(),
       },
       storageService: {

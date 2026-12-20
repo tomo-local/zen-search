@@ -61,9 +61,9 @@ Each service in `src/services/` has a single, well-defined responsibility. Follo
 
 - Calls Tab / Bookmark / History / Suggestion / Action in parallel via `Promise.allSettled()`
 - Distributes the requested count evenly across services
-- Prepends Action (calculation) results at the top
+- Prepends Action (calculation / open URL) results at the top
 - Applies Fuse.js fuzzy search (threshold: 0.4) over title + url fields and attaches the Fuse `score` to each result
-- `filters.scope` limits the query to `"local"` (Tab / Bookmark / History / Session / calculation) or `"suggestion"`; omitted means both. `categories` is always the full list so per-source counts do not change. The UI queries both scopes separately and merges them by score (`mergeResultParts`), which gives the same order as one query over everything
+- `filters.scope` limits the query to `"local"` (Tab / Bookmark / History / Session / actions) or `"suggestion"`; omitted means both. `categories` is always the full list so per-source counts do not change. The UI queries both scopes separately and merges them by score (`mergeResultParts`), which gives the same order as one query over everything
 - Do not add Chrome API calls here — delegate to source services
 
 ### tab
@@ -114,12 +114,11 @@ Each service in `src/services/` has a single, well-defined responsibility. Follo
 
 **Interface:** `src/services/action/interface.ts`
 
-**Role:** Detect and evaluate actions. Currently handles only mathematical expressions, but is designed to grow into an orchestrator (similar to `result`) as more action types are added.
+**Role:** Detect and evaluate actions shown at the head of the results. Designed to grow into an orchestrator (similar to `result`) as more action types are added.
 
-- Uses `mathjs` to evaluate expressions matching `/[0-9]+(\s*[+\-*/]\s*[0-9]+)+/`
-- Returns a single `Action<"Action.Calculation">` item with the result formatted as `"expr = result"`
-- Result URL links to `https://www.google.com/search?q={expr}` for click-through
-- Currently the only action kind is `Action.Calculation`
+- `Action.Calculation`: uses `mathjs` to evaluate the query only when the whole input is a math expression, or a unit conversion of the form `<number> <unit> (to|in) <unit>` (e.g. `10 inch to cm`). A unit conversion is shown only when mathjs returns a Unit; the result is formatted with 6 significant digits (`"25.4 cm"`). Currencies are not supported. The result URL links to `https://www.google.com/search?q={expr}`; id is `calculation-<expr>`
+- `Action.OpenUrl`: when the query looks like a URL typed without a scheme (`github.com`, `example.co.jp/path`, `localhost:3000`, IPv4), returns a row that opens it with `https://` added (`http://` for localhost and IPv4). Domains must end in a TLD from `KNOWN_TLDS` (`constants.ts`), which leaves out file extensions such as `js`, `md`, `py`. The search row from suggestions is kept, so both "open" and "search" are shown; id is `open-url-<url>`
+- In `result`, action categories count as one source when the count is divided per category
 - **Future:** each action type will be extracted to `handlers/` (e.g., `handlers/calculation.ts`, `handlers/conversion.ts`); `service.ts` will become an orchestrator
 
 ### content
