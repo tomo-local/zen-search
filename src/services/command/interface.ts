@@ -4,6 +4,8 @@ import type * as Type from "./types";
 export interface CommandService {
   /** Lists the registered commands (id and label key). */
   list: () => Type.CommandInfo[];
-  /** Runs the command with the given id. Rejects when the id is unknown or the command fails. */
+  /** Returns the commands matching the text after `>`, in list order, with translated labels (counts included). */
+  search: (request: Type.SearchCommandsRequest) => Promise<Type.CommandRow[]>;
+  /** Runs the command with the given id. Rejects when the id is unknown, runs in the UI, or fails. */
   run: (request: Type.RunCommandRequest) => Promise<void>;
 }

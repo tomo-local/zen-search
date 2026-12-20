@@ -11,7 +11,8 @@
     "searchLabel": "タブ・ブックマーク・履歴を検索",
     "resultsLabel": "検索結果",
     "copied": "コピーしました",
-    "retryHint": "Enter で再試行"
+    "retryHint": "Enter で再試行",
+    "commandHint": "コマンド: 続けて打つと絞り込み、Enter で実行"
   },
   "actions": {
     "openTab": "タブを開く",
@@ -26,7 +27,17 @@
     "restoreWindow": "ウィンドウを復元"
   },
   "commands": {
-    "openShortcutSettings": "キーボードショートカットの設定を開く"
+    "openShortcutSettings": "キーボードショートカットの設定を開く",
+    "withCount": "$1($2)",
+    "closeDuplicateTabs": "重複したタブを閉じる",
+    "closeOtherTabs": "このウィンドウのほかのタブを閉じる",
+    "closeTabsToRight": "右側のタブを閉じる",
+    "sortTabsByDomain": "タブをドメインごとに並べ替える",
+    "mergeWindows": "すべてのウィンドウを1つにまとめる",
+    "reopenClosedTab": "最後に閉じたタブを開き直す",
+    "bookmarkCurrentPage": "今のページをブックマークする",
+    "alreadyBookmarked": "このページはブックマーク済み",
+    "openSettings": "設定を開く"
   },
   "searchTypes": {
     "tab": "タブ"
@@ -82,6 +93,7 @@
       "switchType": "右に出ている種類(タブ・閉じたタブ など)に切り替える",
       "backToAll": "検索欄が空のとき: すべてに戻す",
       "closeTab": "選択中のタブを閉じる",
+      "commandMode": "最初に打つ: コマンドを出す(重複したタブを閉じる・今のページをブックマーク など)",
       "retrySearch": "検索に失敗したとき: もう一度検索する",
       "toggleHelp": "この一覧を表示 / 隠す",
       "close": "この一覧を閉じる。次にポップアップを閉じる"

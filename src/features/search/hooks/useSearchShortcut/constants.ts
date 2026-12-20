@@ -81,6 +81,7 @@ export const SHORTCUT_HELP: readonly ShortcutHelpSectionDefinition[] = [
       { keys: ["Tab"], descriptionKey: "help.items.switchType" },
       { keys: ["Backspace"], descriptionKey: "help.items.backToAll" },
       { keys: ["Shift+Delete"], descriptionKey: "help.items.closeTab" },
+      { keys: [">"], descriptionKey: "help.items.commandMode" },
       // 失敗する前に知っておけるよう、エラーの有無にかかわらず載せる
       { keys: ["Enter"], descriptionKey: "help.items.retrySearch" },
     ],

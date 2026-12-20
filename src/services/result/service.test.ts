@@ -38,6 +38,7 @@ const makeDeps = (
   actionService: {
     parseIntent: vi.fn().mockReturnValue(TEXT_INTENT),
     openUrl: vi.fn().mockReturnValue(null),
+    command: vi.fn(),
     calculate: vi.fn(),
   },
   storageService: {
@@ -45,6 +46,7 @@ const makeDeps = (
     getSuggestionsEnabled: vi.fn().mockResolvedValue(true),
   },
   usageService: { getEntries: vi.fn().mockResolvedValue([]) },
+  commandService: { search: vi.fn().mockResolvedValue([]) },
   now: () => NOW,
   ...overrides,
 });
@@ -258,6 +260,7 @@ describe("createResultService", () => {
       actionService: {
         parseIntent: vi.fn().mockReturnValue(calculationIntent("1+2")),
         openUrl: vi.fn().mockReturnValue(null),
+        command: vi.fn(),
         calculate: vi.fn().mockReturnValue(action),
       },
     });
@@ -302,6 +305,7 @@ describe("createResultService", () => {
       actionService: {
         parseIntent: vi.fn().mockReturnValue(calculationIntent("iphone 15-16")),
         openUrl: vi.fn().mockReturnValue(null),
+        command: vi.fn(),
         calculate: vi.fn().mockImplementation(() => {
           throw new Error("Failed to evaluate expression");
         }),
@@ -371,6 +375,7 @@ describe("createResultService", () => {
             .fn()
             .mockReturnValue(calculationIntent("192.168.1.1/24")),
           openUrl: vi.fn().mockReturnValue(action),
+          command: vi.fn(),
           calculate: vi.fn().mockImplementation(() => {
             throw new Error("Failed to evaluate expression");
           }),
@@ -395,6 +400,7 @@ describe("createResultService", () => {
         actionService: {
           parseIntent: vi.fn().mockReturnValue(calculationIntent("1+2")),
           openUrl: vi.fn().mockReturnValue(null),
+          command: vi.fn(),
           calculate: vi.fn(),
         },
       });
@@ -411,7 +417,6 @@ describe("createResultService", () => {
     });
 
     it.each<QueryIntent>([
-      { kind: "command", query: "close" },
       { kind: "keyword", keyword: "gh", query: "react" },
       { kind: "site", domain: "github.com", query: "react" },
       { kind: "utility", name: "uuid", argument: "" },
@@ -427,6 +432,7 @@ describe("createResultService", () => {
           actionService: {
             parseIntent: vi.fn().mockReturnValue(intent),
             openUrl: vi.fn(),
+            command: vi.fn(),
             calculate: vi.fn(),
           },
         });
@@ -472,6 +478,7 @@ describe("createResultService", () => {
             .fn()
             .mockReturnValue(urlIntent("github.com", "https://github.com")),
           openUrl: vi.fn().mockReturnValue(action),
+          command: vi.fn(),
           calculate: vi.fn(),
         },
         suggestionService: {
@@ -518,6 +525,7 @@ describe("createResultService", () => {
             .fn()
             .mockReturnValue(urlIntent("github.com", "https://github.com")),
           openUrl: vi.fn(),
+          command: vi.fn(),
           calculate: vi.fn(),
         },
       });
@@ -551,6 +559,7 @@ describe("createResultService", () => {
             .fn()
             .mockReturnValue(makeOpenUrlAction("https://github.com")),
           calculate: vi.fn(),
+          command: vi.fn(),
         },
       });
       const service = createResultService(deps);
@@ -788,6 +797,7 @@ describe("createResultService", () => {
         actionService: {
           parseIntent: vi.fn().mockReturnValue(calculationIntent("1+2")),
           openUrl: vi.fn().mockReturnValue(null),
+          command: vi.fn(),
           calculate: vi.fn().mockReturnValue(action),
         },
       });
@@ -810,6 +820,7 @@ describe("createResultService", () => {
         actionService: {
           parseIntent: vi.fn().mockReturnValue(calculationIntent("1+2")),
           openUrl: vi.fn().mockReturnValue(null),
+          command: vi.fn(),
           calculate: vi.fn(),
         },
       });
@@ -1131,6 +1142,115 @@ describe("createResultService", () => {
       await service.query({ filters: { count: 30, categories: ["History"] } });
 
       expect(deps.usageService.getEntries).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("command mode", () => {
+    const commandIntent = (query: string): QueryIntent => ({
+      kind: "command",
+      query,
+    });
+    const filters = {
+      query: "> dup",
+      count: 10,
+      categories: [
+        "Tab",
+        "Bookmark",
+        "History",
+        "Session",
+        "Suggestion",
+        "Action.Command",
+      ] as const,
+    };
+    const makeCommandDeps = () => {
+      const deps = makeDeps({
+        commandService: {
+          search: vi
+            .fn()
+            .mockResolvedValue([
+              { id: "close-duplicate-tabs", label: "Close duplicate tabs (2)" },
+            ]),
+        },
+      });
+      vi.mocked(deps.actionService.parseIntent).mockReturnValue(
+        commandIntent("dup"),
+      );
+      vi.mocked(deps.actionService.command).mockImplementation(
+        ({ commandId, label }) => ({
+          id: `command-${commandId}`,
+          type: "Action.Command",
+          title: label,
+          url: "",
+          data: { commandId, label },
+        }),
+      );
+      return deps;
+    };
+
+    it("returns only the command rows matching the text after >", async () => {
+      const deps = makeCommandDeps();
+      const service = createResultService(deps);
+
+      const results = await service.query({
+        filters: { ...filters, categories: [...filters.categories] },
+      });
+
+      expect(deps.commandService.search).toHaveBeenCalledWith({
+        query: "dup",
+      });
+      expect(results.map((r) => r.title)).toEqual(["Close duplicate tabs (2)"]);
+    });
+
+    it("does not query tabs, bookmarks, history, sessions or suggestions", async () => {
+      const deps = makeCommandDeps();
+      const service = createResultService(deps);
+
+      await service.query({
+        filters: { ...filters, categories: [...filters.categories] },
+      });
+      await service.query({
+        filters: {
+          ...filters,
+          categories: [...filters.categories],
+          scope: "suggestion",
+        },
+      });
+
+      expect(deps.tabService.query).not.toHaveBeenCalled();
+      expect(deps.bookmarkService.query).not.toHaveBeenCalled();
+      expect(deps.historyService.query).not.toHaveBeenCalled();
+      expect(deps.sessionService.query).not.toHaveBeenCalled();
+      expect(deps.suggestionService.multiEngineQuery).not.toHaveBeenCalled();
+      expect(deps.suggestionService.directSearch).not.toHaveBeenCalled();
+      expect(deps.usageService.getEntries).not.toHaveBeenCalled();
+    });
+
+    it("returns nothing in the suggestion scope", async () => {
+      const deps = makeCommandDeps();
+      const service = createResultService(deps);
+
+      const results = await service.query({
+        filters: {
+          ...filters,
+          categories: [...filters.categories],
+          scope: "suggestion",
+        },
+      });
+
+      expect(results).toEqual([]);
+      expect(deps.commandService.search).not.toHaveBeenCalled();
+    });
+
+    it("returns nothing when command rows are not requested", async () => {
+      const deps = makeCommandDeps();
+      const service = createResultService(deps);
+
+      const results = await service.query({
+        filters: { ...filters, categories: ["Tab"] },
+      });
+
+      expect(results).toEqual([]);
+      expect(deps.tabService.query).not.toHaveBeenCalled();
     });
   });
 });

@@ -36,5 +36,6 @@ export interface QuerySessionsOption {
 }
 
 export interface RestoreSessionRequest {
-  sessionId: string;
+  /** 開き直すタブ・ウィンドウの id。省くと最後に閉じたものを開き直す */
+  sessionId?: string;
 }

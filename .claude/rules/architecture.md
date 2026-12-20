@@ -27,7 +27,7 @@ Chrome extension built with [WXT](https://wxt.dev/) + React 19 + TypeScript + Ta
 
 | # | Intent `kind` | Input shape | Rows (owner) |
 | - | ------------- | ----------- | ------------ |
-| 1 | `command` | starts with `>` (`query` = text after it) | command rows only (#330) |
+| 1 | `command` | starts with `>` (`query` = text after it) | command rows only, filtered by `query` (#330); no other source or suggestion is queried |
 | 2 | `keyword` | first word is a registered keyword, then a space and text (`gh react`) | keyword search row first, other results as usual (#333) |
 | 3 | `site` | contains `site:<domain>` (domain needs a dot; `query` = the rest) | search with tabs / bookmarks / history narrowed to the domain (#335) |
 | 4 | `utility` / `color` | first word is `uuid` `b64` `b64d` `url` `urld` `unix`, or the whole input is `#fff` / `#ff0000` / `rgb(…)` | conversion row first (#341) |
@@ -38,7 +38,8 @@ Chrome extension built with [WXT](https://wxt.dev/) + React 19 + TypeScript + Ta
 
 - Steps 1–5 trim the input and read full-width `＞` / `：` as `>` / `:`. Steps 6–7 only trim, so calculation and URL results are exactly what they were before the classifier.
 - A `calculation` intent that fails to evaluate still tries the open-URL row (`192.168.1.1/24` is both shapes).
-- Intents 1–5 currently add no rows (`none` in `INTENT_ROWS`): the normal search runs as before, so today's behaviour is unchanged until the owning PR fills in its entry.
+- `command` returns early at the top of `resultService.query` (`commandRows` → `commandService.search`); its `INTENT_ROWS` entry stays `none`. The suggestion scope returns `[]`, so nothing typed after `>` leaves the browser.
+- Intents 2–5 currently add no rows (`none` in `INTENT_ROWS`): the normal search runs as before, so today's behaviour is unchanged until the owning PR fills in its entry.
 - Features that change the sources, not only add head rows (#330 hides the other sources and the suggestion fetch, #335 rewrites the query and narrows tabs / bookmarks / history), branch on `intent` at the top of `resultService.query`, before the source requests.
 - The UI may import the classifier only from `@/services/action/intent` (and types from `@/services/action/types`). `@/services/action` re-exports through `service.ts`, which pulls mathjs into the UI bundle.
 - `options.keywords` (default `[]`) and `options.isKnownTimeZone` (default: nothing is known) are where #333 and #340 plug in their data.
@@ -53,7 +54,7 @@ Chrome extension built with [WXT](https://wxt.dev/) + React 19 + TypeScript + Ta
 
 ### Commands and copy rows
 
-- **Commands** live in `COMMANDS` (`src/services/command/constants.ts`): `{ id, labelKey, run(deps) }`, with the label in `src/locales/{en,ja}.json` under `commands.*`. Selecting an `Action.Command` row calls `runtimeService.runCommand({ commandId })` → `RUN_COMMAND` → `commandService.run`, which replies `false` for an unknown id or a failure. `commandService.list()` returns `{ id, labelKey }` for building rows (translate `labelKey` in the background).
+- **Commands** live in `COMMANDS` (`src/services/command/constants.ts`): `{ id, labelKey, status?(deps), run?(deps) }`, with the label in `src/locales/{en,ja}.json` under `commands.*`. `status` runs when the rows are built and returns a `count` (shown as `commands.withCount`, e.g. "Close duplicate tabs (3)") or another `labelKey` ("already bookmarked"). `commandService.search({ query })` builds the translated rows (windows are read once per search) and keeps those whose label or id contains every word. Which tabs a command touches is decided by pure functions in `command/helper.ts` (pinned tabs are never closed); the current window is the last focused normal window, so the popup / side panel never counts as the current page. A command without `run` is run by the UI: `open-settings` (`OPEN_SETTINGS_COMMAND_ID`) clicks the settings button in the footer instead of going to the background. Selecting an `Action.Command` row calls `runtimeService.runCommand({ commandId })` → `RUN_COMMAND` → `commandService.run`, which replies `false` for an unknown id or a failure. `commandService.list()` returns `{ id, labelKey }` for building rows (translate `labelKey` in the background).
 - **Copy rows** (`Action.Copy`) copy `data.value` like the calculator: `navigator.clipboard.writeText` inside the user gesture (no `clipboardWrite` permission), then the "Copied" notice. They have no URL, so modifier keys and middle click also copy.
 - `planSelect`: `Action.Command` → `runCommand` (closes the popup, the side panel stays open), `Action.Copy` → `copy`, `Action.Calculation` → `copy` without modifiers, otherwise open the search page.
 

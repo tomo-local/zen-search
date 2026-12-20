@@ -12,6 +12,7 @@ import SunIcon from "@heroicons/react/16/solid/SunIcon";
 import TrashIcon from "@heroicons/react/16/solid/TrashIcon";
 import { CheckCircleIcon } from "@heroicons/react/20/solid";
 import clsx from "clsx";
+import type React from "react";
 import { useCallback, useContext } from "react";
 import useClearUsage from "@/features/settings/hooks/useClearUsage";
 import useEmacsBindingsEnabled from "@/features/settings/hooks/useEmacsBindingsEnabled";
@@ -30,6 +31,8 @@ import { useTranslation } from "@/shared/hooks/useTranslation";
 
 export type SettingsButtonProps = {
   className?: string;
+  /** メニューを開くボタン（`>` の「設定を開く」がクリックして開く） */
+  buttonRef?: React.Ref<HTMLButtonElement>;
 };
 
 const ThemeIcon = (props: { theme: ThemeValue; className?: string }) => {
@@ -126,6 +129,7 @@ export default function SettingsButton(props: SettingsButtonProps) {
   return (
     <Popover>
       <PopoverButton
+        ref={props.buttonRef}
         aria-label={t("settings.open")}
         className={clsx(
           "flex items-center hover:cursor-pointer hover:bg-gray-400 dark:hover:bg-gray-700 group relative space-x-2 p-1 rounded-md focus:outline-none",

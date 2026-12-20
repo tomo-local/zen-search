@@ -104,12 +104,76 @@ const removeTab = async ({ tabId }: Type.RemoveTabRequest): Promise<void> => {
   }
 };
 
+const getWindows = async (): Promise<Type.GetWindowsResponse> => {
+  try {
+    const windowTypes = ["normal" as chrome.windows.WindowType];
+    const [windows, current] = await Promise.all([
+      chrome.windows.getAll({ populate: true, windowTypes }),
+      // service worker には「今のウィンドウ」がないため、最後に触ったふつうのウィンドウを使う。
+      // ポップアップ・サイドパネルから呼んでも、拡張のページではなく見ているページのウィンドウになる
+      chrome.windows.getLastFocused({ windowTypes }).catch(() => undefined),
+    ]);
+    return {
+      windows: windows.flatMap((w) =>
+        w.id === undefined
+          ? []
+          : [
+              {
+                id: w.id,
+                incognito: w.incognito,
+                tabs: [...(w.tabs ?? [])].sort((a, b) => a.index - b.index),
+              },
+            ],
+      ),
+      currentWindowId: current?.id,
+    };
+  } catch (error) {
+    logger.error("Failed to get windows:", error);
+    throw new TabServiceError("Failed to get windows", toError(error));
+  }
+};
+
+const removeTabs = async ({
+  tabIds,
+}: Type.RemoveTabsRequest): Promise<void> => {
+  if (tabIds.length === 0) return;
+  try {
+    logger.info(`Removing ${tabIds.length} tabs`);
+    await chrome.tabs.remove(tabIds);
+  } catch (error) {
+    logger.error("Failed to remove tabs:", error, { payload: { tabIds } });
+    throw new TabServiceError("Failed to remove tabs", toError(error));
+  }
+};
+
+const moveTabs = async ({
+  tabIds,
+  windowId,
+  index,
+}: Type.MoveTabsRequest): Promise<void> => {
+  if (tabIds.length === 0) return;
+  try {
+    logger.info(`Moving ${tabIds.length} tabs`, {
+      payload: { windowId, index },
+    });
+    await chrome.tabs.move(tabIds, { windowId, index });
+  } catch (error) {
+    logger.error("Failed to move tabs:", error, {
+      payload: { tabIds, windowId, index },
+    });
+    throw new TabServiceError("Failed to move tabs", toError(error));
+  }
+};
+
 // サービスファクトリー（依存性注入対応）
 const createTabService = (): TabService => ({
   query: queryTabs,
   create: createTab,
   update: updateTab,
   remove: removeTab,
+  getWindows,
+  removeMany: removeTabs,
+  move: moveTabs,
 });
 
 // デフォルトサービスインスタンス

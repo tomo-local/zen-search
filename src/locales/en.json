@@ -14,7 +14,8 @@
     "searchLabel": "Search tabs, bookmarks, and history",
     "resultsLabel": "Search results",
     "copied": "Copied",
-    "retryHint": "Press Enter to retry"
+    "retryHint": "Press Enter to retry",
+    "commandHint": "Commands: type to filter, Enter to run"
   },
   "actions": {
     "openTab": "Open Tab",
@@ -29,7 +30,17 @@
     "restoreWindow": "Restore Window"
   },
   "commands": {
-    "openShortcutSettings": "Open keyboard shortcut settings"
+    "openShortcutSettings": "Open keyboard shortcut settings",
+    "withCount": "$1 ($2)",
+    "closeDuplicateTabs": "Close duplicate tabs",
+    "closeOtherTabs": "Close other tabs in this window",
+    "closeTabsToRight": "Close tabs to the right",
+    "sortTabsByDomain": "Sort tabs by domain",
+    "mergeWindows": "Merge all windows into one",
+    "reopenClosedTab": "Reopen the last closed tab",
+    "bookmarkCurrentPage": "Bookmark this page",
+    "alreadyBookmarked": "This page is already bookmarked",
+    "openSettings": "Open settings"
   },
   "searchTypes": {
     "tab": "Tab"
@@ -86,6 +97,7 @@
       "switchType": "Switch to the search type shown on the right (e.g. Tab, closed)",
       "backToAll": "With an empty search box: go back to All",
       "closeTab": "Close the selected tab",
+      "commandMode": "Type first: show commands (close duplicate tabs, bookmark this page, ...)",
       "retrySearch": "When the search fails: retry it",
       "toggleHelp": "Show / hide this list",
       "close": "Close this list, then the popup"
