@@ -35,19 +35,17 @@ func newServiceCommand() *cobra.Command {
 
 	テンプレートファイル（.tmpl）は TypeScript ファイル（.ts）として
 	指定された出力先ディレクトリに生成されます。`,
-		Run: func(cmd *cobra.Command, args []string) {
+		RunE: func(cmd *cobra.Command, args []string) error {
 			log.Println("Generating service:", serviceName)
 
 			codeGenService := createCodeGenService()
-			err := codeGenService.GenerateService(serviceName, outputPath)
-			if err != nil {
-				log.Println(err)
-			}
+			// 失敗したら終了コードを 0 以外にする(mise のタスクが失敗として扱えるように)
+			return codeGenService.GenerateService(serviceName, outputPath)
 		},
 	}
 
 	cmd.Flags().StringVarP(&serviceName, "name", "n", "", "サービス名を指定してください（必須）")
-	cmd.Flags().StringVarP(&outputPath, "path", "p", "src/services", "出力先のベースパスを指定してください")
+	cmd.Flags().StringVarP(&outputPath, "path", "p", "src/services", "出力先のベースパスを指定してください。リポジトリのルートからの相対パス")
 	cmd.MarkFlagRequired("name")
 
 	return cmd
@@ -61,17 +59,14 @@ func newComponentCommand() *cobra.Command {
 
 	テンプレートファイル（.tmpl）は TypeScript ファイル（.ts）として
 	指定された出力先ディレクトリに生成されます。`,
-		Run: func(cmd *cobra.Command, args []string) {
+		RunE: func(cmd *cobra.Command, args []string) error {
 			codeGenService := createCodeGenService()
-			err := codeGenService.GenerateComponent(cmd.Flag("name").Value.String(), cmd.Flag("path").Value.String())
-			if err != nil {
-				log.Println(err)
-			}
+			return codeGenService.GenerateComponent(cmd.Flag("name").Value.String(), cmd.Flag("path").Value.String())
 		},
 	}
 
 	cmd.Flags().StringP("name", "n", "", "コンポーネント名を指定してください（省略可）")
-	cmd.Flags().StringP("path", "p", "", "出力先のベースパスを指定してください（省略可）")
+	cmd.Flags().StringP("path", "p", "", "出力先のベースパスを指定してください。リポジトリのルートからの相対パス（省略可）")
 
 	return cmd
 }

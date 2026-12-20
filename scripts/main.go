@@ -12,6 +12,9 @@ var rootCmd = &cobra.Command{
 	Use:   "scripts",
 	Short: "Zen Search スクリプトツール 🚀",
 	Long:  `Zen Search プロジェクトのための開発ツール集です。`,
+	// エラーは main で一度だけ出す。生成の失敗で使い方を出さない
+	SilenceErrors: true,
+	SilenceUsage:  true,
 }
 
 func init() {

@@ -19,11 +19,17 @@ func (c *codeGenService) GenerateComponent(name string, outputPath string) error
 	if name != "" && outputPath != "" {
 		componentName = c.stringOperator.ToPascalCase(name)
 
-		if err := c.validateComponentName(name, outputPath); err != nil {
+		outputBasePath, err := c.resolveOutputPath(outputPath)
+		if err != nil {
+			return fmt.Errorf("❌ Error resolving output path: %v", err)
+		}
+
+		if err := c.validateComponentName(name, outputBasePath); err != nil {
 			return err
 		}
 
-		fullOutputPath = outputPath
+		// -p はベースのパス。その下にコンポーネント名のフォルダを作る
+		fullOutputPath = filepath.Join(outputBasePath, componentName)
 
 		fmt.Printf("✨ PascalCase to: %s\n", componentName)
 		fmt.Printf("📁 Output base path: %s\n", fullOutputPath)
