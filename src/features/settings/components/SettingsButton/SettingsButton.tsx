@@ -1,5 +1,6 @@
 import { Popover, PopoverButton, PopoverPanel } from "@headlessui/react";
 import Cog6ToothIcon from "@heroicons/react/16/solid/Cog6ToothIcon";
+import CommandLineIcon from "@heroicons/react/16/solid/CommandLineIcon";
 import ComputerDesktopIcon from "@heroicons/react/16/solid/ComputerDesktopIcon";
 import GlobeAltIcon from "@heroicons/react/16/solid/GlobeAltIcon";
 import MoonIcon from "@heroicons/react/16/solid/MoonIcon";
@@ -11,6 +12,7 @@ import SunIcon from "@heroicons/react/16/solid/SunIcon";
 import { CheckCircleIcon } from "@heroicons/react/20/solid";
 import clsx from "clsx";
 import { useCallback, useContext } from "react";
+import useEmacsBindingsEnabled from "@/features/settings/hooks/useEmacsBindingsEnabled";
 import useSearchEngines from "@/features/settings/hooks/useSearchEngines";
 import useSuggestionsEnabled from "@/features/settings/hooks/useSuggestionsEnabled";
 import useViewMode from "@/features/settings/hooks/useViewMode";
@@ -55,6 +57,8 @@ export default function SettingsButton(props: SettingsButtonProps) {
   const { searchEngines, toggleSearchEngine } = useSearchEngines();
   const { suggestionsEnabled, toggleSuggestionsEnabled } =
     useSuggestionsEnabled();
+  const { emacsBindingsEnabled, toggleEmacsBindingsEnabled } =
+    useEmacsBindingsEnabled();
 
   const handleViewModeChange = useCallback(
     async (value: ViewModeValue) => {
@@ -222,6 +226,28 @@ export default function SettingsButton(props: SettingsButtonProps) {
           )}
           <div className="min-w-24">{t("settings.fetchSuggestions")}</div>
           {suggestionsEnabled && (
+            <CheckCircleIcon className="flex-none ml-auto size-5" />
+          )}
+        </button>
+        <div className="border-t border-gray-200 dark:border-gray-600 my-1" />
+        <div className="px-3 py-1 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">
+          {t("settings.keyboard")}
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={emacsBindingsEnabled}
+          className={clsx(
+            "flex items-center w-full px-3 py-2 space-x-2 hover:cursor-pointer hover:bg-gray-400 hover:opacity-80 dark:hover:bg-gray-700",
+            emacsBindingsEnabled
+              ? "text-gray-800 dark:text-gray-300"
+              : "text-gray-400 dark:text-gray-500",
+          )}
+          onClick={toggleEmacsBindingsEnabled}
+        >
+          <CommandLineIcon className="size-5" />
+          <div className="min-w-24">{t("settings.emacsBindings")}</div>
+          {emacsBindingsEnabled && (
             <CheckCircleIcon className="flex-none ml-auto size-5" />
           )}
         </button>

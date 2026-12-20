@@ -229,3 +229,28 @@ export function getEnterAction(
   if (hasSelection) return "select";
   return "none";
 }
+
+/**
+ * 入力欄の矢印キー以外で、一覧の選択を動かすために回すキーかどうか
+ *
+ * - PageUp / PageDown: 1行の入力欄では使わないので、一覧のページ移動に回す
+ * - Ctrl+N / Ctrl+P: Emacs 風のキー操作（設定がオンのときだけ効く）
+ *
+ * Home / End は入力欄のカーソル移動に使うので回さない。
+ * @param event - キーボードイベント
+ * @returns 一覧の選択に回すキーなら true
+ */
+export function isListNavigationKey(
+  event: Pick<
+    React.KeyboardEvent,
+    "key" | "ctrlKey" | "altKey" | "metaKey" | "shiftKey"
+  >,
+): boolean {
+  const { key, ctrlKey, altKey, metaKey, shiftKey } = event;
+  if (key === "PageUp" || key === "PageDown") {
+    return !ctrlKey && !altKey && !metaKey && !shiftKey;
+  }
+  return (
+    (key === "n" || key === "p") && ctrlKey && !altKey && !metaKey && !shiftKey
+  );
+}

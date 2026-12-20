@@ -25,6 +25,8 @@ const {
   SET_SEARCH_ENGINES,
   GET_SUGGESTIONS_ENABLED,
   SET_SUGGESTIONS_ENABLED,
+  GET_EMACS_BINDINGS_ENABLED,
+  SET_EMACS_BINDINGS_ENABLED,
   QUERY_RESULT,
   SWITCH_VIEW_MODE,
 } = MessageType;
@@ -56,7 +58,9 @@ type RouterMessage =
   | { type: MessageType.GET_SEARCH_ENGINES }
   | { type: MessageType.SET_SEARCH_ENGINES; engines: string[] }
   | { type: MessageType.GET_SUGGESTIONS_ENABLED }
-  | { type: MessageType.SET_SUGGESTIONS_ENABLED; enabled: boolean };
+  | { type: MessageType.SET_SUGGESTIONS_ENABLED; enabled: boolean }
+  | { type: MessageType.GET_EMACS_BINDINGS_ENABLED }
+  | { type: MessageType.SET_EMACS_BINDINGS_ENABLED; enabled: boolean };
 
 function isRouterMessage(msg: unknown): msg is RouterMessage {
   if (typeof msg !== "object" || msg === null || !("type" in msg)) return false;
@@ -68,6 +72,7 @@ function isRouterMessage(msg: unknown): msg is RouterMessage {
     case MessageType.GET_VIEW_MODE:
     case MessageType.GET_SEARCH_ENGINES:
     case MessageType.GET_SUGGESTIONS_ENABLED:
+    case MessageType.GET_EMACS_BINDINGS_ENABLED:
       return true;
     case MessageType.SET_THEME:
       return (
@@ -83,6 +88,7 @@ function isRouterMessage(msg: unknown): msg is RouterMessage {
         "engines" in msg && Array.isArray((msg as { engines: unknown }).engines)
       );
     case MessageType.SET_SUGGESTIONS_ENABLED:
+    case MessageType.SET_EMACS_BINDINGS_ENABLED:
       return (
         "enabled" in msg &&
         typeof (msg as { enabled: unknown }).enabled === "boolean"
@@ -343,6 +349,31 @@ export function routeMessage(
         .catch((error) => {
           console.error("Error handling SET_SUGGESTIONS_ENABLED:", error);
           sendResponse(SET_SUGGESTIONS_ENABLED, false, response);
+        });
+      return true;
+    }
+
+    case GET_EMACS_BINDINGS_ENABLED: {
+      storageService
+        .getEmacsBindingsEnabled()
+        .then((enabled) =>
+          sendResponse(GET_EMACS_BINDINGS_ENABLED, enabled, response),
+        )
+        .catch((error) => {
+          console.error("Error handling GET_EMACS_BINDINGS_ENABLED:", error);
+          sendResponse(GET_EMACS_BINDINGS_ENABLED, false, response);
+        });
+      return true;
+    }
+
+    case SET_EMACS_BINDINGS_ENABLED: {
+      const { enabled } = message;
+      storageService
+        .setEmacsBindingsEnabled(enabled)
+        .then(() => sendResponse(SET_EMACS_BINDINGS_ENABLED, true, response))
+        .catch((error) => {
+          console.error("Error handling SET_EMACS_BINDINGS_ENABLED:", error);
+          sendResponse(SET_EMACS_BINDINGS_ENABLED, false, response);
         });
       return true;
     }

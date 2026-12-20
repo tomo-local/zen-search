@@ -5,6 +5,7 @@ import {
   getOpenDisposition,
   indexAfterRemoval,
   isCloseTabKey,
+  isListNavigationKey,
 } from "./helper";
 
 const key = (overrides: Partial<Parameters<typeof isCloseTabKey>[0]> = {}) => ({
@@ -176,4 +177,48 @@ describe("getEnterAction", () => {
   it("does nothing when there is no result and no error", () => {
     expect(getEnterAction(false, false)).toBe("none");
   });
+});
+
+describe("isListNavigationKey", () => {
+  const nav = (
+    overrides: Partial<Parameters<typeof isListNavigationKey>[0]> = {},
+  ) => ({
+    key: "n",
+    ctrlKey: false,
+    altKey: false,
+    metaKey: false,
+    shiftKey: false,
+    ...overrides,
+  });
+
+  it.each(["n", "p"])("routes Ctrl+%s to the list", (key) => {
+    expect(isListNavigationKey(nav({ key, ctrlKey: true }))).toBe(true);
+  });
+
+  it.each(["n", "p"])("leaves %s without Ctrl to the input", (key) => {
+    expect(isListNavigationKey(nav({ key }))).toBe(false);
+  });
+
+  it("does not route Ctrl+N with other modifiers", () => {
+    expect(
+      isListNavigationKey(nav({ ctrlKey: true, shiftKey: true, key: "N" })),
+    ).toBe(false);
+    expect(isListNavigationKey(nav({ ctrlKey: true, metaKey: true }))).toBe(
+      false,
+    );
+    expect(isListNavigationKey(nav({ ctrlKey: true, altKey: true }))).toBe(
+      false,
+    );
+  });
+
+  it.each(["PageUp", "PageDown"])("routes %s to the list", (key) => {
+    expect(isListNavigationKey(nav({ key }))).toBe(true);
+  });
+
+  it.each(["Home", "End"])(
+    "leaves %s to the input so the caret can move",
+    (key) => {
+      expect(isListNavigationKey(nav({ key }))).toBe(false);
+    },
+  );
 });

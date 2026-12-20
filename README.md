@@ -31,6 +31,7 @@ Zen Search puts everything in one keyboard-driven popup. One shortcut, one searc
 - **Reopen closed tabs** — Type `closed` and press `Tab` to search the tabs and windows you closed recently (up to 25). `Enter` restores them with their back/forward history, unlike reopening from history
 - **Built-in calculator** — Type `2+2` or `(12*8)+4` and get the result inline. Unit conversions such as `10 inch to cm`, `100 kg in lb` or `3 days in hours` work too (currencies are not supported). Press `Enter` on the result to copy the value to the clipboard; add a modifier key (e.g. `Cmd+Enter` / `Ctrl+Enter`) to search the expression instead
 - **Open URLs without `https://`** — Type `github.com`, `example.co.jp/path` or `localhost:3000` and the first row opens it directly (`https://` is added; `http://` for `localhost` and IP addresses). Only common top-level domains are recognized, so words like `node.js` are not treated as URLs. The row that searches your text stays below it
+- **Emacs-style navigation (optional)** — Turn on "Ctrl+N / Ctrl+P to move selection" under Keyboard in Settings (off by default). Ignored while an IME is composing. On Windows and Linux, Chrome reserves `Ctrl+N` for opening a new window and handles it before the extension, so `Ctrl+N` may open a window instead; `Ctrl+P` and the arrow keys still work
 - **Side panel mode** — Pin the search panel to your browser sidebar for persistent access
 - **Light / dark / system theme** — Matches your OS preference or set it manually
 - **Searches in your browser** — Tabs, bookmarks, history and recently closed tabs are searched locally. What you type is sent to your chosen search engine for suggestions. Site icons are read from Chrome's local icon cache and are never fetched from the internet
@@ -82,7 +83,7 @@ src/
   features/       # Feature-scoped components and hooks by domain
     search/       # Search state, results, keyboard navigation, shortcuts
     theme/        # Theme management (useTheme, ThemeProvider)
-    settings/     # Settings (view mode, search engine selection, web suggestions on/off)
+    settings/     # Settings (view mode, search engine selection, web suggestions on/off, Emacs-style keys)
   services/       # Service layer — see docs/services.md for layer design
     result/       # Aggregates results in parallel, fuses with Fuse.js
     tab/          # Wraps chrome.tabs API

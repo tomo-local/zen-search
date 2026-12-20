@@ -52,4 +52,8 @@ export interface RuntimeService {
   getSuggestionsEnabled: () => Promise<boolean>;
   /** Persists whether online suggestions are enabled via the background. */
   setSuggestionsEnabled: (enabled: boolean) => Promise<void>;
+  /** Reads whether Emacs-style Ctrl+N / Ctrl+P navigation is enabled via the background. */
+  getEmacsBindingsEnabled: () => Promise<boolean>;
+  /** Persists whether Emacs-style Ctrl+N / Ctrl+P navigation is enabled via the background. */
+  setEmacsBindingsEnabled: (enabled: boolean) => Promise<void>;
 }

@@ -15,9 +15,11 @@ import SquareBadge from "@/features/search/components/SquareBadge/SquareBadge";
 import useControlTab from "@/features/search/hooks/useControlTab";
 import useSearch from "@/features/search/hooks/useSearch";
 import useSearchKeyboard from "@/features/search/hooks/useSearchKeyboard";
+import { isListNavigationKey } from "@/features/search/hooks/useSearchKeyboard/helper";
 import useSearchResults from "@/features/search/hooks/useSearchResults";
 import useSearchShortcut from "@/features/search/hooks/useSearchShortcut";
 import useSelectResult from "@/features/search/hooks/useSelectResult";
+import useEmacsBindingsEnabled from "@/features/settings/hooks/useEmacsBindingsEnabled";
 import useSearchEngines from "@/features/settings/hooks/useSearchEngines";
 import useSuggestionsEnabled from "@/features/settings/hooks/useSuggestionsEnabled";
 import type { Result } from "@/services/result/types";
@@ -50,6 +52,7 @@ export default function SearchApp({
 
   const { searchEngines } = useSearchEngines();
   const { suggestionsEnabled } = useSuggestionsEnabled();
+  const { emacsBindingsEnabled } = useEmacsBindingsEnabled();
 
   const {
     results,
@@ -126,7 +129,7 @@ export default function SearchApp({
     },
     {
       enableVimBindings: false,
-      enableEmacsBindings: false,
+      enableEmacsBindings: emacsBindingsEnabled,
     },
   );
 
@@ -140,6 +143,16 @@ export default function SearchApp({
       }
     },
     [isShortcutPressed, onClose],
+  );
+
+  // 矢印キー以外で一覧の選択を動かすキー（PageUp/PageDown・Ctrl+N/P）を回す
+  const handleOtherKey = useCallback(
+    (e: React.KeyboardEvent) => {
+      handleShortcutKey(e);
+      if (e.defaultPrevented) return;
+      if (isListNavigationKey(e)) handleNavigationKey(e);
+    },
+    [handleShortcutKey, handleNavigationKey],
   );
 
   const isSidepanel = variant === "sidepanel";
@@ -203,7 +216,7 @@ export default function SearchApp({
             setQuery(e.target.value);
             resetSelectedIndex();
           }}
-          onKeyDown={handleShortcutKey}
+          onKeyDown={handleOtherKey}
           onCompositionStart={() => setIsComposing(true)}
           onCompositionEnd={() => setIsComposing(false)}
           onArrowUpDownKeyDown={handleNavigationKey}

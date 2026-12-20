@@ -55,7 +55,9 @@
     "searchEngine": "Search Engine",
     "suggestions": "Suggestions",
     "fetchSuggestions": "Fetch web suggestions",
-    "open": "Open settings"
+    "open": "Open settings",
+    "keyboard": "Keyboard",
+    "emacsBindings": "Ctrl+N / Ctrl+P to move selection"
   },
   "language": {
     "en": "English",
