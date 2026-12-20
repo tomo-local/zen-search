@@ -3,6 +3,7 @@
  * 責任: chrome.tabs.Tab → Tab への変換ロジック
  */
 
+import { getFaviconUrl } from "@/services/core/favicon";
 import type { Tab } from "./types";
 
 export const convertTabToData = (newTab: chrome.tabs.Tab): Tab => ({
@@ -14,5 +15,9 @@ export const convertTabToData = (newTab: chrome.tabs.Tab): Tab => ({
     ...newTab,
     id: newTab.id ?? 0,
     lastAccessed: newTab.lastAccessed ?? 0,
+    // サイトへ直接取りに行かないよう、tab.favIconUrl は読まずに _favicon を使う。
+    // アイコンの無いタブは既定のアイコンにするため、favIconUrl があるときだけ作る
+    favIconUrl:
+      newTab.favIconUrl && newTab.url ? getFaviconUrl(newTab.url) : undefined,
   },
 });
