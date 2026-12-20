@@ -123,11 +123,15 @@ const restoreSession = async ({
   }
 };
 
-const runCommand = async ({ commandId }: RunCommandRequest): Promise<void> => {
+const runCommand = async ({
+  commandId,
+  tabIds,
+}: RunCommandRequest): Promise<void> => {
   try {
     const raw: unknown = await chrome.runtime.sendMessage({
       type: MessageType.RUN_COMMAND,
       commandId,
+      ...(tabIds ? { tabIds } : {}),
     });
     // バックグラウンドで実行に失敗したとき・知らない id のときは result が false で返る
     if (!isRuntimeResponse<boolean>(raw) || raw.result !== true) {

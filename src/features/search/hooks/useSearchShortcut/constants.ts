@@ -87,6 +87,22 @@ export const SHORTCUT_HELP: readonly ShortcutHelpSectionDefinition[] = [
     ],
   },
   {
+    titleKey: "help.sections.actions",
+    items: [
+      {
+        keys: (o) => [`${mod(o)}+K`],
+        descriptionKey: "help.items.actionMenu",
+      },
+      { keys: ["Shift+↑", "Shift+↓"], descriptionKey: "help.items.selectTabs" },
+      { keys: ["Esc"], descriptionKey: "help.items.clearSelection" },
+      { keys: (o) => [`${mod(o)}+C`], descriptionKey: "help.items.copyUrl" },
+      {
+        keys: (o) => [`${mod(o)}+Shift+C`],
+        descriptionKey: "help.items.copyMarkdown",
+      },
+    ],
+  },
+  {
     titleKey: "help.sections.general",
     items: [
       { keys: ["Ctrl+/"], descriptionKey: "help.items.toggleHelp" },

@@ -59,7 +59,7 @@ type RouterMessage =
   | ({ type: MessageType.UPDATE_TAB } & UpdateTabRequest)
   | ({ type: MessageType.REMOVE_TAB } & RemoveTabRequest)
   | ({ type: MessageType.RESTORE_SESSION } & RestoreSessionRequest)
-  | { type: MessageType.RUN_COMMAND; commandId: string }
+  | { type: MessageType.RUN_COMMAND; commandId: string; tabIds?: number[] }
   | ({ type: MessageType.QUERY_RESULT } & QueryResultsRequest)
   | { type: MessageType.GET_THEME }
   | { type: MessageType.SET_THEME; theme: string }
@@ -144,11 +144,19 @@ function isRouterMessage(msg: unknown): msg is RouterMessage {
         "sessionId" in msg &&
         typeof (msg as { sessionId: unknown }).sessionId === "string"
       );
-    case MessageType.RUN_COMMAND:
+    case MessageType.RUN_COMMAND: {
+      if (
+        !("commandId" in msg) ||
+        typeof (msg as { commandId: unknown }).commandId !== "string"
+      )
+        return false;
+      // tabIds は省略可。渡されたときはタブ ID（整数）の配列だけ受け付ける
+      const { tabIds } = msg as { tabIds?: unknown };
       return (
-        "commandId" in msg &&
-        typeof (msg as { commandId: unknown }).commandId === "string"
+        tabIds === undefined ||
+        (Array.isArray(tabIds) && tabIds.every((id) => Number.isInteger(id)))
       );
+    }
     case MessageType.QUERY_RESULT:
       return (
         "filters" in msg &&
@@ -235,10 +243,10 @@ export function routeMessage(
     }
 
     case RUN_COMMAND: {
-      const { commandId } = message;
+      const { commandId, tabIds } = message;
       // 知らない id・実行の失敗は false を返す（UI の runtimeService.runCommand が reject する）
       commandService
-        .run({ commandId })
+        .run({ commandId, tabIds })
         .then(() => sendResponse(RUN_COMMAND, true, response))
         .catch((error) => {
           console.error("Error handling RUN_COMMAND:", error);

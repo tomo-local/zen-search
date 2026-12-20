@@ -8,6 +8,7 @@ import {
   type Command,
   type CommandServiceDependencies,
   OPEN_SETTINGS_COMMAND_ID,
+  TAB_COMMAND_IDS,
 } from "./types";
 
 const tab = (
@@ -38,6 +39,11 @@ const makeDeps = (
     getWindows: vi.fn().mockResolvedValue(windows),
     removeMany: vi.fn().mockResolvedValue(undefined),
     move: vi.fn().mockResolvedValue(undefined),
+    setPinned: vi.fn().mockResolvedValue(undefined),
+    setMuted: vi.fn().mockResolvedValue(undefined),
+    duplicate: vi.fn().mockResolvedValue(undefined),
+    reload: vi.fn().mockResolvedValue(undefined),
+    createWindowWithTab: vi.fn().mockResolvedValue(77),
   },
   bookmarkService: {
     findByUrl: vi.fn().mockResolvedValue([]),
@@ -98,7 +104,7 @@ describe("createCommandService", () => {
 
     await service.run({ commandId: "a" });
 
-    expect(run).toHaveBeenCalledWith(deps);
+    expect(run).toHaveBeenCalledWith(deps, { tabIds: [] });
     expect(other).not.toHaveBeenCalled();
   });
 
@@ -476,5 +482,120 @@ describe("COMMANDS", () => {
       );
       expect(deps.bookmarkService.add).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe("tab commands", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const tabCommandIds: string[] = Object.values(TAB_COMMAND_IDS);
+
+  it("leaves out commands that act on selected tabs from the > list", async () => {
+    const service = createCommandService(makeDeps(twoWindows()));
+
+    const searched = (await service.search({ query: "" })).map((r) => r.id);
+    const listed = service.list().map((c) => c.id);
+
+    for (const id of [...searched, ...listed]) {
+      expect(tabCommandIds).not.toContain(id);
+    }
+    expect(searched).toContain("openShortcutSettings");
+  });
+
+  it("does not find tab commands even when the query matches their label", async () => {
+    const service = createCommandService(makeDeps(twoWindows()));
+
+    const ids = (await service.search({ query: "commands.pinTab" })).map(
+      (r) => r.id,
+    );
+
+    expect(ids).not.toContain(TAB_COMMAND_IDS.pin);
+  });
+
+  it("rejects a tab command without target tabs", async () => {
+    const deps = makeDeps();
+    const service = createCommandService(deps);
+
+    await expect(
+      service.run({ commandId: TAB_COMMAND_IDS.pin, tabIds: [] }),
+    ).rejects.toThrow("No tabs given: pin-tab");
+    expect(deps.tabService.setPinned).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [TAB_COMMAND_IDS.pin, "setPinned", { tabIds: [1, 2], pinned: true }],
+    [TAB_COMMAND_IDS.unpin, "setPinned", { tabIds: [1, 2], pinned: false }],
+    [TAB_COMMAND_IDS.mute, "setMuted", { tabIds: [1, 2], muted: true }],
+    [TAB_COMMAND_IDS.unmute, "setMuted", { tabIds: [1, 2], muted: false }],
+    [TAB_COMMAND_IDS.duplicate, "duplicate", { tabIds: [1, 2] }],
+    [TAB_COMMAND_IDS.reload, "reload", { tabIds: [1, 2] }],
+    [TAB_COMMAND_IDS.close, "removeMany", { tabIds: [1, 2] }],
+  ] as const)("runs %s on the given tabs", async (commandId, method, args) => {
+    const deps = makeDeps();
+    const service = createCommandService(deps);
+
+    await service.run({ commandId, tabIds: [1, 2] });
+
+    expect(deps.tabService[method]).toHaveBeenCalledWith(args);
+  });
+
+  it("moves the selected tabs into one new window in the given order", async () => {
+    const deps = makeDeps();
+    const service = createCommandService(deps);
+
+    await service.run({
+      commandId: TAB_COMMAND_IDS.moveToNewWindow,
+      tabIds: [3, 1, 2],
+    });
+
+    expect(deps.tabService.createWindowWithTab).toHaveBeenCalledWith({
+      tabId: 3,
+    });
+    expect(deps.tabService.move).toHaveBeenCalledWith({
+      tabIds: [1, 2],
+      windowId: 77,
+      index: -1,
+    });
+  });
+
+  it("bookmarks each given tab with its title and URL, skipping pages already bookmarked", async () => {
+    const deps = makeDeps(twoWindows());
+    vi.mocked(deps.bookmarkService.findByUrl).mockImplementation(
+      async ({ url }) =>
+        url === "https://b.example/"
+          ? ([{ id: "x" }] as Awaited<
+              ReturnType<typeof deps.bookmarkService.findByUrl>
+            >)
+          : [],
+    );
+    const service = createCommandService(deps);
+
+    await service.run({
+      commandId: TAB_COMMAND_IDS.bookmark,
+      tabIds: [4, 3, 2],
+    });
+
+    expect(deps.bookmarkService.add).toHaveBeenCalledTimes(2);
+    expect(deps.bookmarkService.add).toHaveBeenNthCalledWith(1, {
+      url: "https://a.example/",
+      title: "Tab 4",
+    });
+    expect(deps.bookmarkService.add).toHaveBeenNthCalledWith(2, {
+      url: "https://a.example/",
+      title: "Tab 2",
+    });
+  });
+
+  it("fails to bookmark when none of the tabs exist any more", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const deps = makeDeps(twoWindows());
+    const service = createCommandService(deps);
+
+    await expect(
+      service.run({ commandId: TAB_COMMAND_IDS.bookmark, tabIds: [99] }),
+    ).rejects.toThrow("Failed to run command: bookmark-tab");
+    expect(deps.bookmarkService.add).not.toHaveBeenCalled();
   });
 });

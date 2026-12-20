@@ -49,3 +49,39 @@ export const InOtherWindow: Story = {
     },
   },
 };
+
+/** Shift+↑/↓ で選んだ行（枠とチェックの印） */
+export const Marked: Story = {
+  args: {
+    ...Default.args,
+    marked: true,
+  },
+};
+
+/** 固定・ミュート・音を出している状態の印 */
+export const WithStates: Story = {
+  args: {
+    ...Default.args,
+    item: {
+      data: {
+        ...(Default.args?.item?.data as TabItemProps["item"]["data"]),
+        title: "Pinned and muted tab",
+        pinned: true,
+        mutedInfo: { muted: true },
+      },
+    },
+  },
+};
+
+export const Audible: Story = {
+  args: {
+    ...Default.args,
+    item: {
+      data: {
+        ...(Default.args?.item?.data as TabItemProps["item"]["data"]),
+        title: "Tab playing audio",
+        audible: true,
+      },
+    },
+  },
+};

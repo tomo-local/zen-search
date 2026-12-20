@@ -58,6 +58,39 @@ export default function useSelectResult({
     [],
   );
 
+  /**
+   * 文字をコピーし、「コピーしました」を見せてから閉じる（サイドパネルは閉じない）。
+   * ユーザーの操作の中（await より前）で呼ぶ。拡張のページでは操作の中なら clipboardWrite の権限は要らない
+   * @param value - コピーする文字
+   * @param onError - コピーできなかったとき
+   */
+  const copyValue = useCallback(
+    (value: string, onError?: () => void) => {
+      if (copyingRef.current) return;
+      copyingRef.current = true;
+      navigator.clipboard
+        .writeText(value)
+        .then(() => {
+          setCopied(true);
+          timerRef.current = setTimeout(() => {
+            if (shouldCloseView(keepOpen, true)) {
+              onClose();
+              return;
+            }
+            // 開いたままのときは「コピーしました」を消し、続けて選べるようにする
+            setCopied(false);
+            copyingRef.current = false;
+          }, COPIED_NOTICE_MS);
+        })
+        .catch((error) => {
+          console.error("Failed to copy value:", error);
+          copyingRef.current = false;
+          onError?.();
+        });
+    },
+    [onClose, keepOpen],
+  );
+
   const handleSelect = useCallback(
     (result: Result<Kind>, disposition: OpenDisposition = "foreground") => {
       if (copyingRef.current) return;
@@ -102,8 +135,9 @@ export default function useSelectResult({
           return;
         }
         closeView();
+        const { commandId, tabIds } = result.data;
         runtimeService
-          .runCommand({ commandId: result.data.commandId })
+          .runCommand({ commandId, ...(tabIds ? { tabIds } : {}) })
           .catch((error) => {
             console.error("Failed to run command:", error);
           });
@@ -113,38 +147,28 @@ export default function useSelectResult({
       if (plan.action === "copy") {
         const value = copyValueOf(result);
         if (value === null) return;
-        copyingRef.current = true;
-        // ユーザーの操作の中（await より前）で呼ぶ。拡張のページでは操作の中なら clipboardWrite の権限は要らない
-        navigator.clipboard
-          .writeText(value)
-          .then(() => {
-            setCopied(true);
-            timerRef.current = setTimeout(() => {
-              if (shouldCloseView(keepOpen, true)) {
-                onClose();
-                return;
-              }
-              // 開いたままのときは「コピーしました」を消し、続けて選べるようにする
-              setCopied(false);
-              copyingRef.current = false;
-            }, COPIED_NOTICE_MS);
-          })
-          .catch((error) => {
-            console.error("Failed to copy value:", error);
-            copyingRef.current = false;
-            // 計算の結果は、今まで通り式を検索するページを開く。開く先の無い行は何もしない
-            if (!isCalculationResult(result)) return;
-            closeView();
-            createTab(result.url);
-          });
+        copyValue(value, () => {
+          // 計算の結果は、今まで通り式を検索するページを開く。開く先の無い行は何もしない
+          if (!isCalculationResult(result)) return;
+          closeView();
+          createTab(result.url);
+        });
         return;
       }
 
       closeView(plan.closeView);
       createTab(result.url, plan.disposition);
     },
-    [onClose, keepOpen, onOpenSettings, updateTab, createTab, restoreSession],
+    [
+      onClose,
+      keepOpen,
+      onOpenSettings,
+      updateTab,
+      createTab,
+      restoreSession,
+      copyValue,
+    ],
   );
 
-  return { handleSelect, copied };
+  return { handleSelect, copyText: copyValue, copied };
 }

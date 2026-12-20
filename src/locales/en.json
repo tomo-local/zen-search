@@ -16,7 +16,12 @@
     "copied": "Copied",
     "retryHint": "Press Enter to retry",
     "commandHint": "Commands: type to filter, Enter to run",
-    "siteFilter": "Only results from $1"
+    "siteFilter": "Only results from $1",
+    "selected": {
+      "1": "$1 SELECTED",
+      "n": "$1 SELECTED"
+    },
+    "tabActionsLabel": "Actions for the selected tabs"
   },
   "actions": {
     "openTab": "Open Tab",
@@ -42,10 +47,29 @@
     "reopenClosedTab": "Reopen the last closed tab",
     "bookmarkCurrentPage": "Bookmark this page",
     "alreadyBookmarked": "This page is already bookmarked",
-    "openSettings": "Open settings"
+    "openSettings": "Open settings",
+    "pinTab": "Pin",
+    "unpinTab": "Unpin",
+    "muteTab": "Mute",
+    "unmuteTab": "Unmute",
+    "duplicateTab": "Duplicate",
+    "reloadTab": "Reload",
+    "moveTabToNewWindow": "Move to a new window",
+    "bookmarkTab": "Bookmark",
+    "closeTab": "Close"
+  },
+  "tabActions": {
+    "copyUrl": "Copy URL",
+    "copyMarkdown": "Copy Markdown link"
   },
   "searchTypes": {
     "tab": "Tab"
+  },
+  "tabState": {
+    "pinned": "Pinned",
+    "muted": "Muted",
+    "audible": "Playing audio",
+    "marked": "Selected"
   },
   "session": {
     "windowTabs": {
@@ -95,6 +119,7 @@
       "navigation": "Move",
       "open": "Open",
       "search": "Search",
+      "actions": "Selection",
       "general": "General"
     },
     "items": {
@@ -108,11 +133,16 @@
       "copyCalculation": "On a calculation result: copy the value",
       "switchType": "Switch to the search type shown on the right (e.g. Tab, closed, window)",
       "backToAll": "With an empty search box: go back to All",
-      "closeTab": "Close the selected tab",
+      "closeTab": "Close the selected tab (all selected tabs when several are selected)",
       "commandMode": "Type first: show commands (close duplicate tabs, bookmark this page, ...)",
       "retrySearch": "When the search fails: retry it",
       "toggleHelp": "Show / hide this list",
-      "close": "Close this list, then the popup"
+      "close": "Close this list, then the popup",
+      "actionMenu": "Show actions for the selected tab(s): pin, mute, move, bookmark, copy...",
+      "selectTabs": "Select several tabs",
+      "clearSelection": "Clear the tab selection / leave the action list",
+      "copyUrl": "Copy the URL of the selected result (when no text is selected in the box)",
+      "copyMarkdown": "Copy a Markdown link [title](URL) of the selected result"
     }
   },
   "searchEngines": {

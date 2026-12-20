@@ -8,6 +8,8 @@ export interface ResultFooterProps {
   className?: string;
   loading: boolean;
   count?: number;
+  /** 選んだタブの数。1 以上なら件数の代わりに「N 件選択中」を出す */
+  selectedCount?: number;
   /** 件数の代わりに短く見せる知らせ（「コピーしました」など） */
   notice?: string;
   /** 設定ボタンの横に置く部品（ヘルプのボタンなど） */
@@ -20,6 +22,7 @@ export default function ResultFooter({
   className,
   loading,
   count,
+  selectedCount = 0,
   notice,
   leftContent,
   settingsButtonRef,
@@ -69,7 +72,9 @@ export default function ResultFooter({
       <div className="flex flex-row items-center justify-between space-x-2">
         {left}
         <p className="text-base font-bold text-right dark:text-gray-400">
-          {t("ui.results", count ?? 0)}
+          {selectedCount > 0
+            ? t("ui.selected", selectedCount)
+            : t("ui.results", count ?? 0)}
         </p>
       </div>
     </Footer>
