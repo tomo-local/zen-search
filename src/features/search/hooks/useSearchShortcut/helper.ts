@@ -153,6 +153,8 @@ export function buildShortcutHelp({
         { keys: ["Tab"], descriptionKey: "help.items.switchType" },
         { keys: ["Backspace"], descriptionKey: "help.items.backToAll" },
         { keys: ["Shift+Delete"], descriptionKey: "help.items.closeTab" },
+        // 失敗する前に知っておけるよう、エラーの有無にかかわらず載せる
+        { keys: ["Enter"], descriptionKey: "help.items.retrySearch" },
       ],
     },
     {

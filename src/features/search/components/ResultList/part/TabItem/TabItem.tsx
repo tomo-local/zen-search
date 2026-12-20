@@ -12,6 +12,9 @@ import ButtonItem, {
 import SquareIcon from "@/shared/components/SquareIcon/SquareIcon";
 import { useTranslation } from "@/shared/hooks/useTranslation";
 
+/** タブを閉じるキー（isCloseTabKey と同じ）。aria-keyshortcuts の書式 */
+const CLOSE_TAB_KEY_SHORTCUT = "Shift+Delete";
+
 type TabData = Pick<Tab["data"], "id" | "title" | "url" | "favIconUrl">;
 
 export type TabItemProps = Pick<
@@ -23,6 +26,11 @@ export type TabItemProps = Pick<
   };
   /** タブを閉じる。渡されたときだけ × ボタンを出す */
   onCloseTab?: () => void;
+  /**
+   * 「Shift+Delete でタブを閉じる」の説明を持つ要素の id。
+   * × ボタンは支援技術から隠すので、閉じられる行（onCloseTab あり）ではこれで閉じ方を伝える
+   */
+  closeTabHintId?: string;
 };
 
 const TabItem: React.FC<TabItemProps> = ({
@@ -32,6 +40,7 @@ const TabItem: React.FC<TabItemProps> = ({
   onMiddleClick,
   selected,
   onCloseTab,
+  closeTabHintId,
 }) => {
   const { t } = useTranslation();
   const LeftIcon = useMemo(
@@ -116,6 +125,8 @@ const TabItem: React.FC<TabItemProps> = ({
       onMiddleClick={onMiddleClick}
       selected={selected}
       optionId={optionId}
+      keyShortcuts={onCloseTab ? CLOSE_TAB_KEY_SHORTCUT : undefined}
+      describedById={onCloseTab ? closeTabHintId : undefined}
       LeftContent={LeftIcon}
       RightContent={RightContent}
       Accessory={CloseButton}
