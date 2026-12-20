@@ -6,7 +6,10 @@
   "ui": {
     "loading": "Loading...",
     "notFound": "Not found...",
-    "results": "RESULTS",
+    "results": {
+      "1": "$1 RESULT",
+      "n": "$1 RESULTS"
+    },
     "searchPlaceholder": "Search or Enter URL ...",
     "searchLabel": "Search tabs, bookmarks, and history",
     "resultsLabel": "Search results",
