@@ -1,6 +1,6 @@
-import { action } from "@storybook/addon-actions";
 import type { Meta, StoryObj } from "@storybook/react";
 import clsx from "clsx";
+import { action } from "storybook/actions";
 
 import ButtonItem, {
   type ButtonItemProps,
