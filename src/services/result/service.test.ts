@@ -1,4 +1,6 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { Action } from "@/services/action/types";
+import type { Tab } from "@/services/tab/types";
 import type { ResultServiceDependencies } from "./service";
 import { createResultService } from "./service";
 
@@ -20,7 +22,30 @@ const makeDeps = (
   ...overrides,
 });
 
+const makeTab = (title: string): Tab => ({
+  id: crypto.randomUUID(),
+  type: "Tab",
+  title,
+  url: "https://example.com/",
+  data: { id: 1, lastAccessed: 0 } as Tab["data"],
+});
+
+const makeCalculationAction = (
+  expression: string,
+  result: number,
+): Action<"Action.Calculation"> => ({
+  id: crypto.randomUUID(),
+  type: "Action.Calculation",
+  title: `${expression} = ${result}`,
+  url: "https://www.google.com/search?q=1%2B2",
+  data: { expression, result, url: "https://www.google.com/search?q=1%2B2" },
+});
+
 describe("createResultService", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it("calls tabService.query when Tab category is requested", async () => {
     const mockTabService = { query: vi.fn().mockResolvedValue([]) };
     const service = createResultService(
@@ -93,10 +118,72 @@ describe("createResultService", () => {
   });
 
   it("prepends Action.Calculation results at head when expression matches", async () => {
-    // TODO(human): implement this test case
-    // The Action.Calculation result should appear before other results.
-    // Hint: use mockReturnValue(true) for isCalculation and return a fake action from calculate.
-    // Check that the returned array starts with the action result.
+    const action = makeCalculationAction("1+2", 3);
+    const tab = makeTab("1+2 tab");
+    const deps = makeDeps({
+      tabService: { query: vi.fn().mockResolvedValue([tab]) },
+      actionService: {
+        isCalculation: vi.fn().mockReturnValue(true),
+        calculate: vi.fn().mockReturnValue(action),
+      },
+    });
+    const service = createResultService(deps);
+
+    const results = await service.query({
+      filters: {
+        query: "1+2",
+        count: 10,
+        categories: ["Tab", "Action.Calculation"],
+      },
+    });
+
+    expect(deps.actionService.calculate).toHaveBeenCalledWith({
+      expression: "1+2",
+    });
+    expect(results[0]).toBe(action);
+    expect(results).toContain(tab);
+  });
+
+  it("does not call calculate when the query is not an expression", async () => {
+    const deps = makeDeps();
+    const service = createResultService(deps);
+
+    const results = await service.query({
+      filters: {
+        query: "iphone 15-16",
+        count: 10,
+        categories: ["Action.Calculation"],
+      },
+    });
+
+    expect(deps.actionService.calculate).not.toHaveBeenCalled();
+    expect(results).toEqual([]);
+  });
+
+  it("returns other results without the calculation when calculate throws", async () => {
+    // "iphone 15-16" が計算と判定され、評価に失敗したケース
+    const tab = makeTab("iphone 15-16 comparison");
+    const deps = makeDeps({
+      tabService: { query: vi.fn().mockResolvedValue([tab]) },
+      actionService: {
+        isCalculation: vi.fn().mockReturnValue(true),
+        calculate: vi.fn().mockImplementation(() => {
+          throw new Error("Failed to evaluate expression");
+        }),
+      },
+    });
+    const service = createResultService(deps);
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    const results = await service.query({
+      filters: {
+        query: "iphone 15-16",
+        count: 10,
+        categories: ["Tab", "Action.Calculation"],
+      },
+    });
+
+    expect(results).toEqual([tab]);
   });
 
   it("queries all categories in parallel when multiple categories provided", async () => {
