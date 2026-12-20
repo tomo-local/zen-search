@@ -40,4 +40,4 @@ const suggestionItem: Result<"Suggestion"> = {
   },
 } as Result<"Suggestion">;
 
-export { tabItem, bookmarkItem, historyItem, suggestionItem };
+export { bookmarkItem, historyItem, suggestionItem, tabItem };
