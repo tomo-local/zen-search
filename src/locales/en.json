@@ -1,4 +1,8 @@
 {
+  "manifest": {
+    "description": "Search open tabs, bookmarks, history, and recently closed tabs in one place, with web suggestions and a built-in calculator.",
+    "commandOpenPopup": "Open Zen Search"
+  },
   "ui": {
     "loading": "Loading...",
     "notFound": "Not found...",
