@@ -24,3 +24,11 @@ export const Default: Story = {
     onClick: action("onClick"),
   },
 };
+
+export const SearchFailed: Story = {
+  args: {
+    items: [],
+    errorMessage: "Search timed out",
+    onRetry: action("onRetry"),
+  },
+};

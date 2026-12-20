@@ -9,7 +9,13 @@ import {
   MessageType,
 } from "@/services/runtime/types";
 import type { SearchEngineValue } from "@/services/storage/types";
-import type { CacheEntry, ResultPart } from "./types";
+import { ERROR_CODES, ERROR_MESSAGE_KEYS } from "./constants";
+import type {
+  CacheEntry,
+  ResultError,
+  ResultErrorCode,
+  ResultPart,
+} from "./types";
 
 /**
  * メッセージが INVALIDATE_CACHE メッセージかどうかを確認する型ガード関数。
@@ -270,4 +276,24 @@ export function excludeRemovedTabs(
     isTabResult(r) && removedTabIds.has(r.data.id);
   if (!results.some(isRemoved)) return results;
   return results.filter((r) => !isRemoved(r));
+}
+
+/**
+ * 取得の失敗を UI に出すエラーに変換する
+ *
+ * メッセージは翻訳キーで返し、表示する側で翻訳する。
+ * @param err - 取得で投げられたもの
+ * @returns エラー情報
+ */
+export function toResultError(err: unknown): ResultError {
+  const message = err instanceof Error ? err.message : String(err);
+  const code: ResultErrorCode =
+    message === "TIMEOUT"
+      ? ERROR_CODES.TIMEOUT
+      : message.includes("MAX_RETRIES")
+        ? ERROR_CODES.MAX_RETRIES
+        : message.includes("network")
+          ? ERROR_CODES.NETWORK
+          : ERROR_CODES.UNKNOWN;
+  return { code, messageKey: ERROR_MESSAGE_KEYS[code], originalError: err };
 }

@@ -1,6 +1,7 @@
 import React from "react";
 import type { Kind, Result } from "@/services/result";
 import { isTabResult } from "@/services/result/types";
+import ErrorItem from "../ErrorItem/ErrorItem";
 import NotFoundItem from "../NotFoundItem/NotFoundItem";
 import ItemComponent from "./part/ResultItem/ResultItem";
 
@@ -12,6 +13,10 @@ export interface ResultListProps {
   onClick?: (item: Result<Kind>, event: React.MouseEvent) => void;
   /** タブ行の × ボタンが押されたとき */
   onCloseTab?: (item: Result<"Tab">, index: number) => void;
+  /** 検索に失敗したときのメッセージ（翻訳済み）。あれば結果の代わりにエラーの行を出す */
+  errorMessage?: string;
+  /** エラーの行を押したとき（再試行） */
+  onRetry?: () => void;
   className?: string;
   listClassName?: string;
 }
@@ -24,6 +29,8 @@ const ResultList = React.forwardRef<HTMLUListElement, ResultListProps>(
       onClick,
       onCloseTab,
       selectedIndex,
+      errorMessage,
+      onRetry,
       className,
       listClassName = "max-h-56",
     },
@@ -37,7 +44,9 @@ const ResultList = React.forwardRef<HTMLUListElement, ResultListProps>(
           className={`pr-3 space-y-1 overflow-x-hidden overflow-y-auto snap-y snap-mandatory ${listClassName}`}
           ref={ref}
         >
-          {hasItems ? (
+          {errorMessage ? (
+            <ErrorItem message={errorMessage} onRetry={onRetry} />
+          ) : hasItems ? (
             items.map((item, index) => (
               <ItemComponent
                 key={item.id}

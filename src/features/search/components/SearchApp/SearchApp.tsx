@@ -2,7 +2,7 @@ import "@/assets/global.css";
 import MagnifyingGlassIcon from "@heroicons/react/16/solid/MagnifyingGlassIcon";
 import clsx from "clsx";
 import type React from "react";
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 import Badge from "@/features/search/components/Badge/Badge";
 import ResultFooter from "@/features/search/components/ResultFooter/ResultFooter";
 import ResultList from "@/features/search/components/ResultList/ResultList";
@@ -52,6 +52,8 @@ export default function SearchApp({
   const {
     results,
     loading: resultsLoading,
+    error: resultsError,
+    retry,
     removeTabResult,
   } = useSearchResults({
     query: debouncedQuery,
@@ -61,6 +63,17 @@ export default function SearchApp({
   });
 
   const { removeTab } = useControlTab();
+
+  // 検索に失敗したときだけ再試行を渡す（Enter と エラーの行で検索をやり直す）
+  const handleRetry = useMemo(
+    () =>
+      resultsError
+        ? () => {
+            void retry();
+          }
+        : undefined,
+    [resultsError, retry],
+  );
 
   const { handleSelect, copied } = useSelectResult({ onClose });
 
@@ -107,6 +120,7 @@ export default function SearchApp({
       onBackspace: handleBackspace,
       onCloseTab: handleCloseTab,
       onEscape: onClose,
+      onRetry: handleRetry,
     },
     {
       enableVimBindings: false,
@@ -192,6 +206,8 @@ export default function SearchApp({
           onClick={handleResultClick}
           onCloseTab={handleCloseTabFromList}
           selectedIndex={selectedIndex}
+          errorMessage={resultsError ? t(resultsError.messageKey) : undefined}
+          onRetry={handleRetry}
           className={isSidepanel ? "flex-1 min-h-0 flex flex-col" : undefined}
           listClassName={isSidepanel ? "flex-1 overflow-y-auto" : "max-h-56"}
         />

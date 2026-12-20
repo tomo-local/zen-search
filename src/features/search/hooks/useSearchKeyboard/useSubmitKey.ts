@@ -7,7 +7,7 @@ import { isTabResult, type Kind, type Result } from "@/services/result/types";
 import type { OpenDisposition } from "@/services/tab/types";
 import { isImeComposing } from "@/shared/utils/keyboard";
 import { detectPlatform } from "../useSearchShortcut/helper";
-import { getOpenDisposition, isCloseTabKey } from "./helper";
+import { getEnterAction, getOpenDisposition, isCloseTabKey } from "./helper";
 import type { UseSearchKeyboardOptions } from "./types";
 
 interface UseSubmitKeyParams {
@@ -18,6 +18,8 @@ interface UseSubmitKeyParams {
   onTab?: () => void;
   onBackspace?: () => void;
   onCloseTab?: (result: Result<"Tab">, index: number) => void;
+  /** 検索に失敗しているときだけ渡す。Enter で検索をやり直す */
+  onRetry?: () => void;
 }
 
 interface UseSubmitKeyReturn {
@@ -46,6 +48,7 @@ export default function useSubmitKey(
     onTab,
     onBackspace,
     onCloseTab,
+    onRetry,
   } = params;
 
   // Mac は Cmd、それ以外は Ctrl を「裏で開く」キーにする
@@ -59,7 +62,9 @@ export default function useSubmitKey(
         // 押しっぱなしで同じ結果を続けて開かない（裏で開くときはポップアップが残るため）
         if (e.repeat) return;
         const selectedResult = results[selectedIndex];
-        if (selectedResult)
+        const action = getEnterAction(!!onRetry, !!selectedResult);
+        if (action === "retry") onRetry?.();
+        else if (action === "select" && selectedResult)
           onSelect(selectedResult, getOpenDisposition(e, isMac));
       }
     },
@@ -69,6 +74,7 @@ export default function useSubmitKey(
       results,
       selectedIndex,
       onSelect,
+      onRetry,
       isMac,
     ],
   );

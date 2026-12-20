@@ -47,6 +47,7 @@ export default function useSearchKeyboard(
     onBackspace,
     onCloseTab,
     onEscape,
+    onRetry,
   } = params;
 
   const navigation = useNavigationKey(
@@ -74,6 +75,7 @@ export default function useSearchKeyboard(
       onTab,
       onBackspace,
       onCloseTab: onCloseTab ? handleCloseTab : undefined,
+      onRetry,
     },
     opts,
   );

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   clampIndex,
+  getEnterAction,
   getOpenDisposition,
   indexAfterRemoval,
   isCloseTabKey,
@@ -156,5 +157,23 @@ describe("clampIndex", () => {
 
   it("does not go below 0", () => {
     expect(clampIndex(-1, 3)).toBe(0);
+  });
+});
+
+describe("getEnterAction", () => {
+  it("retries the search when it has failed", () => {
+    expect(getEnterAction(true, false)).toBe("retry");
+  });
+
+  it("retries instead of opening a result when the search has failed", () => {
+    expect(getEnterAction(true, true)).toBe("retry");
+  });
+
+  it("opens the selected result when the search has not failed", () => {
+    expect(getEnterAction(false, true)).toBe("select");
+  });
+
+  it("does nothing when there is no result and no error", () => {
+    expect(getEnterAction(false, false)).toBe("none");
   });
 });

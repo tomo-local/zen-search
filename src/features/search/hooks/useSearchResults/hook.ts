@@ -8,8 +8,6 @@ import { runtimeService } from "@/services/runtime";
 import {
   DEFAULT_MAX_COUNT,
   DEFAULT_OPTIONS,
-  ERROR_CODES,
-  ERROR_MESSAGES,
   INVALIDATE_DEBOUNCE_MS,
   MAX_CACHE_SIZE,
 } from "./constants";
@@ -21,6 +19,7 @@ import {
   isCacheValid,
   isInvalidateCacheMessage,
   resolveResultParts,
+  toResultError,
   withRetry,
   withTimeout,
 } from "./helper";
@@ -33,37 +32,6 @@ import type {
   UseSearchResultsParams,
   UseSearchResultsReturn,
 } from "./types";
-
-/** 取得の失敗を UI に出すエラーに変換する */
-const toResultError = (err: unknown): ResultError => {
-  const message = err instanceof Error ? err.message : String(err);
-  if (message === "TIMEOUT") {
-    return {
-      message: ERROR_MESSAGES.TIMEOUT,
-      code: ERROR_CODES.TIMEOUT,
-      originalError: err,
-    };
-  }
-  if (message.includes("MAX_RETRIES")) {
-    return {
-      message: ERROR_MESSAGES.MAX_RETRIES,
-      code: ERROR_CODES.MAX_RETRIES,
-      originalError: err,
-    };
-  }
-  if (message.includes("network")) {
-    return {
-      message: ERROR_MESSAGES.NETWORK,
-      code: ERROR_CODES.NETWORK,
-      originalError: err,
-    };
-  }
-  return {
-    message: ERROR_MESSAGES.UNKNOWN,
-    code: ERROR_CODES.UNKNOWN,
-    originalError: err,
-  };
-};
 
 /**
  * 検索結果の取得と管理を行うhook
@@ -246,6 +214,8 @@ export default function useSearchResults(
       if (view.status !== "show") return;
 
       setResults(excludeRemovedTabs(view.results, removedTabIdsRef.current));
+      // 裏での再検索（silent）で取り直せたら、前のエラーを消す
+      setError(null);
       if (view.done) setLoadingState("success");
     },
     [],
@@ -281,8 +251,12 @@ export default function useSearchResults(
       const wantSuggestion =
         categories.includes("Suggestion") && !!query?.trim();
 
-      if (!silent) setLoadingState("loading");
-      setError(null);
+      // 裏での再検索（silent）では、取り直せるまで今のエラーを出したままにする
+      // （消すと、取り直している間「見つかりません」に見えてしまう）
+      if (!silent) {
+        setLoadingState("loading");
+        setError(null);
+      }
 
       const tasks: Promise<void>[] = [];
 
@@ -303,6 +277,8 @@ export default function useSearchResults(
                 data: [],
               };
               if (searchKeyRef.current !== searchKey) return;
+              // 前の検索の結果を残すと、失敗したことが分からないので空にする
+              setResults([]);
               setError(toResultError(err));
               setLoadingState("error");
               console.error("Failed to fetch search results:", err);
@@ -347,6 +323,7 @@ export default function useSearchResults(
               }
               // サジェストだけを検索しているときは、取れなければエラーにする
               if (searchKeyRef.current !== searchKey) return;
+              setResults([]);
               setError(toResultError(err));
               setLoadingState("error");
             }),
