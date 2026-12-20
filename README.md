@@ -27,10 +27,11 @@ Zen Search puts everything in one keyboard-driven popup. One shortcut, one searc
 - **Unified search** — Tabs, bookmarks, history, and browser suggestions in a single popup, searched in parallel
 - **Keyboard-first** — Open with `Cmd+T` / `Ctrl+T`, navigate with arrow keys, open with `Enter` — never leave the keyboard
 - **Close tabs from results** — Press `Shift+Delete` (`fn+Shift+Delete` on a Mac laptop) or click the `×` button to close the selected tab without leaving the search
+- **Reopen closed tabs** — Type `closed` and press `Tab` to search the tabs and windows you closed recently (up to 25). `Enter` restores them with their back/forward history, unlike reopening from history
 - **Built-in calculator** — Type `2+2` or `(12*8)+4` and get the result inline
 - **Side panel mode** — Pin the search panel to your browser sidebar for persistent access
 - **Light / dark / system theme** — Matches your OS preference or set it manually
-- **Searches in your browser** — Tabs, bookmarks and history are searched locally. What you type is sent to your chosen search engine for suggestions, and site domains are sent to Google to fetch icons
+- **Searches in your browser** — Tabs, bookmarks, history and recently closed tabs are searched locally. What you type is sent to your chosen search engine for suggestions, and site domains are sent to Google to fetch icons
 - **Turn off web suggestions** — Uncheck "Fetch web suggestions" in Settings and what you type is no longer sent for suggestions. The row that searches your typed text with the chosen engine stays, and is sent only when you open it. Site domains are still sent to Google for icons
 - **Lightweight** — Minimal footprint; no impact on browsing performance
 
@@ -85,6 +86,7 @@ src/
     tab/          # Wraps chrome.tabs API
     bookmark/     # Wraps chrome.bookmarks API
     history/      # Wraps chrome.history API
+    session/      # Wraps chrome.sessions API (recently closed tabs and windows)
     suggestion/   # Wraps external search suggestion APIs
     action/       # Calculator action via mathjs (pure domain logic)
     storage/      # Wraps chrome.storage.sync

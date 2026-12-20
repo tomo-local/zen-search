@@ -2,6 +2,7 @@ import type { Kind, Result } from "@/services/result";
 import BookmarkItem from "../BookmarkItem/BookmarkItem";
 import CalculationItem from "../CalculationItem/CalculationItem";
 import HistoryItem from "../HistoryItem/HistoryItem";
+import SessionItem from "../SessionItem/SessionItem";
 import SuggestionItem from "../SuggestionItem/SuggestionItem";
 import TabItem from "../TabItem/TabItem";
 
@@ -30,6 +31,9 @@ const ItemMap: Record<
   ),
   History: (props) => (
     <HistoryItem {...(props as ResultItemProps<"History">)} />
+  ),
+  Session: (props) => (
+    <SessionItem {...(props as ResultItemProps<"Session">)} />
   ),
   Suggestion: (props) => (
     <SuggestionItem {...(props as ResultItemProps<"Suggestion">)} />

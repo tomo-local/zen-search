@@ -10,7 +10,9 @@
     "switchToTab": "Switch to Tab",
     "openResult": "Open Result",
     "changeTo": "Change to",
-    "closeTab": "Close tab"
+    "closeTab": "Close tab",
+    "restoreTab": "Restore Tab",
+    "restoreWindow": "Restore Window"
   },
   "searchTypes": {
     "all": "All",
@@ -19,7 +21,14 @@
     "bookmark": "Bookmark",
     "google": "Google",
     "suggestion": "Suggestion",
-    "calculation": "Calculation"
+    "calculation": "Calculation",
+    "closed": "Closed"
+  },
+  "session": {
+    "windowTabs": {
+      "1": "1 tab",
+      "n": "$1 tabs"
+    }
   },
   "theme": {
     "light": "Light",

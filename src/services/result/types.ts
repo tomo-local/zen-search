@@ -5,11 +5,18 @@
 import type { Action, Kind as ActionKind } from "@/services/action/types";
 import type { Bookmark } from "@/services/bookmark/types";
 import type { History } from "@/services/history/types";
+import type { Session } from "@/services/session/types";
 import type { SearchEngineValue } from "@/services/storage/types";
 import type { Suggestion } from "@/services/suggestion/types";
 import type { Tab } from "@/services/tab/types";
 
-export type Kind = "Tab" | "Bookmark" | "History" | "Suggestion" | ActionKind;
+export type Kind =
+  | "Tab"
+  | "Bookmark"
+  | "History"
+  | "Session"
+  | "Suggestion"
+  | ActionKind;
 
 export interface Result<T extends Kind> {
   id: string;
@@ -23,6 +30,7 @@ export type ResultDataMap = {
   Tab: Tab["data"];
   Bookmark: Bookmark["data"];
   History: History["data"];
+  Session: Session["data"];
   Suggestion: Suggestion["data"];
   // 特殊なAction機能
   "Action.Calculation": Action<"Action.Calculation">["data"];
@@ -45,6 +53,12 @@ export function isHistoryResult(
   result: Result<Kind>,
 ): result is Result<"History"> {
   return result.type === "History";
+}
+
+export function isSessionResult(
+  result: Result<Kind>,
+): result is Result<"Session"> {
+  return result.type === "Session";
 }
 
 export function isSuggestionResult(

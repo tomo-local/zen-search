@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { Kind, Result } from "@/services/result";
-import { excludeRemovedTabs, generateCacheKey } from "./helper";
+import { MessageType } from "@/services/runtime/types";
+import {
+  excludeRemovedTabs,
+  generateCacheKey,
+  isInvalidateCacheMessage,
+} from "./helper";
 
 describe("generateCacheKey", () => {
   it("differs when the online suggestions setting is switched off", () => {
@@ -64,5 +69,25 @@ describe("excludeRemovedTabs", () => {
     const results = [tab(1), bookmark(3)];
     expect(excludeRemovedTabs(results, new Set())).toBe(results);
     expect(excludeRemovedTabs(results, new Set([9]))).toBe(results);
+  });
+});
+
+describe("isInvalidateCacheMessage", () => {
+  it("accepts a cache invalidation for recently closed sessions", () => {
+    expect(
+      isInvalidateCacheMessage({
+        type: MessageType.INVALIDATE_CACHE,
+        kind: "Session",
+      }),
+    ).toBe(true);
+  });
+
+  it("rejects an unknown kind", () => {
+    expect(
+      isInvalidateCacheMessage({
+        type: MessageType.INVALIDATE_CACHE,
+        kind: "Unknown",
+      }),
+    ).toBe(false);
   });
 });

@@ -30,4 +30,6 @@ export const categoriesMap: { [key in ResultType]: Kind[] } = {
   History: ["History"],
   Bookmark: ["Bookmark"],
   Google: ["Suggestion"],
+  // 最近閉じたタブ・ウィンドウは履歴と重なるので、絞り込んだときだけ出す
+  Closed: ["Session"],
 };
