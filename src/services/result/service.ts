@@ -3,6 +3,7 @@
  */
 
 import type { ActionService } from "@/services/action/interface";
+import type { QueryIntent, QueryIntentKind } from "@/services/action/types";
 import type { BookmarkService } from "@/services/bookmark/interface";
 import type { HistoryService } from "@/services/history/interface";
 import type { SessionService } from "@/services/session/interface";
@@ -31,7 +32,7 @@ export type ResultServiceDependencies = {
     SuggestionService,
     "multiEngineQuery" | "directSearch"
   >;
-  actionService: Pick<ActionService, "isCalculation" | "calculate" | "openUrl">;
+  actionService: Pick<ActionService, "parseIntent" | "calculate" | "openUrl">;
   storageService: Pick<
     StorageService,
     "getSearchEngines" | "getSuggestionsEnabled"
@@ -40,6 +41,75 @@ export type ResultServiceDependencies = {
   /** 今の時刻（エポックミリ秒）。テストで差し替える */
   now?: () => number;
 };
+
+/** 入力の解釈の種類ごとに、先頭に出す操作の行を作る関数 */
+type IntentRowBuilder<K extends QueryIntentKind> = (args: {
+  deps: ResultServiceDependencies;
+  filters: Type.ResultFilters;
+  /** 検索欄の文字（UI で前後の空白を除いたもの） */
+  query: string;
+  intent: Extract<QueryIntent, { kind: K }>;
+}) => Type.Result<Type.Kind>[];
+
+const none = (): Type.Result<Type.Kind>[] => [];
+
+/** スキームなしの URL なら、開く行を作る（検索の行はサジェスト側にそのまま残る） */
+const openUrlRows = ({
+  deps,
+  filters,
+  query,
+}: Parameters<
+  IntentRowBuilder<QueryIntentKind>
+>[0]): Type.Result<Type.Kind>[] => {
+  if (!filters.categories.includes("Action.OpenUrl")) return [];
+  const action = deps.actionService.openUrl({ query });
+  return action ? [action] : [];
+};
+
+/**
+ * 入力の解釈（actionService.parseIntent）の種類ごとに、先頭に出す操作の行を作る
+ *
+ * 種類ごとに一つの項目にしてあるので、機能を足す PR は自分の項目だけを書き換える
+ * （判定の順番は action/intent.ts）。まだ担当の PR が入っていない種類は何も出さず、
+ * ふつうの検索だけになる（今までと同じ）。
+ */
+const INTENT_ROWS: { [K in QueryIntentKind]: IntentRowBuilder<K> } = {
+  command: none, // #330
+  keyword: none, // #333
+  site: none, // #335
+  utility: none, // #341
+  color: none, // #341
+  timeZone: none, // #340
+  calculation: (args) => {
+    const { deps, filters, query } = args;
+    const rows: Type.Result<Type.Kind>[] = [];
+    if (filters.categories.includes("Action.Calculation")) {
+      // 計算に失敗しても検索全体は落とさず、計算結果だけを出さない
+      try {
+        // 今までと同じ id・題名にするため、入力をそのまま式として渡す
+        rows.push(deps.actionService.calculate({ expression: query }));
+      } catch (error) {
+        logger.warn("Calculation skipped", { query, error: String(error) });
+      }
+    }
+    // 数式の形でも URL のことがある（"192.168.1.1/24"）。今まで通り URL も確かめる
+    return [...rows, ...openUrlRows(args)];
+  },
+  url: openUrlRows,
+  text: none,
+};
+
+const buildIntentRows = <K extends QueryIntentKind>(
+  deps: ResultServiceDependencies,
+  filters: Type.ResultFilters,
+  intent: Extract<QueryIntent, { kind: K }>,
+): Type.Result<Type.Kind>[] =>
+  (INTENT_ROWS[intent.kind] as IntentRowBuilder<K>)({
+    deps,
+    filters,
+    query: filters.query ?? "",
+    intent,
+  });
 
 /** サービスのエクスポート */
 export const createResultService = (
@@ -52,6 +122,13 @@ export const createResultService = (
     // 範囲を省いたときは両方を問い合わせる
     const includeLocal = filters.scope !== "suggestion";
     const includeSuggestion = filters.scope !== "local";
+
+    // 入力の解釈は、どの範囲でも最初に一度だけ決める。
+    // ソースの問い合わせを変える機能（#330 のコマンドモードはほかのソースを出さない、
+    // #335 の site: は検索語を書き換えて絞る）は、ここで intent を見て分ける
+    const intent: QueryIntent = filters.query
+      ? deps.actionService.parseIntent(filters.query)
+      : { kind: "text", query: "" };
 
     const headResults: Type.Result<Type.Kind>[] = [];
     const queryPromises = [];
@@ -142,37 +219,8 @@ export const createResultService = (
       );
     }
 
-    if (
-      includeLocal &&
-      filters.categories.includes("Action.Calculation") &&
-      filters?.query
-    ) {
-      const isCalculation = deps.actionService.isCalculation(filters.query);
-
-      if (isCalculation) {
-        // 計算に失敗しても検索全体は落とさず、計算結果だけを出さない
-        try {
-          const action = deps.actionService.calculate({
-            expression: filters.query,
-          });
-          headResults.push(action);
-        } catch (error) {
-          logger.warn("Calculation skipped", {
-            query: filters.query,
-            error: String(error),
-          });
-        }
-      }
-    }
-
-    if (
-      includeLocal &&
-      filters.categories.includes("Action.OpenUrl") &&
-      filters?.query
-    ) {
-      // スキームなしの URL なら、開く行を先頭に出す（検索の行はサジェスト側にそのまま残る）
-      const action = deps.actionService.openUrl({ query: filters.query });
-      if (action) headResults.push(action);
+    if (includeLocal && filters?.query) {
+      headResults.push(...buildIntentRows(deps, filters, intent));
     }
 
     // よく選ぶ結果の加点は、検索語があってタブ・ブックマーク・履歴を探すときだけ使う

@@ -2,12 +2,25 @@
  * Action Service Types -
  */
 
-export type Kind = "Action.Calculation" | "Action.OpenUrl";
+/**
+ * 入力から先頭に出す行（操作の行）の種類
+ *
+ * - `Action.Calculation`: 計算・単位の換算の結果（選ぶとコピー）
+ * - `Action.OpenUrl`: スキームなしの URL を開く
+ * - `Action.Command`: コマンドを実行する（`>` のコマンドモード #330 などが作る）
+ * - `Action.Copy`: 値をコピーする（開発者向けの変換 #341・時差の換算 #340 などが作る）
+ */
+export type Kind =
+  | "Action.Calculation"
+  | "Action.OpenUrl"
+  | "Action.Command"
+  | "Action.Copy";
 
 export interface Action<T extends Kind> {
   id: string;
   type: T;
   title: string;
+  /** 開く先。コマンド・コピーの行は開く先が無いので空文字 */
   url: string;
   data: ActionData<T>;
 }
@@ -15,6 +28,8 @@ export interface Action<T extends Kind> {
 export type ActionDataMap = {
   "Action.Calculation": ActionCalculationData;
   "Action.OpenUrl": ActionOpenUrlData;
+  "Action.Command": ActionCommandData;
+  "Action.Copy": ActionCopyData;
 };
 
 export type ActionData<T extends Kind> = ActionDataMap[T];
@@ -33,10 +48,73 @@ export interface ActionOpenUrlData {
   url: string;
 }
 
+export interface ActionCommandData {
+  /** 実行するコマンドの id（command サービスの COMMANDS のキー） */
+  commandId: string;
+  /** 行に出す名前（翻訳済み） */
+  label: string;
+}
+
+export interface ActionCopyData {
+  /** コピーする値 */
+  value: string;
+  /** 値の説明（翻訳済み。例 "UUID"・"Base64"） */
+  label: string;
+}
+
 export interface CalculationRequest {
   expression: string;
 }
 
 export interface OpenUrlRequest {
   query: string;
+}
+
+export interface CommandActionRequest {
+  commandId: string;
+  label: string;
+}
+
+export interface CopyActionRequest {
+  value: string;
+  label: string;
+}
+
+/** 予約した語で始まる入力の、変換の種類（#341） */
+export type UtilityName = "uuid" | "b64" | "b64d" | "url" | "urld" | "unix";
+
+/**
+ * 入力の解釈（parseQueryIntent の結果）。上の種類ほど先に判定する。
+ *
+ * - `command`: `>` で始まる。`query` は `>` の後ろ（#330）
+ * - `keyword`: 最初の語が登録したキーワードで、続けて空白と文字がある（#333）
+ * - `site`: `site:<ドメイン>` を含む。`query` はその語を除いた文字（#335）
+ * - `utility`: 予約した語で始まる。`argument` は語の後ろ（#341）
+ * - `color`: 色コードだけ（#341）
+ * - `timeZone`: 「時刻 タイムゾーン in/to タイムゾーン」（#340）
+ * - `calculation`: 数式・単位の換算
+ * - `url`: スキームなしの URL
+ * - `text`: どれでもない（ふつうの検索）。空の入力もここ
+ */
+export type QueryIntent =
+  | { kind: "command"; query: string }
+  | { kind: "keyword"; keyword: string; query: string }
+  | { kind: "site"; domain: string; query: string }
+  | { kind: "utility"; name: UtilityName; argument: string }
+  | { kind: "color"; value: string }
+  | { kind: "timeZone"; time: string; from: string; to: string }
+  | { kind: "calculation"; expression: string }
+  | { kind: "url"; input: string; url: string }
+  | { kind: "text"; query: string };
+
+export type QueryIntentKind = QueryIntent["kind"];
+
+export interface ParseQueryIntentOptions {
+  /** 登録したキーワード（#333）。大文字小文字は区別しない。既定は空 */
+  keywords?: readonly string[];
+  /**
+   * 既知のタイムゾーンか（#340）。既定はどれも既知でない（時差の換算は出ない）
+   * @param name - 入力されたタイムゾーンの名前（例 "JST"・"Asia/Tokyo"）
+   */
+  isKnownTimeZone?: (name: string) => boolean;
 }

@@ -18,10 +18,15 @@
     "switchToTab": "タブに切り替え",
     "copyResult": "結果をコピー",
     "openUrl": "URLを開く",
+    "runCommand": "コマンドを実行",
+    "copy": "コピー",
     "changeTo": "切り替える",
     "closeTab": "タブを閉じる",
     "restoreTab": "タブを復元",
     "restoreWindow": "ウィンドウを復元"
+  },
+  "commands": {
+    "openShortcutSettings": "キーボードショートカットの設定を開く"
   },
   "searchTypes": {
     "tab": "タブ"

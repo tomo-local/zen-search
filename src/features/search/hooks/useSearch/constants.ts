@@ -13,6 +13,8 @@ export const defaultCategories: Kind[] = [
   "Suggestion",
   "Action.Calculation",
   "Action.OpenUrl",
+  "Action.Command",
+  "Action.Copy",
 ];
 
 /** 初期状態 */

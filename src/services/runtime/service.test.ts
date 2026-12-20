@@ -166,3 +166,49 @@ describe("runtimeService setters", () => {
     });
   });
 });
+
+describe("runtimeService.runCommand", () => {
+  beforeEach(() => {
+    stubChrome(false);
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    sendMessage.mockReset();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("sends the command id to the background", async () => {
+    sendMessage.mockResolvedValue({
+      type: MessageType.RUN_COMMAND,
+      result: true,
+    });
+
+    await runtimeService.runCommand({ commandId: "openShortcutSettings" });
+
+    expect(sendMessage).toHaveBeenCalledWith({
+      type: MessageType.RUN_COMMAND,
+      commandId: "openShortcutSettings",
+    });
+  });
+
+  it("rejects when the background replies with false", async () => {
+    sendMessage.mockResolvedValue({
+      type: MessageType.RUN_COMMAND,
+      result: false,
+    });
+
+    await expect(
+      runtimeService.runCommand({ commandId: "missing" }),
+    ).rejects.toThrow("Failed to run command");
+  });
+
+  it("rejects when the message cannot be sent", async () => {
+    sendMessage.mockRejectedValue(new Error("disconnected"));
+
+    await expect(
+      runtimeService.runCommand({ commandId: "openShortcutSettings" }),
+    ).rejects.toThrow("Failed to run command");
+  });
+});

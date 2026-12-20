@@ -97,3 +97,21 @@ export interface ShortcutHelpOptions {
   /** Emacs 風のキー操作（Ctrl+N / Ctrl+P）がオンかどうか */
   emacsBindingsEnabled: boolean;
 }
+
+/**
+ * キー操作の一覧の1行の定義（constants.ts の SHORTCUT_HELP に並べる）
+ *
+ * keys は Mac かどうかで変わるときは関数にする。when が false の行は載せない
+ * （今の設定で実際に効くキーだけを載せる）。
+ */
+export interface ShortcutHelpItemDefinition {
+  keys: string[] | ((options: ShortcutHelpOptions) => string[]);
+  descriptionKey: string;
+  when?: (options: ShortcutHelpOptions) => boolean;
+}
+
+/** キー操作の一覧のまとまりの定義 */
+export interface ShortcutHelpSectionDefinition {
+  titleKey: string;
+  items: ShortcutHelpItemDefinition[];
+}

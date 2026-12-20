@@ -1,11 +1,12 @@
 /**
- * useSelectResult - 結果を選んだときの動き（切り替え・開く・計算の結果のコピー）を管理するhook
+ * useSelectResult - 結果を選んだときの動き（切り替え・開く・値のコピー・コマンドの実行）を管理するhook
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import useControlTab from "@/features/search/hooks/useControlTab";
 import {
   isCalculationResult,
+  isCommandResult,
   isSessionResult,
   isTabResult,
   type Kind,
@@ -13,7 +14,12 @@ import {
 } from "@/services/result/types";
 import { runtimeService } from "@/services/runtime";
 import type { OpenDisposition } from "@/services/tab/types";
-import { planSelect, planUsageRecord, shouldCloseView } from "./helper";
+import {
+  copyValueOf,
+  planSelect,
+  planUsageRecord,
+  shouldCloseView,
+} from "./helper";
 
 /** 「コピーしました」を見せてから閉じるまでの時間（ミリ秒） */
 export const COPIED_NOTICE_MS = 700;
@@ -75,12 +81,24 @@ export default function useSelectResult({
         return;
       }
 
+      if (plan.action === "runCommand") {
+        if (!isCommandResult(result)) return;
+        closeView();
+        runtimeService
+          .runCommand({ commandId: result.data.commandId })
+          .catch((error) => {
+            console.error("Failed to run command:", error);
+          });
+        return;
+      }
+
       if (plan.action === "copy") {
-        if (!isCalculationResult(result)) return;
+        const value = copyValueOf(result);
+        if (value === null) return;
         copyingRef.current = true;
         // ユーザーの操作の中（await より前）で呼ぶ。拡張のページでは操作の中なら clipboardWrite の権限は要らない
         navigator.clipboard
-          .writeText(String(result.data.result))
+          .writeText(value)
           .then(() => {
             setCopied(true);
             timerRef.current = setTimeout(() => {
@@ -94,9 +112,10 @@ export default function useSelectResult({
             }, COPIED_NOTICE_MS);
           })
           .catch((error) => {
-            // コピーできなかったときは、今まで通り式を検索するページを開く
-            console.error("Failed to copy calculation result:", error);
+            console.error("Failed to copy value:", error);
             copyingRef.current = false;
+            // 計算の結果は、今まで通り式を検索するページを開く。開く先の無い行は何もしない
+            if (!isCalculationResult(result)) return;
             closeView();
             createTab(result.url);
           });

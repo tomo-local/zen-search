@@ -13,6 +13,7 @@ Orchestrate multiple infrastructure services to fulfill a single use case.
 | Service | Responsibility |
 | --- | --- |
 | `result` | Aggregates results from all source services in parallel, applies fuzzy search, merges duplicate pages (tab > bookmark > history), ranks by usage, and returns a unified result list |
+| `command` | Runs commands chosen from the search box (`Action.Command` rows). Holds the command registry (`COMMANDS`) and calls infrastructure services such as `tab` |
 
 ### Domain Services
 
@@ -20,7 +21,7 @@ Encapsulate pure business logic with no dependency on Chrome APIs or external sy
 
 | Service | Responsibility |
 | --- | --- |
-| `action` | Detect and evaluate mathematical expressions via mathjs. Currently handles only calculation, but is designed to grow into an orchestrator (similar to `result`) as more action types are added. |
+| `action` | Interpret the query (`parseQueryIntent`: command, keyword, `site:`, utility, time zone, calculation, URL or plain text, in that order) and build the action rows shown at the head of the results (calculation via mathjs, open URL, command, copy). Designed to grow into an orchestrator (similar to `result`) as more action types are added. |
 
 ### Infrastructure Services
 
@@ -54,7 +55,17 @@ UI
                      ├─ sessionService.query()
                      ├─ suggestionService.query()
                      ├─ usageService.getEntries()
-                     └─ actionService.calculate()
+                     └─ actionService.parseIntent() → calculate() / openUrl()
+```
+
+### Run a command
+
+```
+UI
+ └─ runtimeService.runCommand()
+      └─ sendMessage(RUN_COMMAND)
+           └─ background router
+                └─ commandService.run() ← looks up COMMANDS, then calls tab etc.
 ```
 
 ### Write (tab operations)

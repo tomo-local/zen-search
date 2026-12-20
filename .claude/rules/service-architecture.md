@@ -31,7 +31,7 @@ The migration is done: UI code calls no service other than `runtimeService`.
 | `runtime` | ✅ correct   | `runtimeService` in the search / settings / theme hooks and `popup/main.tsx`, `sidepanel/main.tsx`         |
 | `storage` | ✅ correct   | Only pure helpers and types (`SyncStorageKey`, `getDefault*`, `isValid*`); reads/writes go through runtime |
 | `result`  | ✅ correct   | Only types and pure type guards (`isTabResult`, `isActionResult`)                                          |
-| others    | ✅ type-only | `content`, `tab`, `bookmark`, `history`, `suggestion`, `action`, `session`, `usage` (types or not imported) |
+| others    | ✅ type-only | `content`, `tab`, `bookmark`, `history`, `suggestion`, `action`, `session`, `usage`, `command` (types or not imported) |
 
 Do not add direct service calls to UI code — route through `runtime` instead.
 
@@ -43,7 +43,7 @@ Services in `src/services/` fall into three layers:
 
 | Layer              | Services                                                                    | Characteristics                                           |
 | ------------------ | --------------------------------------------------------------------------- | --------------------------------------------------------- |
-| **Application**    | `result`, `action` (future)                                                 | Orchestrate multiple services; no direct Chrome API calls |
+| **Application**    | `result`, `command`, `action` (future)                                      | Orchestrate multiple services; no direct Chrome API calls |
 | **Infrastructure** | `tab`, `bookmark`, `history`, `suggestion`, `storage`, `content`, `runtime` | Wrap Chrome APIs or external systems; no business logic   |
 | **Domain**         | `action` (current)                                                          | Pure logic; no Chrome API or network dependency           |
 
@@ -61,7 +61,7 @@ Each service in `src/services/` has a single, well-defined responsibility. Follo
 
 - Calls Tab / Bookmark / History / Suggestion / Action in parallel via `Promise.allSettled()`
 - Distributes the requested count evenly across services
-- Prepends Action (calculation / open URL) results at the top
+- Prepends action rows at the top: classifies the query once at the start of `query` with `actionService.parseIntent` and builds rows per intent kind in `INTENT_ROWS` (see "Query intent" in `architecture.md`)
 - Applies Fuse.js fuzzy search (threshold: 0.4) over title + url fields and attaches the Fuse `score` to each result
 - `filters.scope` limits the query to `"local"` (Tab / Bookmark / History / Session / actions) or `"suggestion"`; omitted means both. `categories` is always the full list so per-source counts do not change. The UI queries both scopes separately and merges them by score (`mergeResultParts`), which gives the same order as one query over everything
 - Merges duplicate pages (`normalizeUrl` in `services/core/url.ts`: no fragment, no trailing slash, query kept) across Tab / Bookmark / History, keeping Tab > Bookmark > History. Merged after Fuse filtering (only matched rows); the kept rows take the position and score of the group's first (best) row, so the list stays sorted. All tabs are kept; Session / Suggestion / actions (calculation, open URL) are never merged
@@ -116,12 +116,26 @@ Each service in `src/services/` has a single, well-defined responsibility. Follo
 
 **Interface:** `src/services/action/interface.ts`
 
-**Role:** Detect and evaluate actions shown at the head of the results. Designed to grow into an orchestrator (similar to `result`) as more action types are added.
+**Role:** Interpret the query and build the action rows shown at the head of the results. Designed to grow into an orchestrator (similar to `result`) as more action types are added.
+
+- `parseIntent` (`intent.ts`, pure, no mathjs): classifies the query in a fixed order — command, keyword, `site:`, utility / color, time zone, calculation, URL, text. Shape checks for calculation and URL live in `detect.ts` (no mathjs) so the UI can import the classifier later
 
 - `Action.Calculation`: uses `mathjs` to evaluate the query only when the whole input is a math expression, or a unit conversion of the form `<number> <unit> (to|in) <unit>` (e.g. `10 inch to cm`). A unit conversion is shown only when mathjs returns a Unit; the result is formatted with 6 significant digits (`"25.4 cm"`). Currencies are not supported. The result URL links to `https://www.google.com/search?q={expr}`; id is `calculation-<expr>`
 - `Action.OpenUrl`: when the query looks like a URL typed without a scheme (`github.com`, `example.co.jp/path`, `localhost:3000`, IPv4), returns a row that opens it with `https://` added (`http://` for localhost and IPv4). Domains must end in a TLD from `KNOWN_TLDS` (`constants.ts`), which leaves out file extensions such as `js`, `md`, `py`. The search row from suggestions is kept, so both "open" and "search" are shown; id is `open-url-<url>`
+- `Action.Command`: `command({ commandId, label })` returns a row that runs a command from the `command` service; id is `command-<commandId>`, `url` is empty
+- `Action.Copy`: `copy({ value, label })` returns a row that copies `value`; id is `copy-<label>-<value>`, `url` is empty
 - In `result`, action categories count as one source when the count is divided per category
 - **Future:** each action type will be extracted to `handlers/` (e.g., `handlers/calculation.ts`, `handlers/conversion.ts`); `service.ts` will become an orchestrator
+
+### command
+
+**Interface:** `src/services/command/interface.ts`
+
+**Role:** Run commands chosen from the search box (background only).
+
+- The registry is `COMMANDS` in `constants.ts` (`{ id, labelKey, run(deps) }`); `run` gets the injected services (`tab` for now)
+- `run({ commandId })` rejects for an unknown id or when the command fails; the router replies `RUN_COMMAND` with `false`
+- `list()` returns `{ id, labelKey }` without the run functions
 
 ### content
 
@@ -170,5 +184,5 @@ Each service in `src/services/` has a single, well-defined responsibility. Follo
 - Sends typed messages via `chrome.runtime.sendMessage` using `MessageType` enum
 - Wraps errors in `RuntimeServiceError`
 - `openContent` falls back to `contentService.open` if message delivery fails; `closeContent` calls `contentService.close` directly
-- Setters (`setTheme`, `setViewMode`, `setSearchEngines`, `setSuggestionsEnabled`, `setEmacsBindingsEnabled`) and `clearUsage` / `restoreSession` reject when the background replies with `result: false`, so callers can roll back
+- Setters (`setTheme`, `setViewMode`, `setSearchEngines`, `setSuggestionsEnabled`, `setEmacsBindingsEnabled`) and `clearUsage` / `restoreSession` / `runCommand` reject when the background replies with `result: false`, so callers can roll back
 - Add new message types to `MessageType` in `types.ts`, then handle in `background/router/message.ts`
