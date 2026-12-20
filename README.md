@@ -30,7 +30,6 @@ Zen Search puts everything in one keyboard-driven popup. One shortcut, one searc
 - **Side panel mode** — Pin the search panel to your browser sidebar for persistent access
 - **Light / dark / system theme** — Matches your OS preference or set it manually
 - **Searches in your browser** — Tabs, bookmarks and history are searched locally. What you type is sent to your chosen search engine for suggestions, and site domains are sent to Google to fetch icons
-- **Chrome and Firefox** — Works on both major browsers
 - **Lightweight** — Minimal footprint; no impact on browsing performance
 
 ---
@@ -38,8 +37,6 @@ Zen Search puts everything in one keyboard-driven popup. One shortcut, one searc
 ## Install
 
 **Chrome:** [Install from Chrome Web Store](https://chromewebstore.google.com/detail/zen-search/cglbkdhmcchklmmhcoekgfmalocmaabl)
-
-**Firefox:** Build from source with `pnpm build:firefox` (see [Local Development](#local-development))
 
 ### Usage
 
@@ -115,8 +112,7 @@ src/
 
 3. Start the development server:
    ```bash
-   pnpm dev        # Chrome
-   pnpm dev:firefox  # Firefox
+   pnpm dev
    ```
 
 4. Load the unpacked extension in your browser.
@@ -125,9 +121,7 @@ src/
 
 ```bash
 pnpm dev           # Start dev server (Chrome)
-pnpm dev:firefox   # Start dev server (Firefox)
 pnpm build         # Build for Chrome
-pnpm build:firefox # Build for Firefox
 pnpm check         # Biome lint + format (auto-fix)
 pnpm compile       # TypeScript type check
 pnpm storybook     # Run Storybook on port 6006
