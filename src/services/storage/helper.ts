@@ -2,6 +2,7 @@
  * Storage Helper - Chrome storage関連のヘルパー関数
  */
 
+import { UTILITY_NAMES } from "@/services/action/intent";
 import type {
   SearchEngineValue,
   SearchKeywordValue,
@@ -200,6 +201,35 @@ export const isValidSearchKeyword = (
     isValidSearchKeywordUrl(url)
   );
 };
+
+/**
+ * キーワードとして選べない語か（大文字小文字は区別しない）
+ *
+ * - 予約した語（UTILITY_NAMES。開発者向けの変換 #341 で使う）。キーワードはそれより先に
+ *   判定されるので、登録すると変換が使えなくなる
+ * - `site:` を含むもの（#335 の絞り込みと取り違えない）
+ * - `>` で始まるもの（コマンドモード #330 と取り違えない）
+ */
+export const isReservedSearchKeyword = (keyword: string): boolean => {
+  const lower = keyword.toLowerCase();
+  return (
+    (UTILITY_NAMES as readonly string[]).includes(lower) ||
+    lower.includes("site:") ||
+    /^[>＞]/.test(lower)
+  );
+};
+
+/**
+ * 保存してよい一覧か（isValidSearchKeywords に加えて、予約した語を含まない）
+ *
+ * 読むときは isValidSearchKeywords だけを使う。予約した語が後から増えても、
+ * 同期済みの一覧が丸ごと既定に戻らないようにするため（その行は検索で使われないだけ）。
+ */
+export const isSavableSearchKeywords = (
+  value: unknown,
+): value is SearchKeywordValue[] =>
+  isValidSearchKeywords(value) &&
+  !value.some((k) => isReservedSearchKeyword(k.keyword));
 
 /**
  * キーワード検索の一覧のバリデーション

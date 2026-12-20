@@ -5,6 +5,8 @@ export {
   getDefaultSuggestionsEnabled,
   getDefaultTheme,
   getDefaultViewMode,
+  isReservedSearchKeyword,
+  isSavableSearchKeywords,
   isValidEmacsBindingsEnabled,
   isValidSearchEngines,
   isValidSearchKeyword,

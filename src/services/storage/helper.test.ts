@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { UTILITY_NAMES } from "@/services/action/intent";
 import {
   getDefaultSearchKeywords,
+  isReservedSearchKeyword,
+  isSavableSearchKeywords,
   isValidSearchKeywords,
   isValidSearchKeywordUrl,
 } from "./helper";
@@ -31,6 +34,36 @@ describe("isValidSearchKeywordUrl", () => {
     ["%s", false],
   ])("%s -> %s", (url, expected) => {
     expect(isValidSearchKeywordUrl(url)).toBe(expected);
+  });
+});
+
+describe("isReservedSearchKeyword", () => {
+  it("rejects every utility name, in any case", () => {
+    for (const name of UTILITY_NAMES) {
+      expect(isReservedSearchKeyword(name.toUpperCase())).toBe(true);
+    }
+  });
+
+  it.each([">gh", "＞gh", "site:", "mysite:x"])("rejects %s", (keyword) => {
+    expect(isReservedSearchKeyword(keyword)).toBe(true);
+  });
+
+  it("accepts an ordinary keyword", () => {
+    expect(isReservedSearchKeyword("gh")).toBe(false);
+  });
+});
+
+describe("isSavableSearchKeywords", () => {
+  const gh = { keyword: "gh", name: "GitHub", url: "https://github.com/?q=%s" };
+
+  it("refuses a list with a reserved word but reading still accepts it", () => {
+    const list = [gh, { ...gh, keyword: UTILITY_NAMES[0] ?? "uuid" }];
+    expect(isSavableSearchKeywords(list)).toBe(false);
+    expect(isValidSearchKeywords(list)).toBe(true);
+  });
+
+  it("accepts the defaults", () => {
+    expect(isSavableSearchKeywords(getDefaultSearchKeywords())).toBe(true);
   });
 });
 

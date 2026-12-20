@@ -147,7 +147,7 @@
     "edit": "$1 を編集",
     "delete": "$1 を削除",
     "errors": {
-      "keywordRequired": "キーワードを入れてください(32 文字まで。> で始めない)。",
+      "keywordRequired": "キーワードを入れてください(32 文字まで)。",
       "keywordHasSpace": "キーワードに空白は使えません。",
       "keywordReserved": "この語は予約されています。別のキーワードにしてください。",
       "keywordTaken": "このキーワードはもう使われています。",

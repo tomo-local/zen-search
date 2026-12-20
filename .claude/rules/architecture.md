@@ -92,7 +92,7 @@ Current persisted keys (`chrome.storage.sync`, `SyncStorageKey` in `src/services
 | `emacsBindingsEnabled` | `boolean`             |
 | `searchKeywords`       | `SearchKeywordValue[]` (`{ keyword, name, url }`, #333) |
 
-`searchKeywords`: `undefined` or an invalid value falls back to the defaults (`gh` `yt` `w` `npm` `mdn`); an empty array is kept (the user deleted every keyword). `storageService.setSearchKeywords` validates the list (keyword without spaces and not starting with `>`, unique case-insensitively, name not empty, URL http(s) with `%s`, at most 50). The settings form also rejects the reserved utility words (`UTILITY_NAMES`). When it changes, the background broadcasts `INVALIDATE_CACHE` with kind `Keyword` so an open popup re-runs the local query.
+`searchKeywords`: `undefined` or an invalid value falls back to the defaults (`gh` `yt` `w` `npm` `mdn`); an empty array is kept (the user deleted every keyword). `storageService.setSearchKeywords` validates the list (keyword without spaces, unique case-insensitively, name not empty, URL http(s) with `%s`, at most 50) and refuses reserved keywords: `isReservedSearchKeyword` (a `UTILITY_NAMES` word, anything containing `site:`, or starting with `>`), shared with the settings form. Reading only checks the shape, so a word that becomes reserved later does not reset a synced list (that row just never matches). When it changes, the background broadcasts `INVALIDATE_CACHE` with kind `Keyword` so an open popup re-runs the local query.
 
 The selection history for ranking is not a setting: it lives in `chrome.storage.local` under `selectionHistory` (never synced) and is owned by the `usage` service.
 

@@ -2,8 +2,8 @@
  * キーワード検索の設定（#333）の入力を確かめる
  */
 
-import { UTILITY_NAMES } from "@/services/action/intent";
 import {
+  isReservedSearchKeyword,
   isValidSearchKeywordUrl,
   SEARCH_KEYWORD_LIMITS,
   type SearchKeywordValue,
@@ -38,8 +38,8 @@ export const normalizeDraft = (
 /**
  * 入力を確かめる
  *
- * - キーワードは空白を含まず、`>` で始まらない（コマンドモードと取り違えない）
- * - 予約した語（`uuid`・`url` など。開発者向けの変換で使う）は選べない
+ * - キーワードは空白を含まない
+ * - 予約した語（UTILITY_NAMES）・`site:` を含む語・`>` で始まる語は選べない（isReservedSearchKeyword）
  * - ほかのキーワードと重ならない（大文字小文字は区別しない）
  * - URL は http(s) で `%s` を含む
  * @param draft - 入力欄の値
@@ -56,13 +56,13 @@ export function validateDraft(
   if (editingIndex === null && keywords.length >= SEARCH_KEYWORD_LIMITS.count) {
     return "tooMany";
   }
-  if (!keyword || /^[>＞]/.test(keyword)) return "keywordRequired";
-  if (/\s/.test(keyword)) return "keywordHasSpace";
-  if (keyword.length > SEARCH_KEYWORD_LIMITS.keyword) return "keywordRequired";
-  const lower = keyword.toLowerCase();
-  if ((UTILITY_NAMES as readonly string[]).includes(lower)) {
-    return "keywordReserved";
+  if (!keyword || keyword.length > SEARCH_KEYWORD_LIMITS.keyword) {
+    return "keywordRequired";
   }
+  if (/\s/.test(keyword)) return "keywordHasSpace";
+  // 予約した語・`site:` を含む語・`>` で始まる語（storage の判定と同じ）
+  if (isReservedSearchKeyword(keyword)) return "keywordReserved";
+  const lower = keyword.toLowerCase();
   if (
     keywords.some(
       (k, i) => i !== editingIndex && k.keyword.toLowerCase() === lower,

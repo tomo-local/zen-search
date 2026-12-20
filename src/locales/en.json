@@ -152,7 +152,7 @@
     "edit": "Edit $1",
     "delete": "Delete $1",
     "errors": {
-      "keywordRequired": "Enter a keyword (up to 32 characters, not starting with >).",
+      "keywordRequired": "Enter a keyword (up to 32 characters).",
       "keywordHasSpace": "The keyword cannot contain spaces.",
       "keywordReserved": "This word is reserved. Choose another keyword.",
       "keywordTaken": "This keyword is already used.",

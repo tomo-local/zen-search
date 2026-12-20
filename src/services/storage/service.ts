@@ -12,6 +12,7 @@ import {
   getDefaultSuggestionsEnabled,
   getDefaultTheme,
   getDefaultViewMode,
+  isSavableSearchKeywords,
   isValidEmacsBindingsEnabled,
   isValidSearchEngines,
   isValidSearchKeywords,
@@ -148,7 +149,7 @@ const getSearchKeywords = async (): Promise<Type.SearchKeywordValue[]> => {
 const setSearchKeywords = async (
   keywords: Type.SearchKeywordValue[],
 ): Promise<boolean> => {
-  if (!isValidSearchKeywords(keywords)) {
+  if (!isSavableSearchKeywords(keywords)) {
     throw new StorageServiceError("Invalid search keywords");
   }
   try {

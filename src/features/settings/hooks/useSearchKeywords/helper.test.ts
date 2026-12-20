@@ -33,7 +33,12 @@ describe("validateDraft", () => {
     {
       name: "a keyword starting with >",
       over: { keyword: ">x" },
-      error: "keywordRequired",
+      error: "keywordReserved",
+    },
+    {
+      name: "a keyword containing site:",
+      over: { keyword: "site:x" },
+      error: "keywordReserved",
     },
     {
       name: "a keyword with a space",
