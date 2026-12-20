@@ -63,7 +63,7 @@ Chrome extension built with [WXT](https://wxt.dev/) + React 19 + TypeScript + Ta
 
 `omnibox: { keyword: "z" }` in `wxt.config.ts` (no permission, no install warning). `src/entrypoints/background/router/omnibox.ts` holds the logic as `createOmniboxHandlers(deps)` (unit-tested with mocks); `background/index.ts` registers `chrome.omnibox.onInputChanged` / `onInputEntered` synchronously.
 
-- `onInputChanged` runs `resultService.query` with `scope: "local"` and categories `Action.OpenUrl` / `Tab` / `Bookmark` / `History` (no suggestion fetch, no network). The top result becomes the default suggestion, the next 6 are listed. Rows without a URL are dropped; titles and URLs are XML-escaped. Answers to an older input are ignored.
+- `onInputChanged` runs `resultService.query` with `scope: "local"` and categories `Action.OpenUrl` / `Tab` / `Bookmark` / `History` / `ChromePage` (no suggestion fetch, no network). The top result becomes the default suggestion, the next 6 are listed. Rows without a URL are dropped; titles and URLs are XML-escaped. Answers to an older input are ignored.
 - `onInputEntered`: a picked suggestion (its `content` is the URL) opens that result; an absolute http(s) URL that is not remembered (the service worker may have restarted) opens as is; typed text re-runs the query and opens the top result; nothing found → `suggestionService.directSearch` with the first engine. Tab results switch to the tab; others open with the disposition (`currentTab` / `newForegroundTab` → `foreground` / `newBackgroundTab` → `background`). Selections from the address bar are not recorded in the usage history.
 
 ## Help (shortcut list)

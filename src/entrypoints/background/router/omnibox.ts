@@ -32,6 +32,8 @@ export const OMNIBOX_CATEGORIES: Kind[] = [
   "Tab",
   "Bookmark",
   "History",
+  // Chrome のページ（chrome://settings など）。一覧は拡張の中にあり、通信しない
+  "ChromePage",
 ];
 
 // 結果をソースごとに数件ずつ取る（Fuse の並べ替えの後で候補の数に絞る）

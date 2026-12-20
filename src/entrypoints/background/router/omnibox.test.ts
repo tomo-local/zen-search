@@ -121,12 +121,18 @@ describe("toOpenDisposition", () => {
 });
 
 describe("omniboxFilters", () => {
-  it("asks for local tabs, bookmarks, history and open-URL rows only", () => {
+  it("asks for local tabs, bookmarks, history, Chrome pages and open-URL rows only", () => {
     expect(omniboxFilters("react")).toEqual(
       expect.objectContaining({
         query: "react",
         scope: "local",
-        categories: ["Action.OpenUrl", "Tab", "Bookmark", "History"],
+        categories: [
+          "Action.OpenUrl",
+          "Tab",
+          "Bookmark",
+          "History",
+          "ChromePage",
+        ],
       }),
     );
   });
