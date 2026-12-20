@@ -59,14 +59,6 @@ export default function SearchInput({
   const { t } = useTranslation();
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
-    if (e.key === "/") {
-      e.preventDefault();
-      onChange?.({
-        target: { value: `${value}` },
-      } as React.ChangeEvent<HTMLInputElement>);
-      return;
-    }
-
     if (e.key === "Escape") {
       e.preventDefault();
       onEscapeKeyDown?.(e);
