@@ -17,7 +17,8 @@ import type { Window } from "./types";
 export const formatWindowTitle = (title: string, tabCount: number): string => {
   const others = tabCount - 1;
   if (others < 1) return title;
-  return i18n.t("windows.title", others, [title, String(others)]);
+  // 題名は翻訳に渡さない（" | " を含む題名で、複数形の切り分けが壊れないように）
+  return `${title} ${i18n.t("windows.others", others)}`;
 };
 
 /**

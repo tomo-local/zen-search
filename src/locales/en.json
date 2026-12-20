@@ -52,9 +52,9 @@
     }
   },
   "windows": {
-    "title": {
-      "1": "$1 and 1 more tab",
-      "n": "$1 and $2 more tabs"
+    "others": {
+      "1": "and 1 more tab",
+      "n": "and $1 more tabs"
     },
     "number": "Window $1",
     "current": "Current window",

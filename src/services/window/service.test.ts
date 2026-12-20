@@ -2,8 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/shared/lib/i18n", () => ({
   i18n: {
-    t: (key: string, count: number, subs: string[]) =>
-      `${key}:${count}:${subs.join(",")}`,
+    t: (key: string, count: number) => `${key}:${count}`,
   },
 }));
 
@@ -66,10 +65,20 @@ describe("windowService", () => {
     expect(result).toMatchObject({
       id: "window-2",
       type: "Window",
-      title: "windows.title:2:GitHub,2",
+      title: "GitHub windows.others:2",
       url: "https://t2.test/",
       data: { id: 2, activeTabId: 2, activeTabTitle: "GitHub", tabCount: 3 },
     });
+  });
+
+  it("keeps a title containing the plural separator out of the translation", async () => {
+    getAll.mockResolvedValue([
+      window(2, [tab(1, { active: true, title: "Array | MDN" }), tab(2)]),
+    ]);
+
+    const [result] = await windowService.query({});
+
+    expect(result?.title).toBe("Array | MDN windows.others:1");
   });
 
   it("uses only the active tab title for a window with one tab", async () => {
