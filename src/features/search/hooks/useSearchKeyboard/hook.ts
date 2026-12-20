@@ -22,8 +22,9 @@
  */
 
 import { useCallback, useMemo } from "react";
+import type { Result } from "@/services/result/types";
 import { DEFAULT_OPTIONS } from "./constants";
-import { debounce } from "./helper";
+import { debounce, indexAfterRemoval } from "./helper";
 import type {
   UseSearchKeyboardOptions,
   UseSearchKeyboardParams,
@@ -38,12 +39,30 @@ export default function useSearchKeyboard(
   options: UseSearchKeyboardOptions = {},
 ): UseSearchKeyboardReturn {
   const opts = { ...DEFAULT_OPTIONS, ...options };
-  const { results, isComposing, onSelect, onTab, onBackspace, onEscape } =
-    params;
+  const {
+    results,
+    isComposing,
+    onSelect,
+    onTab,
+    onBackspace,
+    onCloseTab,
+    onEscape,
+  } = params;
 
   const navigation = useNavigationKey(
     { resultsLength: results.length, isComposing },
     opts,
+  );
+
+  // タブ行を閉じる。選択位置を同じ index（末尾なら一つ前）に保ってから呼び出し元に任せる
+  const { selectedIndex: currentIndex, setSelectedIndex: setIndex } =
+    navigation;
+  const handleCloseTab = useCallback(
+    (result: Result<"Tab">, index: number) => {
+      setIndex(indexAfterRemoval(currentIndex, index, results.length - 1));
+      onCloseTab?.(result, index);
+    },
+    [currentIndex, setIndex, results.length, onCloseTab],
   );
 
   const submit = useSubmitKey(
@@ -54,6 +73,7 @@ export default function useSearchKeyboard(
       onSelect,
       onTab,
       onBackspace,
+      onCloseTab: onCloseTab ? handleCloseTab : undefined,
     },
     opts,
   );
@@ -67,7 +87,12 @@ export default function useSearchKeyboard(
     selectedIndex,
     listRef,
   } = navigation;
-  const { handleEnterKey, handleTabKey, handleBackspaceKey } = submit;
+  const {
+    handleEnterKey,
+    handleTabKey,
+    handleBackspaceKey,
+    handleCloseTabKey,
+  } = submit;
   const { handleEscapeKey } = escapeKey;
 
   const handleKeyDownRaw = useCallback(
@@ -77,6 +102,7 @@ export default function useSearchKeyboard(
       handleEnterKey(e);
       handleTabKey(e);
       handleBackspaceKey(e);
+      handleCloseTabKey(e);
     },
     [
       handleNavigationKey,
@@ -84,6 +110,7 @@ export default function useSearchKeyboard(
       handleEnterKey,
       handleTabKey,
       handleBackspaceKey,
+      handleCloseTabKey,
     ],
   );
 
@@ -103,6 +130,8 @@ export default function useSearchKeyboard(
     handleEnterKey,
     handleTabKey,
     handleBackspaceKey,
+    handleCloseTabKey,
+    handleCloseTab,
     handleEscapeKey,
     handleKeyDown,
   };

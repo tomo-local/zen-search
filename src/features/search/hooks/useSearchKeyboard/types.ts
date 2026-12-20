@@ -67,6 +67,10 @@ export interface UseSearchKeyboardReturn {
   handleTabKey: KeyboardEventHandler;
   /** Backspaceキーのハンドラー */
   handleBackspaceKey: KeyboardEventHandler;
+  /** 選択中のタブを閉じるキー（Shift+Delete）のハンドラー */
+  handleCloseTabKey: KeyboardEventHandler;
+  /** タブ行を閉じる（× ボタン用）。選択位置を保ってから onCloseTab を呼ぶ */
+  handleCloseTab: (result: Result<"Tab">, index: number) => void;
   /** Escapeキーのハンドラー */
   handleEscapeKey: KeyboardEventHandler;
   /** すべてのキーイベントを統合したハンドラー */
@@ -85,6 +89,8 @@ export interface UseSearchKeyboardParams {
   onTab?: () => void;
   /** Backspaceキー押下時のコールバック */
   onBackspace?: () => void;
+  /** 選択中のタブ行を閉じるキー押下時のコールバック */
+  onCloseTab?: (result: Result<"Tab">, index: number) => void;
   /** Escapeキー押下時のコールバック */
   onEscape?: () => void;
 }

@@ -1,5 +1,6 @@
 import ArrowLongRightIcon from "@heroicons/react/16/solid/ArrowLongRightIcon";
 import WindowIcon from "@heroicons/react/16/solid/WindowIcon";
+import XMarkIcon from "@heroicons/react/16/solid/XMarkIcon";
 import clsx from "clsx";
 import type React from "react";
 import { useMemo } from "react";
@@ -17,9 +18,16 @@ export type TabItemProps = Pick<ButtonItemProps, "onClick" | "selected"> & {
   item: {
     data: TabData;
   };
+  /** タブを閉じる。渡されたときだけ × ボタンを出す */
+  onCloseTab?: () => void;
 };
 
-const TabItem: React.FC<TabItemProps> = ({ item, onClick, selected }) => {
+const TabItem: React.FC<TabItemProps> = ({
+  item,
+  onClick,
+  selected,
+  onCloseTab,
+}) => {
   const { t } = useTranslation();
   const LeftIcon = useMemo(
     () => (
@@ -65,6 +73,31 @@ const TabItem: React.FC<TabItemProps> = ({ item, onClick, selected }) => {
     [selected, t],
   );
 
+  const CloseButton = useMemo(
+    () =>
+      onCloseTab ? (
+        <button
+          type="button"
+          aria-label={t("actions.closeTab")}
+          title={`${t("actions.closeTab")} (Shift+Delete)`}
+          className={clsx(
+            "flex items-center justify-center rounded-md size-7 hover:cursor-pointer",
+            "hover:bg-gray-200 hover:text-gray-800 dark:hover:bg-gray-600 dark:hover:text-gray-100",
+            // ホバー中か選択中の行だけ見せる。キーボードで辿られたときも見せる
+            selected
+              ? "opacity-100 text-gray-100 dark:text-gray-300"
+              : "opacity-0 group-hover:opacity-100 focus-visible:opacity-100 text-gray-500 dark:text-gray-300",
+          )}
+          // クリックで入力欄からフォーカスを奪わない（キー操作を続けられるように）
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={onCloseTab}
+        >
+          <XMarkIcon className={defaultClassName.icon.size} />
+        </button>
+      ) : undefined,
+    [onCloseTab, selected, t],
+  );
+
   return (
     <ButtonItem
       className={clsx(
@@ -76,6 +109,7 @@ const TabItem: React.FC<TabItemProps> = ({ item, onClick, selected }) => {
       selected={selected}
       LeftContent={LeftIcon}
       RightContent={RightContent}
+      Accessory={CloseButton}
     >
       <div id={item.data.id?.toString()} className="min-w-0 w-full">
         <div className="text-sm truncate whitespace-nowrap">

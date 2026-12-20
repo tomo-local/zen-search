@@ -9,7 +9,8 @@
     "openTab": "タブを開く",
     "switchToTab": "タブに切り替え",
     "openResult": "結果を開く",
-    "changeTo": "切り替える"
+    "changeTo": "切り替える",
+    "closeTab": "タブを閉じる"
   },
   "searchTypes": {
     "all": "すべて",

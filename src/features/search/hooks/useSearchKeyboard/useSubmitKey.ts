@@ -1,9 +1,10 @@
 /**
- * useSubmitKey - Enter / Tab / Backspace キーによる選択・補完を管理するhook
+ * useSubmitKey - Enter / Tab / Backspace / Shift+Delete キーによる選択・補完・タブを閉じる操作を管理するhook
  */
 
 import { useCallback } from "react";
-import type { Kind, Result } from "@/services/result";
+import { isTabResult, type Kind, type Result } from "@/services/result/types";
+import { isCloseTabKey } from "./helper";
 import type { UseSearchKeyboardOptions } from "./types";
 
 interface UseSubmitKeyParams {
@@ -13,12 +14,14 @@ interface UseSubmitKeyParams {
   onSelect: (result: Result<Kind>) => void;
   onTab?: () => void;
   onBackspace?: () => void;
+  onCloseTab?: (result: Result<"Tab">, index: number) => void;
 }
 
 interface UseSubmitKeyReturn {
   handleEnterKey: (e: React.KeyboardEvent) => void;
   handleTabKey: (e: React.KeyboardEvent) => void;
   handleBackspaceKey: (e: React.KeyboardEvent) => void;
+  handleCloseTabKey: (e: React.KeyboardEvent) => void;
 }
 
 /**
@@ -31,8 +34,15 @@ export default function useSubmitKey(
   params: UseSubmitKeyParams,
   opts: Pick<Required<UseSearchKeyboardOptions>, "disableOnComposing">,
 ): UseSubmitKeyReturn {
-  const { results, selectedIndex, isComposing, onSelect, onTab, onBackspace } =
-    params;
+  const {
+    results,
+    selectedIndex,
+    isComposing,
+    onSelect,
+    onTab,
+    onBackspace,
+    onCloseTab,
+  } = params;
 
   const handleEnterKey = useCallback(
     (e: React.KeyboardEvent) => {
@@ -64,5 +74,23 @@ export default function useSubmitKey(
     [onBackspace],
   );
 
-  return { handleEnterKey, handleTabKey, handleBackspaceKey };
+  const handleCloseTabKey = useCallback(
+    (e: React.KeyboardEvent) => {
+      if (opts.disableOnComposing && isComposing) return;
+      if (!onCloseTab || !isCloseTabKey(e)) return;
+      const selectedResult = results[selectedIndex];
+      // タブ以外の行では何もしない（入力欄の通常の操作に任せる）
+      if (!selectedResult || !isTabResult(selectedResult)) return;
+      e.preventDefault();
+      onCloseTab(selectedResult, selectedIndex);
+    },
+    [opts.disableOnComposing, isComposing, onCloseTab, results, selectedIndex],
+  );
+
+  return {
+    handleEnterKey,
+    handleTabKey,
+    handleBackspaceKey,
+    handleCloseTabKey,
+  };
 }

@@ -26,6 +26,7 @@ Zen Search puts everything in one keyboard-driven popup. One shortcut, one searc
 
 - **Unified search** — Tabs, bookmarks, history, and browser suggestions in a single popup, searched in parallel
 - **Keyboard-first** — Open with `Cmd+T` / `Ctrl+T`, navigate with arrow keys, open with `Enter` — never leave the keyboard
+- **Close tabs from results** — Press `Shift+Delete` (`fn+Shift+Delete` on a Mac laptop) or click the `×` button to close the selected tab without leaving the search
 - **Built-in calculator** — Type `2+2` or `(12*8)+4` and get the result inline
 - **Side panel mode** — Pin the search panel to your browser sidebar for persistent access
 - **Light / dark / system theme** — Matches your OS preference or set it manually

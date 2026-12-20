@@ -13,6 +13,7 @@ import {
   MAX_CACHE_SIZE,
 } from "./constants";
 import {
+  excludeRemoved,
   generateCacheKey,
   isCacheValid,
   isInvalidateCacheMessage,
@@ -73,6 +74,9 @@ export default function useSearchResults(
 
   // リクエストID（古いレスポンスを無視するため）
   const requestIdRef = useRef(0);
+
+  // 結果から除いた id。実行中の検索や再検索の結果で、閉じた行が戻らないようにする
+  const removedIdsRef = useRef<Set<string>>(new Set());
 
   /**
    * 検索結果を取得（内部関数）
@@ -141,64 +145,68 @@ export default function useSearchResults(
 
   /**
    * 検索を実行
+   * @param silent - true なら読み込み中の表示にしない（キャッシュ無効化による裏での再検索用）
    */
-  const executeSearch = useCallback(async () => {
-    const requestId = ++requestIdRef.current;
-    setLoadingState("loading");
-    setError(null);
+  const executeSearch = useCallback(
+    async ({ silent = false }: { silent?: boolean } = {}) => {
+      const requestId = ++requestIdRef.current;
+      if (!silent) setLoadingState("loading");
+      setError(null);
 
-    try {
-      const results = await fetchResults(
-        params.query,
-        params.categories,
-        params.searchEngines,
-        params.suggestionsEnabled,
-      );
-      if (requestId !== requestIdRef.current) return;
-      setResults(results);
-      setLoadingState("success");
-    } catch (err) {
-      const error = err as Error;
-      let resultError: ResultError;
+      try {
+        const results = await fetchResults(
+          params.query,
+          params.categories,
+          params.searchEngines,
+          params.suggestionsEnabled,
+        );
+        if (requestId !== requestIdRef.current) return;
+        setResults(excludeRemoved(results, removedIdsRef.current));
+        setLoadingState("success");
+      } catch (err) {
+        const error = err as Error;
+        let resultError: ResultError;
 
-      if (error.message === "TIMEOUT") {
-        resultError = {
-          message: ERROR_MESSAGES.TIMEOUT,
-          code: ERROR_CODES.TIMEOUT,
-          originalError: err,
-        };
-      } else if (error.message.includes("MAX_RETRIES")) {
-        resultError = {
-          message: ERROR_MESSAGES.MAX_RETRIES,
-          code: ERROR_CODES.MAX_RETRIES,
-          originalError: err,
-        };
-      } else if (error.message.includes("network")) {
-        resultError = {
-          message: ERROR_MESSAGES.NETWORK,
-          code: ERROR_CODES.NETWORK,
-          originalError: err,
-        };
-      } else {
-        resultError = {
-          message: ERROR_MESSAGES.UNKNOWN,
-          code: ERROR_CODES.UNKNOWN,
-          originalError: err,
-        };
+        if (error.message === "TIMEOUT") {
+          resultError = {
+            message: ERROR_MESSAGES.TIMEOUT,
+            code: ERROR_CODES.TIMEOUT,
+            originalError: err,
+          };
+        } else if (error.message.includes("MAX_RETRIES")) {
+          resultError = {
+            message: ERROR_MESSAGES.MAX_RETRIES,
+            code: ERROR_CODES.MAX_RETRIES,
+            originalError: err,
+          };
+        } else if (error.message.includes("network")) {
+          resultError = {
+            message: ERROR_MESSAGES.NETWORK,
+            code: ERROR_CODES.NETWORK,
+            originalError: err,
+          };
+        } else {
+          resultError = {
+            message: ERROR_MESSAGES.UNKNOWN,
+            code: ERROR_CODES.UNKNOWN,
+            originalError: err,
+          };
+        }
+
+        if (requestId !== requestIdRef.current) return;
+        setError(resultError);
+        setLoadingState("error");
+        console.error("Failed to fetch search results:", err);
       }
-
-      if (requestId !== requestIdRef.current) return;
-      setError(resultError);
-      setLoadingState("error");
-      console.error("Failed to fetch search results:", err);
-    }
-  }, [
-    fetchResults,
-    params.query,
-    params.categories,
-    params.searchEngines,
-    params.suggestionsEnabled,
-  ]);
+    },
+    [
+      fetchResults,
+      params.query,
+      params.categories,
+      params.searchEngines,
+      params.suggestionsEnabled,
+    ],
+  );
 
   /**
    * キャッシュをクリア
@@ -206,6 +214,19 @@ export default function useSearchResults(
   const clearCache = useCallback(() => {
     cacheRef.current.clear();
   }, []);
+
+  /**
+   * 結果から一件を即時に除く（タブを閉じたときなど）
+   */
+  const removeResult = useCallback(
+    (id: string) => {
+      removedIdsRef.current.add(id);
+      setResults((prev) => excludeRemoved(prev, removedIdsRef.current));
+      // 除いた結果がキャッシュから戻らないようにする
+      clearCache();
+    },
+    [clearCache],
+  );
 
   /**
    * 再取得（キャッシュをクリアして再検索）
@@ -236,7 +257,8 @@ export default function useSearchResults(
       if (!params.categories.includes(message.kind)) return;
 
       clearCache();
-      executeSearch();
+      // 結果は残したまま裏で取り直す（フッターが読み込み中にちらつかないように）
+      executeSearch({ silent: true });
     };
 
     chrome.runtime.onMessage.addListener(handleMessage);
@@ -250,6 +272,7 @@ export default function useSearchResults(
     error,
     refresh,
     clearCache,
+    removeResult,
     retry,
   };
 }

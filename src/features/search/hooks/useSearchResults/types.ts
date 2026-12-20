@@ -76,6 +76,8 @@ export interface UseSearchResultsReturn {
   refresh: () => Promise<void>;
   /** キャッシュをクリア */
   clearCache: () => void;
+  /** 結果から一件を即時に除く。除いた id は以後の検索結果にも出さない */
+  removeResult: (id: string) => void;
   /** リトライ */
   retry: () => Promise<void>;
 }

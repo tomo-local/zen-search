@@ -117,3 +117,18 @@ export async function withRetry<T>(
 
   throw lastError;
 }
+
+/**
+ * 除いた結果を取り除く
+ * @param results - 検索結果
+ * @param removedIds - 除いた結果の id
+ * @returns 除いた結果を含まない検索結果。何も除かなければ同じ配列を返す
+ */
+export function excludeRemoved<T extends { id: string }>(
+  results: T[],
+  removedIds: ReadonlySet<string>,
+): T[] {
+  if (removedIds.size === 0) return results;
+  if (!results.some((r) => removedIds.has(r.id))) return results;
+  return results.filter((r) => !removedIds.has(r.id));
+}

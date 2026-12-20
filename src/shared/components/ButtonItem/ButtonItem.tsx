@@ -7,6 +7,12 @@ export interface ButtonItemProps {
   children: React.ReactNode;
   LeftContent?: React.ReactNode;
   RightContent?: React.ReactNode;
+  /**
+   * 行の右端に重ねて置く操作（× ボタンなど）。
+   * `<button>` の中にボタンを入れられないため、行のボタンの外（兄弟）に描画する。
+   * 親の `<li>` に `group` が付くので、`group-hover:` で表示を切り替えられる。
+   */
+  Accessory?: React.ReactNode;
   selected?: boolean;
 }
 
@@ -25,11 +31,22 @@ export const defaultClassName = {
   },
   text: "dark:text-gray-300 text-xs font-medium",
   actionLabel: "text-xs opacity-50 whitespace-nowrap",
+  accessory: {
+    /** Accessory を重ねる位置 */
+    position: "absolute right-2 top-1/2 -translate-y-1/2",
+    /** Accessory と重ならないよう、行のボタンの右側を空ける */
+    padding: "pr-11",
+  },
 };
 
 const ButtonItem: React.FC<ButtonItemProps> = (props) => {
   return (
-    <li className="list-none snap-start">
+    <li
+      className={clsx(
+        "list-none snap-start",
+        props.Accessory && "relative group",
+      )}
+    >
       <button
         type="button"
         disabled={props.disabled}
@@ -37,6 +54,7 @@ const ButtonItem: React.FC<ButtonItemProps> = (props) => {
           defaultClassName.base,
           defaultClassName.text,
           props.selected && defaultClassName.selected,
+          props.Accessory && defaultClassName.accessory.padding,
           props.className,
         )}
         onClick={props.onClick}
@@ -49,6 +67,11 @@ const ButtonItem: React.FC<ButtonItemProps> = (props) => {
           <div className="flex-none ml-3">{props.RightContent}</div>
         )}
       </button>
+      {props.Accessory && (
+        <div className={defaultClassName.accessory.position}>
+          {props.Accessory}
+        </div>
+      )}
     </li>
   );
 };
