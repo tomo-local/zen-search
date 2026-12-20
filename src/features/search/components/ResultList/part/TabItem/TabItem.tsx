@@ -14,7 +14,10 @@ import { useTranslation } from "@/shared/hooks/useTranslation";
 
 type TabData = Pick<Tab["data"], "id" | "title" | "url" | "favIconUrl">;
 
-export type TabItemProps = Pick<ButtonItemProps, "onClick" | "selected"> & {
+export type TabItemProps = Pick<
+  ButtonItemProps,
+  "onClick" | "onMiddleClick" | "selected"
+> & {
   item: {
     data: TabData;
   };
@@ -25,6 +28,7 @@ export type TabItemProps = Pick<ButtonItemProps, "onClick" | "selected"> & {
 const TabItem: React.FC<TabItemProps> = ({
   item,
   onClick,
+  onMiddleClick,
   selected,
   onCloseTab,
 }) => {
@@ -106,6 +110,7 @@ const TabItem: React.FC<TabItemProps> = ({
         defaultClassName.hover,
       )}
       onClick={onClick}
+      onMiddleClick={onMiddleClick}
       selected={selected}
       LeftContent={LeftIcon}
       RightContent={RightContent}

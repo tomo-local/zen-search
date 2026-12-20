@@ -3,6 +3,7 @@
  */
 
 import type { Kind, Result } from "@/services/result";
+import type { OpenDisposition } from "@/services/tab/types";
 
 /** キーボードナビゲーションのオプション */
 export interface UseSearchKeyboardOptions {
@@ -61,8 +62,10 @@ export interface UseSearchKeyboardReturn {
   resetSelectedIndex: () => void;
   /** ArrowキーとVim/Emacsバインドのハンドラー */
   handleNavigationKey: KeyboardEventHandler;
-  /** Enterキーのハンドラー */
+  /** Enterキーのハンドラー。修飾キーで開き方を変える */
   handleEnterKey: KeyboardEventHandler;
+  /** 結果の行のクリック（中クリックを含む）。修飾キーで開き方を変える */
+  handleClick: (result: Result<Kind>, event: React.MouseEvent) => void;
   /** Tabキーのハンドラー */
   handleTabKey: KeyboardEventHandler;
   /** Backspaceキーのハンドラー */
@@ -83,8 +86,8 @@ export interface UseSearchKeyboardParams {
   results: Result<Kind>[];
   /** IME入力中かどうか */
   isComposing: boolean;
-  /** 選択時のコールバック */
-  onSelect: (result: Result<Kind>) => void;
+  /** 選択時のコールバック。開き方は修飾キーから決める */
+  onSelect: (result: Result<Kind>, disposition: OpenDisposition) => void;
   /** Tabキー押下時のコールバック */
   onTab?: () => void;
   /** Backspaceキー押下時のコールバック */

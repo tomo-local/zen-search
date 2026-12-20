@@ -26,6 +26,7 @@ Zen Search puts everything in one keyboard-driven popup. One shortcut, one searc
 
 - **Unified search** — Tabs, bookmarks, history, and browser suggestions in a single popup, searched in parallel
 - **Keyboard-first** — Open with `Cmd+T` / `Ctrl+T`, navigate with arrow keys, open with `Enter` — never leave the keyboard
+- **Choose how to open** — `Cmd+Enter` / `Ctrl+Enter` (or `Cmd`/`Ctrl`+click, middle-click) opens in a background tab and keeps the popup open, `Shift+Enter` opens in a new window, `Alt+Enter` opens in the current tab. Tab results always switch to that tab
 - **Close tabs from results** — Press `Shift+Delete` (`fn+Shift+Delete` on a Mac laptop) or click the `×` button to close the selected tab without leaving the search
 - **Reopen closed tabs** — Type `closed` and press `Tab` to search the tabs and windows you closed recently (up to 25). `Enter` restores them with their back/forward history, unlike reopening from history
 - **Built-in calculator** — Type `2+2` or `(12*8)+4` and get the result inline

@@ -14,7 +14,10 @@ import { useTranslation } from "@/shared/hooks/useTranslation";
 
 type HistoryData = Pick<History["data"], "id" | "title" | "url" | "favIconUrl">;
 
-export type HistoryItemProps = Pick<ButtonItemProps, "onClick" | "selected"> & {
+export type HistoryItemProps = Pick<
+  ButtonItemProps,
+  "onClick" | "onMiddleClick" | "selected"
+> & {
   item: {
     data: HistoryData;
   };
@@ -22,6 +25,7 @@ export type HistoryItemProps = Pick<ButtonItemProps, "onClick" | "selected"> & {
 
 const HistoryItem: React.FC<HistoryItemProps> = ({
   onClick,
+  onMiddleClick,
   selected,
   item,
 }) => {
@@ -78,6 +82,7 @@ const HistoryItem: React.FC<HistoryItemProps> = ({
         defaultClassName.hover,
       )}
       onClick={onClick}
+      onMiddleClick={onMiddleClick}
       selected={selected}
       LeftContent={LeftIcon}
       RightContent={RightContent}

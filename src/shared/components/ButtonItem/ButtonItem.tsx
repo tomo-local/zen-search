@@ -4,6 +4,11 @@ export interface ButtonItemProps {
   className?: string | undefined;
   disabled?: boolean;
   onClick?: (event: React.MouseEvent) => void;
+  /**
+   * 中クリック。渡したときだけ受け付ける（`click` は中クリックで発火しないため別に受ける）。
+   * 中ボタンを押したときの自動スクロールも止める。
+   */
+  onMiddleClick?: (event: React.MouseEvent) => void;
   children: React.ReactNode;
   LeftContent?: React.ReactNode;
   RightContent?: React.ReactNode;
@@ -58,6 +63,22 @@ const ButtonItem: React.FC<ButtonItemProps> = (props) => {
           props.className,
         )}
         onClick={props.onClick}
+        onMouseDown={
+          props.onMiddleClick
+            ? (e) => {
+                if (e.button === 1) e.preventDefault();
+              }
+            : undefined
+        }
+        onAuxClick={
+          props.onMiddleClick
+            ? (e) => {
+                if (e.button !== 1) return;
+                e.preventDefault();
+                props.onMiddleClick?.(e);
+              }
+            : undefined
+        }
       >
         {props.LeftContent && (
           <div className="flex-none">{props.LeftContent}</div>

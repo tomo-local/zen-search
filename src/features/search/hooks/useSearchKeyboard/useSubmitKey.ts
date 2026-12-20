@@ -2,17 +2,19 @@
  * useSubmitKey - Enter / Tab / Backspace / Shift+Delete キーによる選択・補完・タブを閉じる操作を管理するhook
  */
 
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 import { isTabResult, type Kind, type Result } from "@/services/result/types";
+import type { OpenDisposition } from "@/services/tab/types";
 import { isImeComposing } from "@/shared/utils/keyboard";
-import { isCloseTabKey } from "./helper";
+import { detectPlatform } from "../useSearchShortcut/helper";
+import { getOpenDisposition, isCloseTabKey } from "./helper";
 import type { UseSearchKeyboardOptions } from "./types";
 
 interface UseSubmitKeyParams {
   results: Result<Kind>[];
   selectedIndex: number;
   isComposing: boolean;
-  onSelect: (result: Result<Kind>) => void;
+  onSelect: (result: Result<Kind>, disposition: OpenDisposition) => void;
   onTab?: () => void;
   onBackspace?: () => void;
   onCloseTab?: (result: Result<"Tab">, index: number) => void;
@@ -20,6 +22,7 @@ interface UseSubmitKeyParams {
 
 interface UseSubmitKeyReturn {
   handleEnterKey: (e: React.KeyboardEvent) => void;
+  handleClick: (result: Result<Kind>, e: React.MouseEvent) => void;
   handleTabKey: (e: React.KeyboardEvent) => void;
   handleBackspaceKey: (e: React.KeyboardEvent) => void;
   handleCloseTabKey: (e: React.KeyboardEvent) => void;
@@ -45,16 +48,34 @@ export default function useSubmitKey(
     onCloseTab,
   } = params;
 
+  // Mac は Cmd、それ以外は Ctrl を「裏で開く」キーにする
+  const isMac = useMemo(() => detectPlatform() === "mac", []);
+
   const handleEnterKey = useCallback(
     (e: React.KeyboardEvent) => {
       if (opts.disableOnComposing && isComposing) return;
       if (e.key === "Enter") {
         e.preventDefault();
         const selectedResult = results[selectedIndex];
-        if (selectedResult) onSelect(selectedResult);
+        if (selectedResult)
+          onSelect(selectedResult, getOpenDisposition(e, isMac));
       }
     },
-    [opts.disableOnComposing, isComposing, results, selectedIndex, onSelect],
+    [
+      opts.disableOnComposing,
+      isComposing,
+      results,
+      selectedIndex,
+      onSelect,
+      isMac,
+    ],
+  );
+
+  const handleClick = useCallback(
+    (result: Result<Kind>, e: React.MouseEvent) => {
+      onSelect(result, getOpenDisposition(e, isMac));
+    },
+    [onSelect, isMac],
   );
 
   const handleTabKey = useCallback(
@@ -95,6 +116,7 @@ export default function useSubmitKey(
 
   return {
     handleEnterKey,
+    handleClick,
     handleTabKey,
     handleBackspaceKey,
     handleCloseTabKey,

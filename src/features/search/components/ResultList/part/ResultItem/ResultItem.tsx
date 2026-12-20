@@ -9,7 +9,9 @@ import TabItem from "../TabItem/TabItem";
 export type ResultItemProps<T extends Kind> = {
   item: Result<T>;
   index: number;
-  onClick: () => void;
+  onClick: (event: React.MouseEvent) => void;
+  /** 中クリック */
+  onMiddleClick?: (event: React.MouseEvent) => void;
   selected: boolean;
   /** タブ行を閉じる。タブ以外の行では使わない */
   onCloseTab?: () => void;
@@ -20,7 +22,8 @@ const ItemMap: Record<
   React.FC<{
     item: Result<Kind>;
     index: number;
-    onClick: () => void;
+    onClick: (event: React.MouseEvent) => void;
+    onMiddleClick?: (event: React.MouseEvent) => void;
     selected: boolean;
     onCloseTab?: () => void;
   }>
@@ -50,6 +53,7 @@ const ResultItem: React.FC<ResultItemProps<Kind>> = (props) => {
       item={props.item}
       index={props.index}
       onClick={props.onClick}
+      onMiddleClick={props.onMiddleClick}
       selected={props.selected}
       onCloseTab={props.onCloseTab}
     />

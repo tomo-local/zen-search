@@ -34,7 +34,7 @@ const ENGINE_ICONS: Record<SuggestionData["type"], string> = {
 
 export type SuggestionItemProps = Pick<
   ButtonItemProps,
-  "onClick" | "selected"
+  "onClick" | "onMiddleClick" | "selected"
 > & {
   item: {
     data: SuggestionData;
@@ -44,6 +44,7 @@ export type SuggestionItemProps = Pick<
 const SuggestionItem: React.FC<SuggestionItemProps> = ({
   item,
   onClick,
+  onMiddleClick,
   selected,
 }) => {
   const { t } = useTranslation();
@@ -87,6 +88,7 @@ const SuggestionItem: React.FC<SuggestionItemProps> = ({
         defaultClassName.hover,
       )}
       onClick={onClick}
+      onMiddleClick={onMiddleClick}
       selected={selected}
       LeftContent={LeftIcon}
       RightContent={RightContent}

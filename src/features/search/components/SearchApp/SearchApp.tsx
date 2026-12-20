@@ -15,14 +15,10 @@ import useSearch from "@/features/search/hooks/useSearch";
 import useSearchKeyboard from "@/features/search/hooks/useSearchKeyboard";
 import useSearchResults from "@/features/search/hooks/useSearchResults";
 import useSearchShortcut from "@/features/search/hooks/useSearchShortcut";
+import useSelectResult from "@/features/search/hooks/useSelectResult";
 import useSearchEngines from "@/features/settings/hooks/useSearchEngines";
 import useSuggestionsEnabled from "@/features/settings/hooks/useSuggestionsEnabled";
-import {
-  isSessionResult,
-  isTabResult,
-  type Kind,
-  type Result,
-} from "@/services/result/types";
+import type { Result } from "@/services/result/types";
 import Layout, {
   commonClassName as layoutClassName,
 } from "@/shared/components/Layout/Layout";
@@ -64,35 +60,9 @@ export default function SearchApp({
     suggestionsEnabled,
   });
 
-  const { updateTab, createTab, removeTab, restoreSession } = useControlTab();
+  const { removeTab } = useControlTab();
 
-  const handleSelect = useCallback(
-    (result: Result<Kind>) => {
-      onClose();
-
-      if (isTabResult(result)) {
-        const { id: tabId, windowId } = result.data;
-        updateTab(tabId, windowId);
-        return;
-      }
-
-      // 閉じたタブ・ウィンドウは開き直さず復元する（戻る履歴も戻る）
-      if (isSessionResult(result)) {
-        restoreSession(result.data.sessionId);
-        return;
-      }
-
-      if (
-        ["Bookmark", "History", "Suggestion", "Action.Calculation"].includes(
-          result.type,
-        )
-      ) {
-        createTab(result.url);
-        return;
-      }
-    },
-    [onClose, updateTab, createTab, restoreSession],
-  );
+  const { handleSelect } = useSelectResult({ onClose });
 
   const handleTab = useCallback(() => {
     if (!suggestion) return;
@@ -122,6 +92,7 @@ export default function SearchApp({
     resetSelectedIndex,
     handleNavigationKey,
     handleEnterKey: handleEnter,
+    handleClick: handleResultClick,
     handleTabKey: handleTab_,
     handleBackspaceKey: handleBackspace_,
     handleCloseTabKey,
@@ -218,7 +189,7 @@ export default function SearchApp({
         <ResultList
           ref={listRef}
           items={results}
-          onClick={handleSelect}
+          onClick={handleResultClick}
           onCloseTab={handleCloseTabFromList}
           selectedIndex={selectedIndex}
           className={isSidepanel ? "flex-1 min-h-0 flex flex-col" : undefined}

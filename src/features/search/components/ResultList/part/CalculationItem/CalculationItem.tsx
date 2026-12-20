@@ -18,7 +18,7 @@ type CalculationData = Pick<
 
 export type CalculationItemProps = Pick<
   ButtonItemProps,
-  "onClick" | "selected"
+  "onClick" | "onMiddleClick" | "selected"
 > & {
   item: {
     data: CalculationData;
@@ -29,6 +29,7 @@ const CalculationItem: React.FC<CalculationItemProps> = ({
   item,
   selected,
   onClick,
+  onMiddleClick,
 }) => {
   const { t } = useTranslation();
   const LeftIcon = useMemo(
@@ -67,6 +68,7 @@ const CalculationItem: React.FC<CalculationItemProps> = ({
   return (
     <ButtonItem
       onClick={onClick}
+      onMiddleClick={onMiddleClick}
       selected={selected}
       LeftContent={LeftIcon}
       RightContent={RightIcon}

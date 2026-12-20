@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { indexAfterRemoval, isCloseTabKey } from "./helper";
+import { getOpenDisposition, indexAfterRemoval, isCloseTabKey } from "./helper";
 
 const key = (overrides: Partial<Parameters<typeof isCloseTabKey>[0]> = {}) => ({
   key: "Delete",
@@ -60,5 +60,78 @@ describe("indexAfterRemoval", () => {
 
   it("returns 0 when no rows remain", () => {
     expect(indexAfterRemoval(0, 0, 0)).toBe(0);
+  });
+});
+
+describe("getOpenDisposition", () => {
+  const mods = (
+    overrides: Partial<Parameters<typeof getOpenDisposition>[0]> = {},
+  ) => ({
+    metaKey: false,
+    ctrlKey: false,
+    shiftKey: false,
+    altKey: false,
+    ...overrides,
+  });
+
+  it("opens in a new foreground tab without modifiers", () => {
+    expect(getOpenDisposition(mods(), true)).toBe("foreground");
+    expect(getOpenDisposition(mods(), false)).toBe("foreground");
+  });
+
+  it("opens in a background tab with Cmd on Mac", () => {
+    expect(getOpenDisposition(mods({ metaKey: true }), true)).toBe(
+      "background",
+    );
+  });
+
+  it("opens in a background tab with Ctrl on other platforms", () => {
+    expect(getOpenDisposition(mods({ ctrlKey: true }), false)).toBe(
+      "background",
+    );
+  });
+
+  it("ignores Ctrl on Mac and the Meta key on other platforms", () => {
+    expect(getOpenDisposition(mods({ ctrlKey: true }), true)).toBe(
+      "foreground",
+    );
+    expect(getOpenDisposition(mods({ metaKey: true }), false)).toBe(
+      "foreground",
+    );
+  });
+
+  it("opens in a new window with Shift", () => {
+    expect(getOpenDisposition(mods({ shiftKey: true }), true)).toBe(
+      "newWindow",
+    );
+  });
+
+  it("opens in the current tab with Alt", () => {
+    expect(getOpenDisposition(mods({ altKey: true }), false)).toBe(
+      "currentTab",
+    );
+  });
+
+  it("opens in a background tab on middle click", () => {
+    expect(getOpenDisposition(mods({ button: 1 }), true)).toBe("background");
+  });
+
+  it("treats a plain left click like Enter without modifiers", () => {
+    expect(getOpenDisposition(mods({ button: 0 }), true)).toBe("foreground");
+    expect(getOpenDisposition(mods({ button: 0, metaKey: true }), true)).toBe(
+      "background",
+    );
+  });
+
+  it("prefers background over new window over current tab when modifiers are combined", () => {
+    expect(
+      getOpenDisposition(
+        mods({ metaKey: true, shiftKey: true, altKey: true }),
+        true,
+      ),
+    ).toBe("background");
+    expect(
+      getOpenDisposition(mods({ shiftKey: true, altKey: true }), true),
+    ).toBe("newWindow");
   });
 });

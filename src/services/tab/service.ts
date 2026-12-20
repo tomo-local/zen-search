@@ -35,12 +35,41 @@ const queryTabs = async ({
   }
 };
 
-const createTab = async ({ url }: Type.CreateTabRequest): Promise<void> => {
+const createTab = async ({
+  url,
+  disposition = "foreground",
+}: Type.CreateTabRequest): Promise<void> => {
   try {
-    logger.info(`Creating tab with URL: ${url}`);
-    await chrome.tabs.create({ url });
+    logger.info(`Creating tab with URL: ${url}`, { payload: { disposition } });
+    switch (disposition) {
+      case "background":
+        await chrome.tabs.create({ url, active: false });
+        return;
+      case "newWindow":
+        await chrome.windows.create({ url, focused: true });
+        return;
+      case "currentTab": {
+        // service worker には「今のウィンドウ」がないため、最後に触ったウィンドウの前面のタブを使う
+        const [activeTab] = await chrome.tabs.query({
+          active: true,
+          lastFocusedWindow: true,
+        });
+        if (activeTab?.id !== undefined) {
+          await chrome.tabs.update(activeTab.id, { url });
+          return;
+        }
+        // 今のタブが見つからないときは新しいタブに開く
+        await chrome.tabs.create({ url });
+        return;
+      }
+      default:
+        await chrome.tabs.create({ url });
+        return;
+    }
   } catch (error) {
-    logger.error("Failed to create tab:", error, { payload: { url } });
+    logger.error("Failed to create tab:", error, {
+      payload: { url, disposition },
+    });
     throw new TabServiceError("Failed to create tab", toError(error));
   }
 };

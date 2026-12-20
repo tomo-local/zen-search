@@ -18,7 +18,7 @@ type BookmarkData = Pick<
 
 export type BookmarkItemProps = Pick<
   ButtonItemProps,
-  "onClick" | "selected"
+  "onClick" | "onMiddleClick" | "selected"
 > & {
   item: {
     data: BookmarkData;
@@ -27,6 +27,7 @@ export type BookmarkItemProps = Pick<
 
 const BookmarkItem: React.FC<BookmarkItemProps> = ({
   onClick,
+  onMiddleClick,
   selected,
   item,
 }) => {
@@ -78,6 +79,7 @@ const BookmarkItem: React.FC<BookmarkItemProps> = ({
   return (
     <ButtonItem
       onClick={onClick}
+      onMiddleClick={onMiddleClick}
       selected={selected}
       LeftContent={LeftIcon}
       RightContent={RightContent}

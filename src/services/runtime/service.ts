@@ -42,11 +42,15 @@ function connectPort(
   });
 }
 
-const createTab = async ({ url }: CreateTabRequest): Promise<void> => {
+const createTab = async ({
+  url,
+  disposition,
+}: CreateTabRequest): Promise<void> => {
   try {
     await chrome.runtime.sendMessage({
       type: MessageType.CREATE_TAB,
       url,
+      disposition,
     });
   } catch (error) {
     if (error instanceof RuntimeServiceError) {
