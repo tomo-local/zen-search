@@ -85,7 +85,7 @@ Each service in `src/services/` has a single, well-defined responsibility. Follo
 - Wraps `chrome.bookmarks` APIs
 - Recursively flattens the bookmark tree to extract URL-only nodes (excludes folders)
 - Returns recent bookmarks (via `getRecent`) when no query is provided
-- Attaches favicon via Google Favicon API: `https://www.google.com/s2/favicons?domain={origin}`
+- Attaches favicon via Chrome's `_favicon` API (`getFaviconUrl` in `src/services/core/favicon.ts`); nothing is sent outside the browser
 
 ### history
 
@@ -96,7 +96,7 @@ Each service in `src/services/` has a single, well-defined responsibility. Follo
 - Wraps `chrome.history.search`
 - Default max results: 100 items
 - Supports time range filtering (`startTime` / `endTime`)
-- Attaches favicon using the same Google Favicon strategy as bookmark
+- Attaches favicon using the same `_favicon` helper as bookmark
 
 ### suggestion
 

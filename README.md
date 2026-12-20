@@ -31,8 +31,8 @@ Zen Search puts everything in one keyboard-driven popup. One shortcut, one searc
 - **Built-in calculator** — Type `2+2` or `(12*8)+4` and get the result inline
 - **Side panel mode** — Pin the search panel to your browser sidebar for persistent access
 - **Light / dark / system theme** — Matches your OS preference or set it manually
-- **Searches in your browser** — Tabs, bookmarks, history and recently closed tabs are searched locally. What you type is sent to your chosen search engine for suggestions, and site domains are sent to Google to fetch icons
-- **Turn off web suggestions** — Uncheck "Fetch web suggestions" in Settings and what you type is no longer sent for suggestions. The row that searches your typed text with the chosen engine stays, and is sent only when you open it. Site domains are still sent to Google for icons
+- **Searches in your browser** — Tabs, bookmarks, history and recently closed tabs are searched locally. What you type is sent to your chosen search engine for suggestions. Site icons are read from Chrome's local icon cache and are never fetched from the internet
+- **Turn off web suggestions** — Uncheck "Fetch web suggestions" in Settings and what you type is no longer sent for suggestions. The row that searches your typed text with the chosen engine stays, and is sent only when you open it
 - **Lightweight** — Minimal footprint; no impact on browsing performance
 
 ---

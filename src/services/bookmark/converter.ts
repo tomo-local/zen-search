@@ -2,7 +2,7 @@
  * Bookmark Converter - chrome.bookmarks.BookmarkTreeNodeをBookmark型に変換
  */
 
-import { getFaviconUrl } from "./helper";
+import { getFaviconUrl } from "@/services/core/favicon";
 import type { Bookmark } from "./types";
 
 export function convertBookmark(

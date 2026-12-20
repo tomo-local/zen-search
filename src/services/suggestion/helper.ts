@@ -49,13 +49,18 @@ export const buildSuggestUrl = (
 };
 
 /**
+ * http(s) の URL がそのまま入力されたかどうか
+ */
+export const isUrl = (query: string): boolean => /^https?:\/\//i.test(query);
+
+/**
  * 検索エンジンの検索URLを構築
  */
 export const buildSearchUrl = (
   query: string,
   engine: SearchEngineValue = "google",
 ): string => {
-  if (/^https?:\/\//i.test(query)) {
+  if (isUrl(query)) {
     return query;
   }
   return SEARCH_URLS[engine](encodeURIComponent(query));

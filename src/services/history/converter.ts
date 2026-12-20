@@ -1,4 +1,4 @@
-import { getFaviconUrl } from "./helper";
+import { getFaviconUrl } from "@/services/core/favicon";
 import type * as Type from "./types";
 
 export const convertItemToHistory = (

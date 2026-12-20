@@ -2,8 +2,9 @@
  * Suggestion Converter - APIレスポンスをSuggestion型に変換
  */
 
+import { getFaviconUrl } from "@/services/core/favicon";
 import type { SearchEngineValue } from "@/services/storage/types";
-import { buildSearchUrl } from "./helper";
+import { buildSearchUrl, isUrl } from "./helper";
 import type { Suggestion } from "./types";
 
 type SearchKind = Suggestion["data"]["type"];
@@ -35,6 +36,8 @@ export function convertSuggestions(
       title: suggestion,
       url,
       query: originalQuery,
+      // URL をそのまま開く行は、エンジンではなくそのページのアイコンにする
+      favIconUrl: isUrl(suggestion) ? getFaviconUrl(url) : undefined,
     },
   };
 }

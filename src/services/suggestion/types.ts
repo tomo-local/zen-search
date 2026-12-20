@@ -24,6 +24,8 @@ export interface Suggestion {
     title: string;
     url: string;
     query: string;
+    /** 入力が URL のときだけ、そのページのアイコン。無ければエンジンのアイコンを出す */
+    favIconUrl?: string;
   };
 }
 
