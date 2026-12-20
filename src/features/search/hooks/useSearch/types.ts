@@ -12,7 +12,8 @@ export type ResultType =
   | "Bookmark"
   | "Google"
   | "Closed"
-  | "Window";
+  | "Window"
+  | "Chrome";
 
 /** クエリの状態 */
 export interface QueryState {

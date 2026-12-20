@@ -15,7 +15,8 @@
     "resultsLabel": "Search results",
     "copied": "Copied",
     "retryHint": "Press Enter to retry",
-    "commandHint": "Commands: type to filter, Enter to run"
+    "commandHint": "Commands: type to filter, Enter to run",
+    "siteFilter": "Only results from $1"
   },
   "actions": {
     "openTab": "Open Tab",

@@ -25,16 +25,66 @@ export const calSingleCount = (
   return Math.floor(count / serviceCount);
 };
 
+/** 件数を割り振るときに、まとめて一つと数える種類（入力から先頭に出す行と、手元の一覧の Chrome のページ） */
+const isGroupedSource = (category: Kind): boolean =>
+  category.startsWith("Action.") || category === "ChromePage";
+
 /**
- * 件数を割り振るサービスの数を数える。入力から先頭に出す行（Action.*）は合わせて一つと数える
- * （Action の種類を増やしても、タブ・履歴などの件数が変わらないように）
+ * 件数を割り振るサービスの数を数える。入力から先頭に出す行（Action.*）と Chrome のページは合わせて一つと数える
+ * （Action の種類や Chrome のページを足しても、タブ・履歴などの件数が変わらないように）
  * @param categories
  * @returns {number}
  */
 export const countSources = (categories: Kind[]): number => {
-  const others = categories.filter((c) => !c.startsWith("Action.")).length;
+  const others = categories.filter((c) => !isGroupedSource(c)).length;
   return others + (others === categories.length ? 0 : 1);
 };
+
+/**
+ * URL のホストが、ドメインそのものかそのサブドメインか（`site:` の絞り込み）
+ * @param url - 結果の URL
+ * @param domain - 小文字のドメイン（`github.com`）
+ * @returns 当てはまれば true。URL として読めなければ false
+ */
+export const matchesDomain = (url: string, domain: string): boolean => {
+  let host: string;
+  try {
+    host = new URL(url).hostname.toLowerCase();
+  } catch {
+    return false;
+  }
+  return host === domain || host.endsWith(`.${domain}`);
+};
+
+/**
+ * 結果の新しさ（エポックミリ秒）。タブは最後に使った時刻、ブックマークは足した時刻、
+ * 履歴は最後に訪れた時刻、最近閉じたタブは閉じた時刻。分からなければ 0
+ */
+export const recencyOf = (result: Result<Kind>): number => {
+  const data = result.data as {
+    lastAccessed?: number;
+    dateAdded?: number;
+    lastVisitTime?: number;
+    lastModified?: number;
+  };
+  switch (result.type) {
+    case "Tab":
+      return data.lastAccessed ?? 0;
+    case "Bookmark":
+      return data.dateAdded ?? 0;
+    case "History":
+      return data.lastVisitTime ?? 0;
+    case "Session":
+      // chrome.sessions の lastModified は秒
+      return (data.lastModified ?? 0) * 1000;
+    default:
+      return 0;
+  }
+};
+
+/** 新しい順に並べる（同じ時刻は元の順） */
+export const sortByRecency = (results: Result<Kind>[]): Result<Kind>[] =>
+  [...results].sort((a, b) => recencyOf(b) - recencyOf(a));
 
 /** カタカナをひらがなに変換（ひらがな・カタカナ混在クエリの検索精度向上） */
 const normalizeKana = (str: string): string =>

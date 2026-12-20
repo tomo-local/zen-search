@@ -12,7 +12,8 @@
     "resultsLabel": "検索結果",
     "copied": "コピーしました",
     "retryHint": "Enter で再試行",
-    "commandHint": "コマンド: 続けて打つと絞り込み、Enter で実行"
+    "commandHint": "コマンド: 続けて打つと絞り込み、Enter で実行",
+    "siteFilter": "$1 の結果だけ"
   },
   "actions": {
     "openTab": "タブを開く",

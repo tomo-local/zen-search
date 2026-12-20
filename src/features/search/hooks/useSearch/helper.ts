@@ -2,6 +2,7 @@
  * useSearch関連のユーティリティ関数
  */
 
+import { parseQueryIntent } from "@/services/action/intent";
 import { matchScore } from "@/shared/utils/algorithm";
 import type { ResultType } from "./types";
 
@@ -27,6 +28,7 @@ export function matchType(query: string, threshold = 0.5): ResultType | null {
     "Google",
     "Closed",
     "Window",
+    "Chrome",
   ].find((type) => {
     const lowerType = type.toLowerCase();
 
@@ -63,4 +65,14 @@ export function toInputQuery(rawQuery: string, maxLength: number): string {
  */
 export function toSearchQuery(query: string, autoTrim: boolean): string {
   return autoTrim ? query.trim() : query;
+}
+
+/**
+ * `site:<ドメイン>` で絞っているときのドメインを返す(検索欄に絞り込みを見せるため)
+ * @param query - 入力欄のクエリ
+ * @returns 絞っているドメイン(小文字)。絞っていなければ null
+ */
+export function siteDomainOf(query: string): string | null {
+  const intent = parseQueryIntent(query);
+  return intent.kind === "site" ? intent.domain : null;
 }

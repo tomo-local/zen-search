@@ -11,6 +11,8 @@ export const defaultCategories: Kind[] = [
   "History",
   "Bookmark",
   "Suggestion",
+  // Chrome のページ（chrome://…）は検索語があるときだけ出る
+  "ChromePage",
   "Action.Calculation",
   "Action.OpenUrl",
   "Action.Command",
@@ -37,4 +39,6 @@ export const categoriesMap: { [key in ResultType]: Kind[] } = {
   Closed: ["Session"],
   // 開いているウィンドウの一覧。`window` と打って Tab で切り替える
   Window: ["Window"],
+  // Chrome のページ（chrome://settings など）。検索語が無ければ一覧の全部を出す
+  Chrome: ["ChromePage"],
 };

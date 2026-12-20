@@ -1,4 +1,5 @@
 import "@/assets/global.css";
+import FunnelIcon from "@heroicons/react/16/solid/FunnelIcon";
 import MagnifyingGlassIcon from "@heroicons/react/16/solid/MagnifyingGlassIcon";
 import clsx from "clsx";
 import type React from "react";
@@ -46,6 +47,7 @@ export default function SearchApp({
   const {
     state: { query, type, suggestion, categories },
     debouncedQuery,
+    siteDomain,
     isComposing,
     setQuery,
     updateType,
@@ -265,6 +267,20 @@ export default function SearchApp({
                 >
                   {t("searchTypes.tab")}
                 </SquareBadge>
+              </div>
+            ) : siteDomain ? (
+              // site:<ドメイン> で絞っていることを見せる
+              <div
+                className="flex items-center gap-1 px-2 py-0.5 text-xs rounded-full bg-sky-100 text-sky-800 dark:bg-sky-900 dark:text-sky-100 max-w-56"
+                title={t("ui.siteFilter", [siteDomain])}
+              >
+                <FunnelIcon className="size-3 shrink-0" aria-hidden="true" />
+                <span className="sr-only">
+                  {t("ui.siteFilter", [siteDomain])}
+                </span>
+                <span className="truncate" aria-hidden="true">
+                  {siteDomain}
+                </span>
               </div>
             ) : null
           }
