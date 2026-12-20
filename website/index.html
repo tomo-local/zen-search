@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Zen Search — Search everything in your browser</title>
-  <meta name="description" content="A lightweight Chrome extension that lets you search tabs, bookmarks, history, and the web — all from a single popup with one keyboard shortcut." />
+  <meta name="description" content="A keyboard launcher for Chrome. Search open tabs, bookmarks, history, recently closed tabs and the web from one popup. No account, no tracking, open source." />
   <meta property="og:title" content="Zen Search" />
   <meta property="og:description" content="Search everything in your browser. Instantly." />
   <meta property="og:image" content="assets/images/icon.png" />
@@ -38,7 +38,7 @@
       <img class="hero-icon" src="assets/images/icon.png" alt="Zen Search" />
       <h1>Zen Search</h1>
       <p class="hero-tagline">Search everything in your browser. Instantly.</p>
-      <p class="hero-sub">One shortcut to search tabs, bookmarks, history, and the web — all from a single popup.</p>
+      <p class="hero-sub">One shortcut to search open tabs, bookmarks, history, recently closed tabs and the web — all from a single popup.</p>
       <div class="hero-buttons">
         <a class="btn btn-chrome" href="https://chromewebstore.google.com/detail/zen-search/cglbkdhmcchklmmhcoekgfmalocmaabl" target="_blank" rel="noopener">
           Add to Chrome
@@ -53,22 +53,42 @@
         <div class="feature-card">
           <div class="feature-icon">🔍</div>
           <h3>Unified Search</h3>
-          <p>Search across open tabs, bookmarks, history, and browser suggestions — all from one place.</p>
+          <p>Open tabs, bookmarks, your full history and web suggestions in one list. The same page shows up only once.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">♻️</div>
+          <h3>Reopen Closed Tabs</h3>
+          <p>Type <code>closed</code> and press Tab to search recently closed tabs and windows, then restore them.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">🧹</div>
+          <h3>Close Tabs as You Search</h3>
+          <p>Select a tab and press <code>Shift+Delete</code> to close it without leaving the search.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">📈</div>
+          <h3>Your Favorites Rise</h3>
+          <p>Results you pick often move up. The record stays on your device and can be cleared in Settings.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">🧮</div>
+          <h3>Calculator &amp; Units</h3>
+          <p>Type <code>(12 * 8) / 3</code> or <code>10 inch to cm</code>. Press Enter to copy the result.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">📌</div>
+          <h3>Side Panel</h3>
+          <p>Keep Zen Search in the side panel. It stays open while you switch tabs.</p>
         </div>
         <div class="feature-card">
           <div class="feature-icon">⌨️</div>
           <h3>Keyboard First</h3>
-          <p>Navigate results with arrow keys, open with Enter, and close with Escape. No mouse needed.</p>
+          <p>Arrow keys, PageUp/PageDown, optional Ctrl+N/Ctrl+P and a shortcut list with <code>Ctrl+/</code>. Works with Japanese, Chinese and Korean input.</p>
         </div>
         <div class="feature-card">
-          <div class="feature-icon">⚡</div>
-          <h3>Lightweight &amp; Fast</h3>
-          <p>Minimal resource usage ensures smooth performance even with hundreds of tabs open.</p>
-        </div>
-        <div class="feature-card">
-          <div class="feature-icon">🧮</div>
-          <h3>Built-in Calculator</h3>
-          <p>Type a math expression like <code>12 * 8</code> and get the answer instantly — no extra tab needed.</p>
+          <div class="feature-icon">🔒</div>
+          <h3>Private by Design</h3>
+          <p>No account, no analytics. Icons come from Chrome's own cache. Only what you type goes to your search engine for suggestions — and you can turn that off.</p>
         </div>
       </div>
     </section>
@@ -77,11 +97,7 @@
     <section>
       <div class="demo container">
         <h2>See it in action</h2>
-        <!-- Replace this placeholder with an actual screenshot when available -->
-        <div class="screenshot-placeholder">
-          <span class="icon">🖼️</span>
-          <span>Screenshot coming soon</span>
-        </div>
+        <img class="screenshot-img" src="assets/images/demo.gif" width="960" height="540" alt="Zen Search popup listing tabs, bookmarks and history for a query" loading="lazy" />
       </div>
     </section>
 
@@ -95,11 +111,31 @@
         </div>
         <div class="shortcut">
           <span class="shortcut-key">↑ / ↓</span>
-          <p>Navigate results</p>
+          <p>Move through results</p>
         </div>
         <div class="shortcut">
           <span class="shortcut-key">Enter</span>
-          <p>Open selected result</p>
+          <p>Open the selected result</p>
+        </div>
+        <div class="shortcut">
+          <span class="shortcut-key">Cmd/Ctrl+Enter</span>
+          <p>Open in a background tab</p>
+        </div>
+        <div class="shortcut">
+          <span class="shortcut-key">Shift+Enter</span>
+          <p>Open in a new window</p>
+        </div>
+        <div class="shortcut">
+          <span class="shortcut-key">Tab</span>
+          <p>Switch to the search type shown on the right</p>
+        </div>
+        <div class="shortcut">
+          <span class="shortcut-key">Shift+Delete</span>
+          <p>Close the selected tab</p>
+        </div>
+        <div class="shortcut">
+          <span class="shortcut-key">Ctrl+/</span>
+          <p>Show all shortcuts</p>
         </div>
         <div class="shortcut">
           <span class="shortcut-key">Esc</span>
