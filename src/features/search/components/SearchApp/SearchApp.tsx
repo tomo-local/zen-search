@@ -51,7 +51,7 @@ export default function SearchApp({
   const {
     results,
     loading: resultsLoading,
-    removeResult,
+    removeTabResult,
   } = useSearchResults({
     query: debouncedQuery,
     categories,
@@ -99,10 +99,10 @@ export default function SearchApp({
   // 閉じた行を結果から即時に除く。ポップアップは閉じない（選択位置は useSearchKeyboard が保つ）
   const handleCloseTab = useCallback(
     (result: Result<"Tab">) => {
-      removeResult(result.id);
+      removeTabResult(result.data.id);
       removeTab(result.data.id);
     },
-    [removeResult, removeTab],
+    [removeTabResult, removeTab],
   );
 
   const {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { excludeRemoved, generateCacheKey } from "./helper";
+import type { Kind, Result } from "@/services/result";
+import { excludeRemovedTabs, generateCacheKey } from "./helper";
 
 describe("generateCacheKey", () => {
   it("differs when the online suggestions setting is switched off", () => {
@@ -16,25 +17,52 @@ describe("generateCacheKey", () => {
   });
 });
 
-describe("excludeRemoved", () => {
-  const results = [{ id: "tab-1" }, { id: "tab-2" }, { id: "bookmark-3" }];
+// Result の id は検索のたびに作り直される（randomUUID）ので、id は毎回変える
+const tab = (tabId: number): Result<Kind> =>
+  ({
+    id: crypto.randomUUID(),
+    type: "Tab",
+    title: `tab ${tabId}`,
+    url: "https://example.com",
+    data: { id: tabId },
+  }) as Result<Kind>;
 
-  it("drops results whose id has been removed", () => {
-    expect(excludeRemoved(results, new Set(["tab-2"]))).toEqual([
-      { id: "tab-1" },
-      { id: "bookmark-3" },
+const bookmark = (id: number): Result<Kind> =>
+  ({
+    id: crypto.randomUUID(),
+    type: "Bookmark",
+    title: "bookmark",
+    url: "https://example.com",
+    data: { id },
+  }) as unknown as Result<Kind>;
+
+describe("excludeRemovedTabs", () => {
+  it("drops tab results whose Chrome tab id has been closed", () => {
+    const results = [tab(1), tab(2), bookmark(3)];
+    expect(excludeRemovedTabs(results, new Set([2]))).toEqual([
+      results[0],
+      results[2],
     ]);
   });
 
-  it("keeps a removed row out of results fetched later, such as a refetch after cache invalidation", () => {
-    const refetched = [{ id: "tab-2" }, { id: "tab-4" }];
-    expect(excludeRemoved(refetched, new Set(["tab-2"]))).toEqual([
-      { id: "tab-4" },
-    ]);
+  it("keeps a closed tab out of results fetched later even though result ids are regenerated", () => {
+    const refetched = [tab(2), tab(4)];
+    expect(excludeRemovedTabs(refetched, new Set([2]))).toEqual([refetched[1]]);
+  });
+
+  it("keeps other tabs with the same URL", () => {
+    const results = [tab(1), tab(2)];
+    expect(excludeRemovedTabs(results, new Set([1]))).toEqual([results[1]]);
+  });
+
+  it("does not drop non-tab results that happen to share the id number", () => {
+    const results = [bookmark(2)];
+    expect(excludeRemovedTabs(results, new Set([2]))).toBe(results);
   });
 
   it("returns the same array when nothing is removed so that React can skip a re-render", () => {
-    expect(excludeRemoved(results, new Set())).toBe(results);
-    expect(excludeRemoved(results, new Set(["tab-9"]))).toBe(results);
+    const results = [tab(1), bookmark(3)];
+    expect(excludeRemovedTabs(results, new Set())).toBe(results);
+    expect(excludeRemovedTabs(results, new Set([9]))).toBe(results);
   });
 });

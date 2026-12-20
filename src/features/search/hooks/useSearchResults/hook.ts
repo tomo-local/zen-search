@@ -13,7 +13,7 @@ import {
   MAX_CACHE_SIZE,
 } from "./constants";
 import {
-  excludeRemoved,
+  excludeRemovedTabs,
   generateCacheKey,
   isCacheValid,
   isInvalidateCacheMessage,
@@ -75,8 +75,8 @@ export default function useSearchResults(
   // リクエストID（古いレスポンスを無視するため）
   const requestIdRef = useRef(0);
 
-  // 結果から除いた id。実行中の検索や再検索の結果で、閉じた行が戻らないようにする
-  const removedIdsRef = useRef<Set<string>>(new Set());
+  // 閉じたタブの id。実行中の検索や再検索の結果で、閉じた行が戻らないようにする
+  const removedTabIdsRef = useRef<Set<number>>(new Set());
 
   /**
    * 検索結果を取得（内部関数）
@@ -161,7 +161,7 @@ export default function useSearchResults(
           params.suggestionsEnabled,
         );
         if (requestId !== requestIdRef.current) return;
-        setResults(excludeRemoved(results, removedIdsRef.current));
+        setResults(excludeRemovedTabs(results, removedTabIdsRef.current));
         setLoadingState("success");
       } catch (err) {
         const error = err as Error;
@@ -216,12 +216,12 @@ export default function useSearchResults(
   }, []);
 
   /**
-   * 結果から一件を即時に除く（タブを閉じたときなど）
+   * 閉じたタブを結果から即時に除く
    */
-  const removeResult = useCallback(
-    (id: string) => {
-      removedIdsRef.current.add(id);
-      setResults((prev) => excludeRemoved(prev, removedIdsRef.current));
+  const removeTabResult = useCallback(
+    (tabId: number) => {
+      removedTabIdsRef.current.add(tabId);
+      setResults((prev) => excludeRemovedTabs(prev, removedTabIdsRef.current));
       // 除いた結果がキャッシュから戻らないようにする
       clearCache();
     },
@@ -272,7 +272,7 @@ export default function useSearchResults(
     error,
     refresh,
     clearCache,
-    removeResult,
+    removeTabResult,
     retry,
   };
 }

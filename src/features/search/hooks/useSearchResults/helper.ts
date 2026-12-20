@@ -2,7 +2,8 @@
  * useSearchResults関連のユーティリティ関数
  */
 
-import type { Kind } from "@/services/result";
+import type { Kind, Result } from "@/services/result";
+import { isTabResult } from "@/services/result/types";
 import {
   type InvalidateCacheKind,
   MessageType,
@@ -119,16 +120,20 @@ export async function withRetry<T>(
 }
 
 /**
- * 除いた結果を取り除く
+ * 閉じたタブを検索結果から取り除く
+ *
+ * Result の id は検索のたびに作り直されるため、Chrome のタブ id（data.id）で照合する。
  * @param results - 検索結果
- * @param removedIds - 除いた結果の id
- * @returns 除いた結果を含まない検索結果。何も除かなければ同じ配列を返す
+ * @param removedTabIds - 閉じたタブの id
+ * @returns 閉じたタブを含まない検索結果。何も除かなければ同じ配列を返す
  */
-export function excludeRemoved<T extends { id: string }>(
-  results: T[],
-  removedIds: ReadonlySet<string>,
-): T[] {
-  if (removedIds.size === 0) return results;
-  if (!results.some((r) => removedIds.has(r.id))) return results;
-  return results.filter((r) => !removedIds.has(r.id));
+export function excludeRemovedTabs(
+  results: Result<Kind>[],
+  removedTabIds: ReadonlySet<number>,
+): Result<Kind>[] {
+  if (removedTabIds.size === 0) return results;
+  const isRemoved = (r: Result<Kind>) =>
+    isTabResult(r) && removedTabIds.has(r.data.id);
+  if (!results.some(isRemoved)) return results;
+  return results.filter((r) => !isRemoved(r));
 }
