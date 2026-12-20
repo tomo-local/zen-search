@@ -8,6 +8,8 @@
     "notFound": "見つかりませんでした...",
     "results": "件",
     "searchPlaceholder": "検索またはURLを入力...",
+    "searchLabel": "タブ・ブックマーク・履歴を検索",
+    "resultsLabel": "検索結果",
     "copied": "コピーしました",
     "retryHint": "Enter で再試行"
   },

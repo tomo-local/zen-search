@@ -8,6 +8,8 @@
     "notFound": "Not found...",
     "results": "RESULTS",
     "searchPlaceholder": "Search or Enter URL ...",
+    "searchLabel": "Search tabs, bookmarks, and history",
+    "resultsLabel": "Search results",
     "copied": "Copied",
     "retryHint": "Press Enter to retry"
   },

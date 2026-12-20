@@ -2,10 +2,12 @@ import "@/assets/global.css";
 import MagnifyingGlassIcon from "@heroicons/react/16/solid/MagnifyingGlassIcon";
 import clsx from "clsx";
 import type React from "react";
-import { useCallback, useMemo } from "react";
+import { useCallback, useId, useMemo } from "react";
 import Badge from "@/features/search/components/Badge/Badge";
 import ResultFooter from "@/features/search/components/ResultFooter/ResultFooter";
-import ResultList from "@/features/search/components/ResultList/ResultList";
+import ResultList, {
+  resultOptionId,
+} from "@/features/search/components/ResultList/ResultList";
 import SearchInput, {
   commonClassName as searchInputClassName,
 } from "@/features/search/components/SearchInput/SearchInput";
@@ -142,6 +144,13 @@ export default function SearchApp({
 
   const isSidepanel = variant === "sidepanel";
 
+  // スクリーンリーダー向けに、入力欄（combobox）と結果（listbox）を結ぶ
+  const listboxId = useId();
+  const activeResult = results[selectedIndex];
+  const activeDescendantId = activeResult
+    ? resultOptionId(activeResult.id)
+    : undefined;
+
   return (
     <Layout className={isSidepanel ? "w-full h-screen" : "w-[700px]"}>
       <div
@@ -158,6 +167,9 @@ export default function SearchApp({
         <SearchInput
           className={clsx(searchInputClassName.text, searchInputClassName.bg)}
           value={query}
+          listboxId={listboxId}
+          expanded={results.length > 0}
+          activeDescendantId={activeDescendantId}
           leftContent={
             type === "All" ? (
               <MagnifyingGlassIcon
@@ -202,6 +214,8 @@ export default function SearchApp({
         <div className="border-t border-gray-700 border-solid" />
         <ResultList
           ref={listRef}
+          id={listboxId}
+          label={t("ui.resultsLabel")}
           items={results}
           onClick={handleResultClick}
           onCloseTab={handleCloseTabFromList}

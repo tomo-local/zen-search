@@ -17,7 +17,7 @@ type HistoryData = Pick<History["data"], "id" | "title" | "url" | "favIconUrl">;
 
 export type HistoryItemProps = Pick<
   ButtonItemProps,
-  "onClick" | "onMiddleClick" | "selected"
+  "onClick" | "onMiddleClick" | "selected" | "optionId"
 > & {
   item: {
     data: HistoryData;
@@ -25,6 +25,7 @@ export type HistoryItemProps = Pick<
 };
 
 const HistoryItem: React.FC<HistoryItemProps> = ({
+  optionId,
   onClick,
   onMiddleClick,
   selected,
@@ -86,6 +87,7 @@ const HistoryItem: React.FC<HistoryItemProps> = ({
       onClick={onClick}
       onMiddleClick={onMiddleClick}
       selected={selected}
+      optionId={optionId}
       LeftContent={LeftIcon}
       RightContent={RightContent}
     >

@@ -16,6 +16,8 @@ export type ResultItemProps<T extends Kind> = {
   selected: boolean;
   /** タブ行を閉じる。タブ以外の行では使わない */
   onCloseTab?: () => void;
+  /** listbox の option としての DOM id */
+  optionId?: string;
 };
 
 const ItemMap: Record<
@@ -27,6 +29,7 @@ const ItemMap: Record<
     onMiddleClick?: (event: React.MouseEvent) => void;
     selected: boolean;
     onCloseTab?: () => void;
+    optionId?: string;
   }>
 > = {
   Tab: (props) => <TabItem {...(props as ResultItemProps<"Tab">)} />,
@@ -60,6 +63,7 @@ const ResultItem: React.FC<ResultItemProps<Kind>> = (props) => {
       onMiddleClick={props.onMiddleClick}
       selected={props.selected}
       onCloseTab={props.onCloseTab}
+      optionId={props.optionId}
     />
   );
 };

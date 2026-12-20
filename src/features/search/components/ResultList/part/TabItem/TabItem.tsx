@@ -16,7 +16,7 @@ type TabData = Pick<Tab["data"], "id" | "title" | "url" | "favIconUrl">;
 
 export type TabItemProps = Pick<
   ButtonItemProps,
-  "onClick" | "onMiddleClick" | "selected"
+  "onClick" | "onMiddleClick" | "selected" | "optionId"
 > & {
   item: {
     data: TabData;
@@ -26,6 +26,7 @@ export type TabItemProps = Pick<
 };
 
 const TabItem: React.FC<TabItemProps> = ({
+  optionId,
   item,
   onClick,
   onMiddleClick,
@@ -82,6 +83,8 @@ const TabItem: React.FC<TabItemProps> = ({
       onCloseTab ? (
         <button
           type="button"
+          // 行は入力欄の aria-activedescendant で辿るので、× は Tab の順に入れない（Shift+Delete で閉じられる）
+          tabIndex={-1}
           aria-label={t("actions.closeTab")}
           title={`${t("actions.closeTab")} (Shift+Delete)`}
           className={clsx(
@@ -112,11 +115,12 @@ const TabItem: React.FC<TabItemProps> = ({
       onClick={onClick}
       onMiddleClick={onMiddleClick}
       selected={selected}
+      optionId={optionId}
       LeftContent={LeftIcon}
       RightContent={RightContent}
       Accessory={CloseButton}
     >
-      <div id={item.data.id?.toString()} className="min-w-0 w-full">
+      <div className="min-w-0 w-full">
         <div className="text-sm truncate whitespace-nowrap">
           {item.data.title}
         </div>

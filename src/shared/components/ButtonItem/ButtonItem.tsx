@@ -19,6 +19,12 @@ export interface ButtonItemProps {
    */
   Accessory?: React.ReactNode;
   selected?: boolean;
+  /**
+   * 渡したときは listbox の行（option）として描画する。
+   * 行のボタンに `role="option"`・この id・`aria-selected` を付け、`<li>` は `role="none"` にする。
+   * Accessory は option の外の操作になるため、支援技術からは隠す（キー操作の代わりがある前提）。
+   */
+  optionId?: string;
 }
 
 export const defaultClassName = {
@@ -47,8 +53,10 @@ export const defaultClassName = {
 };
 
 const ButtonItem: React.FC<ButtonItemProps> = (props) => {
+  const isOption = props.optionId !== undefined;
   return (
     <li
+      role={isOption ? "none" : undefined}
       className={clsx(
         "list-none snap-start",
         props.Accessory && "relative group",
@@ -56,6 +64,13 @@ const ButtonItem: React.FC<ButtonItemProps> = (props) => {
     >
       <button
         type="button"
+        // フォーカスは入力欄に置いたまま aria-activedescendant で行を指すので、行は Tab で辿らせない
+        {...(isOption && {
+          role: "option",
+          id: props.optionId,
+          "aria-selected": Boolean(props.selected),
+          tabIndex: -1,
+        })}
         disabled={props.disabled}
         className={clsx(
           defaultClassName.base,
@@ -89,7 +104,10 @@ const ButtonItem: React.FC<ButtonItemProps> = (props) => {
         )}
       </button>
       {props.Accessory && (
-        <div className={defaultClassName.accessory.position}>
+        <div
+          className={defaultClassName.accessory.position}
+          aria-hidden={isOption || undefined}
+        >
           {props.Accessory}
         </div>
       )}

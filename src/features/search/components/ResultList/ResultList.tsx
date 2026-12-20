@@ -5,9 +5,20 @@ import ErrorItem from "../ErrorItem/ErrorItem";
 import NotFoundItem from "../NotFoundItem/NotFoundItem";
 import ItemComponent from "./part/ResultItem/ResultItem";
 
+/**
+ * 結果の行（option）の DOM id。Result.id は種類の接頭辞付きで一意だが、
+ * 候補や計算式の空白などを含み得るため、空白の無い id に一対一で変換する。
+ */
+export const resultOptionId = (resultId: string): string =>
+  `result-${encodeURIComponent(resultId)}`;
+
 /** Props for the ResultList component. */
 export interface ResultListProps {
   items: Result<Kind>[];
+  /** listbox の DOM id。入力欄の aria-controls から指す */
+  id?: string;
+  /** listbox のラベル（スクリーンリーダー向け） */
+  label?: string;
   selectedIndex?: number;
   /** 行のクリック・中クリック。開き方は呼び出し元がイベントの修飾キーから決める */
   onClick?: (item: Result<Kind>, event: React.MouseEvent) => void;
@@ -26,6 +37,8 @@ const ResultList = React.forwardRef<HTMLUListElement, ResultListProps>(
   (
     {
       items,
+      id,
+      label,
       onClick,
       onCloseTab,
       selectedIndex,
@@ -41,6 +54,10 @@ const ResultList = React.forwardRef<HTMLUListElement, ResultListProps>(
     return (
       <div className={`pt-3 pb-2 dark:bg-gray-800 ${className ?? ""}`}>
         <ul
+          id={id}
+          // 結果が無いときは option が無いので、listbox にしない
+          role={hasItems ? "listbox" : undefined}
+          aria-label={hasItems ? label : undefined}
           className={`pr-3 space-y-1 overflow-x-hidden overflow-y-auto snap-y snap-mandatory ${listClassName}`}
           ref={ref}
         >
@@ -52,6 +69,7 @@ const ResultList = React.forwardRef<HTMLUListElement, ResultListProps>(
                 key={item.id}
                 item={item}
                 index={index}
+                optionId={resultOptionId(item.id)}
                 onClick={(event) => onClick?.(item, event)}
                 onMiddleClick={(event) => onClick?.(item, event)}
                 selected={index === selectedIndex}

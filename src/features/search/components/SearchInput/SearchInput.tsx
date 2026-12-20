@@ -8,6 +8,13 @@ export interface SearchInputProps {
   leftContent?: React.ReactNode;
   rightContent?: React.ReactNode;
 
+  /** 結果の listbox の DOM id（aria-controls） */
+  listboxId?: string;
+  /** 結果の listbox が表示する行を持っているか（aria-expanded） */
+  expanded?: boolean;
+  /** 選択中の行の DOM id（aria-activedescendant） */
+  activeDescendantId?: string;
+
   onChange?: (event: React.ChangeEvent<HTMLInputElement>) => void;
   onFocus?: (event: React.FocusEvent<HTMLInputElement>) => void;
   onBlur?: (event: React.FocusEvent<HTMLInputElement>) => void;
@@ -46,6 +53,9 @@ export default function SearchInput({
   value,
   leftContent,
   rightContent,
+  listboxId,
+  expanded = false,
+  activeDescendantId,
   onChange,
   onFocus,
   onBlur,
@@ -114,6 +124,12 @@ export default function SearchInput({
       )}
       <input
         type="text"
+        role="combobox"
+        aria-label={t("ui.searchLabel")}
+        aria-autocomplete="list"
+        aria-expanded={expanded}
+        aria-controls={listboxId}
+        aria-activedescendant={expanded ? activeDescendantId : undefined}
         value={value}
         placeholder={t("ui.searchPlaceholder")}
         className={`grow px-3 py-2 text-lg rounded-md focus:outline-none ${className}`}

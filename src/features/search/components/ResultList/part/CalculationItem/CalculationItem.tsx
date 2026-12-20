@@ -18,7 +18,7 @@ type CalculationData = Pick<
 
 export type CalculationItemProps = Pick<
   ButtonItemProps,
-  "onClick" | "onMiddleClick" | "selected"
+  "onClick" | "onMiddleClick" | "selected" | "optionId"
 > & {
   item: {
     data: CalculationData;
@@ -26,6 +26,7 @@ export type CalculationItemProps = Pick<
 };
 
 const CalculationItem: React.FC<CalculationItemProps> = ({
+  optionId,
   item,
   selected,
   onClick,
@@ -70,6 +71,7 @@ const CalculationItem: React.FC<CalculationItemProps> = ({
       onClick={onClick}
       onMiddleClick={onMiddleClick}
       selected={selected}
+      optionId={optionId}
       LeftContent={LeftIcon}
       RightContent={RightIcon}
       className={clsx(

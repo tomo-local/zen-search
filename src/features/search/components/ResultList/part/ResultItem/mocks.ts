@@ -1,6 +1,7 @@
 import type { Result } from "@/services/result";
 
 const tabItem: Result<"Tab"> = {
+  id: "tab-1",
   type: "Tab",
   data: {
     id: 1,
@@ -13,6 +14,7 @@ const tabItem: Result<"Tab"> = {
 } as Result<"Tab">;
 
 const bookmarkItem: Result<"Bookmark"> = {
+  id: "bookmark-2",
   type: "Bookmark",
   data: {
     id: "2",
@@ -22,6 +24,7 @@ const bookmarkItem: Result<"Bookmark"> = {
 } as Result<"Bookmark">;
 
 const historyItem: Result<"History"> = {
+  id: "history-3",
   type: "History",
   data: {
     id: "3",
@@ -31,6 +34,7 @@ const historyItem: Result<"History"> = {
 } as Result<"History">;
 
 const suggestionItem: Result<"Suggestion"> = {
+  id: "suggestion-Google-Example Suggestion",
   type: "Suggestion",
   data: {
     type: "Google",
