@@ -29,7 +29,8 @@ Zen Search puts everything in one keyboard-driven popup. One shortcut, one searc
 - **Choose how to open** — `Cmd+Enter` / `Ctrl+Enter` (or `Cmd`/`Ctrl`+click, middle-click) opens in a background tab and keeps the popup open, `Shift+Enter` opens in a new window, `Alt+Enter` opens in the current tab. Tab results always switch to that tab
 - **Close tabs from results** — Press `Shift+Delete` (`fn+Shift+Delete` on a Mac laptop) or click the `×` button to close the selected tab without leaving the search
 - **Reopen closed tabs** — Type `closed` and press `Tab` to search the tabs and windows you closed recently (up to 25). `Enter` restores them with their back/forward history, unlike reopening from history
-- **Built-in calculator** — Type `2+2` or `(12*8)+4` and get the result inline. Press `Enter` on the result to copy the value to the clipboard; add a modifier key (e.g. `Cmd+Enter` / `Ctrl+Enter`) to search the expression instead
+- **Built-in calculator** — Type `2+2` or `(12*8)+4` and get the result inline. Unit conversions such as `10 inch to cm`, `100 kg in lb` or `3 days in hours` work too (currencies are not supported). Press `Enter` on the result to copy the value to the clipboard; add a modifier key (e.g. `Cmd+Enter` / `Ctrl+Enter`) to search the expression instead
+- **Open URLs without `https://`** — Type `github.com`, `example.co.jp/path` or `localhost:3000` and the first row opens it directly (`https://` is added; `http://` for `localhost` and IP addresses). Only common top-level domains are recognized, so words like `node.js` are not treated as URLs. The row that searches your text stays below it
 - **Side panel mode** — Pin the search panel to your browser sidebar for persistent access
 - **Light / dark / system theme** — Matches your OS preference or set it manually
 - **Searches in your browser** — Tabs, bookmarks, history and recently closed tabs are searched locally. What you type is sent to your chosen search engine for suggestions. Site icons are read from Chrome's local icon cache and are never fetched from the internet
@@ -89,7 +90,7 @@ src/
     history/      # Wraps chrome.history API
     session/      # Wraps chrome.sessions API (recently closed tabs and windows)
     suggestion/   # Wraps external search suggestion APIs
-    action/       # Calculator action via mathjs (pure domain logic)
+    action/       # Calculator / unit conversion via mathjs and opening URLs typed without a scheme (pure domain logic)
     storage/      # Wraps chrome.storage.sync
     content/      # Opens/closes the popup via chrome.action.openPopup
     runtime/      # Typed IPC bridge between UI and background

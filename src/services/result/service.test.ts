@@ -21,6 +21,7 @@ const makeDeps = (
   },
   actionService: {
     isCalculation: vi.fn().mockReturnValue(false),
+    openUrl: vi.fn().mockReturnValue(null),
     calculate: vi.fn(),
   },
   storageService: {
@@ -47,6 +48,14 @@ const makeCalculationAction = (
   title: `${expression} = ${result}`,
   url: "https://www.google.com/search?q=1%2B2",
   data: { expression, result, url: "https://www.google.com/search?q=1%2B2" },
+});
+
+const makeOpenUrlAction = (url: string): Action<"Action.OpenUrl"> => ({
+  id: `open-url-${url}`,
+  type: "Action.OpenUrl",
+  title: url,
+  url,
+  data: { input: url.replace(/^https?:\/\//, ""), url },
 });
 
 describe("createResultService", () => {
@@ -230,6 +239,7 @@ describe("createResultService", () => {
       tabService: { query: vi.fn().mockResolvedValue([tab]) },
       actionService: {
         isCalculation: vi.fn().mockReturnValue(true),
+        openUrl: vi.fn().mockReturnValue(null),
         calculate: vi.fn().mockReturnValue(action),
       },
     });
@@ -273,6 +283,7 @@ describe("createResultService", () => {
       tabService: { query: vi.fn().mockResolvedValue([tab]) },
       actionService: {
         isCalculation: vi.fn().mockReturnValue(true),
+        openUrl: vi.fn().mockReturnValue(null),
         calculate: vi.fn().mockImplementation(() => {
           throw new Error("Failed to evaluate expression");
         }),
@@ -290,6 +301,139 @@ describe("createResultService", () => {
     });
 
     expect(results).toEqual([expect.objectContaining(tab)]);
+  });
+
+  describe("open url action", () => {
+    it("prepends the open-url row and keeps the search row from suggestions", async () => {
+      const action = makeOpenUrlAction("https://github.com");
+      const search = {
+        id: "direct-google-github.com",
+        type: "Suggestion" as const,
+        title: "github.com",
+        url: "https://www.google.com/search?q=github.com",
+        data: {} as never,
+      };
+      const deps = makeDeps({
+        actionService: {
+          isCalculation: vi.fn().mockReturnValue(false),
+          openUrl: vi.fn().mockReturnValue(action),
+          calculate: vi.fn(),
+        },
+        suggestionService: {
+          multiEngineQuery: vi.fn().mockResolvedValue([search]),
+          directSearch: vi.fn().mockReturnValue([]),
+        },
+      });
+      const service = createResultService(deps);
+
+      const results = await service.query({
+        filters: {
+          query: "github.com",
+          count: 10,
+          categories: ["Suggestion", "Action.Calculation", "Action.OpenUrl"],
+        },
+      });
+
+      expect(deps.actionService.openUrl).toHaveBeenCalledWith({
+        query: "github.com",
+      });
+      expect(results[0]).toBe(action);
+      expect(results.map((r) => r.id)).toContain(search.id);
+    });
+
+    it("does not add a row when the query is not a URL", async () => {
+      const deps = makeDeps();
+      const service = createResultService(deps);
+
+      const results = await service.query({
+        filters: {
+          query: "node.js",
+          count: 10,
+          categories: ["Action.OpenUrl"],
+        },
+      });
+
+      expect(results).toEqual([]);
+    });
+
+    it("does not look for a URL when the category is not requested", async () => {
+      const deps = makeDeps();
+      const service = createResultService(deps);
+
+      await service.query({
+        filters: { query: "github.com", count: 10, categories: ["Tab"] },
+      });
+
+      expect(deps.actionService.openUrl).not.toHaveBeenCalled();
+    });
+
+    it("does not look for a URL without a query", async () => {
+      const deps = makeDeps();
+      const service = createResultService(deps);
+
+      await service.query({
+        filters: { count: 10, categories: ["Action.OpenUrl"] },
+      });
+
+      expect(deps.actionService.openUrl).not.toHaveBeenCalled();
+    });
+
+    it("only adds the row in the local scope", async () => {
+      const deps = makeDeps({
+        actionService: {
+          isCalculation: vi.fn().mockReturnValue(false),
+          openUrl: vi
+            .fn()
+            .mockReturnValue(makeOpenUrlAction("https://github.com")),
+          calculate: vi.fn(),
+        },
+      });
+      const service = createResultService(deps);
+      const filters = {
+        query: "github.com",
+        count: 10,
+        categories: ["Suggestion" as const, "Action.OpenUrl" as const],
+      };
+
+      const suggestionPart = await service.query({
+        filters: { ...filters, scope: "suggestion" },
+      });
+      expect(suggestionPart.some((r) => r.type === "Action.OpenUrl")).toBe(
+        false,
+      );
+
+      const localPart = await service.query({
+        filters: { ...filters, scope: "local" },
+      });
+      expect(localPart[0]?.type).toBe("Action.OpenUrl");
+    });
+
+    it("counts action categories as one source when dividing the count", async () => {
+      const deps = makeDeps();
+      const service = createResultService(deps);
+
+      await service.query({
+        filters: {
+          query: "test",
+          count: 20,
+          categories: [
+            "Tab",
+            "Bookmark",
+            "History",
+            "Suggestion",
+            "Action.Calculation",
+            "Action.OpenUrl",
+          ],
+        },
+      });
+
+      // 20 件を 4 カテゴリ + Action（1 つと数える）で割って 4 件ずつ
+      expect(deps.tabService.query).toHaveBeenCalledWith(
+        expect.objectContaining({
+          option: expect.objectContaining({ count: 4 }),
+        }),
+      );
+    });
   });
 
   it("queries all categories in parallel when multiple categories provided", async () => {
@@ -478,6 +622,7 @@ describe("createResultService", () => {
       const deps = makeDeps({
         actionService: {
           isCalculation: vi.fn().mockReturnValue(true),
+          openUrl: vi.fn().mockReturnValue(null),
           calculate: vi.fn().mockReturnValue(action),
         },
       });
@@ -499,6 +644,7 @@ describe("createResultService", () => {
       const deps = makeDeps({
         actionService: {
           isCalculation: vi.fn().mockReturnValue(true),
+          openUrl: vi.fn().mockReturnValue(null),
           calculate: vi.fn(),
         },
       });

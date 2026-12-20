@@ -39,6 +39,7 @@ export type ResultDataMap = {
   Suggestion: Suggestion["data"];
   // 特殊なAction機能
   "Action.Calculation": Action<"Action.Calculation">["data"];
+  "Action.OpenUrl": Action<"Action.OpenUrl">["data"];
 };
 
 export type ResultData<T extends Kind> = ResultDataMap[T];
@@ -72,10 +73,23 @@ export function isSuggestionResult(
   return result.type === "Suggestion";
 }
 
+/** 入力から先頭に出す行（計算・URL を開く）かどうか */
 export function isActionResult(
+  result: Result<Kind>,
+): result is Result<ActionKind> {
+  return isCalculationResult(result) || isOpenUrlResult(result);
+}
+
+export function isCalculationResult(
   result: Result<Kind>,
 ): result is Result<"Action.Calculation"> {
   return result.type === "Action.Calculation";
+}
+
+export function isOpenUrlResult(
+  result: Result<Kind>,
+): result is Result<"Action.OpenUrl"> {
+  return result.type === "Action.OpenUrl";
 }
 
 /** UI → background メッセージとして使用する公開型（構造化クローン可能） */
@@ -90,7 +104,7 @@ export interface QueryResultsInternalRequest extends QueryResultsRequest {
 
 /**
  * 問い合わせる範囲。
- * - "local": タブ・ブックマーク・履歴・最近閉じたタブ・計算（ネットワークに出ない）
+ * - "local": タブ・ブックマーク・履歴・最近閉じたタブ・計算・URL を開く行（ネットワークに出ない）
  * - "suggestion": サジェスト（ネットワークに出ることがある）
  * 省くと両方を問い合わせる。
  */

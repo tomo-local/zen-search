@@ -91,3 +91,31 @@ describe("planSelect for a calculation result", () => {
     });
   });
 });
+
+describe("planSelect for an open-url result", () => {
+  it("opens the URL in a new foreground tab and closes the view without modifiers", () => {
+    expect(planSelect("Action.OpenUrl", "foreground")).toEqual({
+      action: "open",
+      disposition: "foreground",
+      closeView: true,
+    });
+  });
+
+  it("follows the modifier's disposition", () => {
+    expect(planSelect("Action.OpenUrl", "background")).toEqual({
+      action: "open",
+      disposition: "background",
+      closeView: false,
+    });
+    expect(planSelect("Action.OpenUrl", "newWindow")).toEqual({
+      action: "open",
+      disposition: "newWindow",
+      closeView: true,
+    });
+    expect(planSelect("Action.OpenUrl", "currentTab")).toEqual({
+      action: "open",
+      disposition: "currentTab",
+      closeView: true,
+    });
+  });
+});
