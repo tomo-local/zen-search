@@ -6,6 +6,7 @@ import {
   isValidSuggestionsEnabled,
   SyncStorageKey,
 } from "@/services/storage";
+import { toggleSuggestions } from "./helper";
 
 /**
  * useSyncExternalStore パターン用のモジュールレベル状態。
@@ -19,6 +20,9 @@ const listeners = new Set<() => void>();
  * 表示用の値。実際にサジェストを取りに行くかはバックグラウンドが保存値で決める。
  */
 let snapshot: boolean = getDefaultSuggestionsEnabled();
+
+/** 保存の途中かどうか。保存中の連打で順番が入れ替わらないように、その間の切り替えは無視する */
+let pending = false;
 
 const notify = () => {
   for (const listener of listeners) {
@@ -86,12 +90,13 @@ export default function useSuggestionsEnabled() {
   );
 
   const toggleSuggestionsEnabled = useCallback(() => {
-    const previous = snapshot;
-    const next = !previous;
-    updateSnapshot(next);
-    runtimeService.setSuggestionsEnabled(next).catch((error) => {
-      console.error("Failed to persist suggestionsEnabled", error);
-      updateSnapshot(previous);
+    if (pending) return;
+    pending = true;
+    void toggleSuggestions(snapshot, {
+      persist: runtimeService.setSuggestionsEnabled,
+      update: updateSnapshot,
+    }).finally(() => {
+      pending = false;
     });
   }, []);
 

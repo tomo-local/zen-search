@@ -250,11 +250,16 @@ const getSuggestionsEnabled = async (): Promise<boolean> => {
 
 const setSuggestionsEnabled = async (enabled: boolean): Promise<void> => {
   try {
-    await chrome.runtime.sendMessage({
+    const raw: unknown = await chrome.runtime.sendMessage({
       type: MessageType.SET_SUGGESTIONS_ENABLED,
       enabled,
     });
+    // バックグラウンドで保存に失敗したときは result が false で返る
+    if (!isRuntimeResponse<boolean>(raw) || raw.result !== true) {
+      throw new RuntimeServiceError("Failed to save suggestionsEnabled");
+    }
   } catch (error) {
+    if (error instanceof RuntimeServiceError) throw error;
     logger.error("Failed to set suggestionsEnabled via runtime:", error);
     throw new RuntimeServiceError(
       "Failed to set suggestionsEnabled",
