@@ -3,6 +3,7 @@
  */
 
 import { useCallback } from "react";
+import { isImeComposing } from "@/shared/utils/keyboard";
 
 interface UseEscapeKeyParams {
   onEscape?: () => void;
@@ -24,10 +25,11 @@ export default function useEscapeKey(
 
   const handleEscapeKey = useCallback(
     (e: React.KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        onEscape?.();
-      }
+      if (e.key !== "Escape") return;
+      // IME の変換中の Escape は変換の取り消しなので、閉じずに IME に任せる
+      if (isImeComposing(e.nativeEvent)) return;
+      e.preventDefault();
+      onEscape?.();
     },
     [onEscape],
   );

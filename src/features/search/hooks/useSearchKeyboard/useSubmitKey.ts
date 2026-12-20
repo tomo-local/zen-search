@@ -4,6 +4,7 @@
 
 import { useCallback } from "react";
 import { isTabResult, type Kind, type Result } from "@/services/result/types";
+import { isImeComposing } from "@/shared/utils/keyboard";
 import { isCloseTabKey } from "./helper";
 import type { UseSearchKeyboardOptions } from "./types";
 
@@ -58,11 +59,16 @@ export default function useSubmitKey(
 
   const handleTabKey = useCallback(
     (e: React.KeyboardEvent) => {
-      if (e.key === "Tab") {
-        e.preventDefault();
-        if (opts.disableOnComposing && isComposing) return;
-        onTab?.();
+      if (e.key !== "Tab") return;
+      // IME の変換中は preventDefault もせず IME に任せる
+      if (
+        opts.disableOnComposing &&
+        (isComposing || isImeComposing(e.nativeEvent))
+      ) {
+        return;
       }
+      e.preventDefault();
+      onTab?.();
     },
     [opts.disableOnComposing, isComposing, onTab],
   );

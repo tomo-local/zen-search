@@ -1,5 +1,6 @@
 import type React from "react";
 import { useTranslation } from "@/shared/hooks/useTranslation";
+import { isImeComposing } from "@/shared/utils/keyboard";
 
 export interface SearchInputProps {
   className?: string;
@@ -61,6 +62,14 @@ export default function SearchInput({
   const { t } = useTranslation();
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
+    // IME の変換中は Escape(変換の取り消し)・Tab を IME に任せる。preventDefault もしない
+    if (
+      (e.key === "Escape" || e.key === "Tab") &&
+      isImeComposing(e.nativeEvent)
+    ) {
+      return;
+    }
+
     if (e.key === "Escape") {
       e.preventDefault();
       onEscapeKeyDown?.(e);
