@@ -9,6 +9,7 @@ import type { SessionService } from "@/services/session/interface";
 import type { StorageService } from "@/services/storage/interface";
 import type { SuggestionService } from "@/services/suggestion/interface";
 import type { TabService } from "@/services/tab/interface";
+import type { UsageService } from "@/services/usage/interface";
 import resultServiceDependencies from "./container";
 import * as Helper from "./helper";
 import type { ResultService } from "./interface";
@@ -35,6 +36,9 @@ export type ResultServiceDependencies = {
     StorageService,
     "getSearchEngines" | "getSuggestionsEnabled"
   >;
+  usageService: Pick<UsageService, "getEntries">;
+  /** 今の時刻（エポックミリ秒）。テストで差し替える */
+  now?: () => number;
 };
 
 /** サービスのエクスポート */
@@ -171,7 +175,20 @@ export const createResultService = (
       if (action) headResults.push(action);
     }
 
-    const resultArrays = await Promise.allSettled(queryPromises);
+    // よく選ぶ結果の加点は、検索語があってタブ・ブックマーク・履歴を探すときだけ使う
+    const usagePromise =
+      includeLocal &&
+      filters?.query &&
+      filters.categories.some(
+        (c) => c === "Tab" || c === "Bookmark" || c === "History",
+      )
+        ? deps.usageService.getEntries()
+        : Promise.resolve([]);
+
+    const [resultArrays, usageEntries] = await Promise.all([
+      Promise.allSettled(queryPromises),
+      usagePromise,
+    ]);
 
     const results = resultArrays.reduce((acc, curr) => {
       if (curr.status === "rejected") {
@@ -184,12 +201,16 @@ export const createResultService = (
       return acc;
     }, [] as Type.Result<Type.Kind>[]);
 
-    const fusedResults = filters?.query
-      ? Helper.fuseSearch(filters.query, results)
-      : results;
+    // 同じページはタブ > ブックマーク > 履歴 の順で一件にまとめる。
+    const rankedResults = filters?.query
+      ? Helper.rankByScore(
+          Helper.dedupeByUrl(Helper.fuseSearch(filters.query, results)),
+          Helper.calcFrecencyBonus(usageEntries, (deps.now ?? Date.now)()),
+        )
+      : Helper.dedupeByUrl(results);
 
     // headResultsを先頭に配置
-    return [...headResults, ...fusedResults];
+    return [...headResults, ...rankedResults];
   },
 });
 

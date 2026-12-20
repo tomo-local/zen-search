@@ -55,8 +55,19 @@ export enum MessageType {
   SET_SUGGESTIONS_ENABLED = "SET_SUGGESTIONS_ENABLED",
   GET_EMACS_BINDINGS_ENABLED = "GET_EMACS_BINDINGS_ENABLED",
   SET_EMACS_BINDINGS_ENABLED = "SET_EMACS_BINDINGS_ENABLED",
+  // Selected result records (chrome.storage.local only)
+  RECORD_USAGE = "RECORD_USAGE",
+  CLEAR_USAGE = "CLEAR_USAGE",
   // Background → UI notification when storage changes
   STORAGE_CHANGED = "STORAGE_CHANGED",
+}
+
+/** 結果を選んだことを記録する依頼（UI → background） */
+export interface RecordUsageMessageRequest {
+  /** 選んだページの URL */
+  url: string;
+  /** シークレットウィンドウの中で選んだ、またはシークレットのタブを選んだときは true。記録しない */
+  incognito?: boolean;
 }
 
 export type InvalidateCacheKind = "Tab" | "Bookmark" | "History" | "Session";

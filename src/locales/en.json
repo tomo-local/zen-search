@@ -57,7 +57,12 @@
     "fetchSuggestions": "Fetch web suggestions",
     "open": "Open settings",
     "keyboard": "Keyboard",
-    "emacsBindings": "Ctrl+N / Ctrl+P to move selection"
+    "emacsBindings": "Ctrl+N / Ctrl+P to move selection",
+    "usage": "Selection history",
+    "clearUsage": "Clear selection history",
+    "usageCleared": "Cleared",
+    "usageClearFailed": "Could not clear",
+    "usageNote": "Kept on this device only. Used to rank results you pick often higher."
   },
   "help": {
     "title": "Keyboard shortcuts",

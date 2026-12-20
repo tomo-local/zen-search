@@ -2,7 +2,14 @@
  * useSelectResult関連のヘルパー関数
  */
 
-import type { Kind } from "@/services/result/types";
+import {
+  isBookmarkResult,
+  isHistoryResult,
+  isTabResult,
+  type Kind,
+  type Result,
+} from "@/services/result/types";
+import type { RecordUsageMessageRequest } from "@/services/runtime/types";
 import type { OpenDisposition } from "@/services/tab/types";
 
 /** 結果を選んだときにすること */
@@ -40,4 +47,24 @@ export function planSelect(
     // 裏で開くときは、続けて開けるようにポップアップを残す
     closeView: disposition !== "background",
   };
+}
+
+/**
+ * 選んだ結果のうち、よく選ぶ順の並べ替えのために記録するものを決める
+ *
+ * 記録するのはタブ・ブックマーク・履歴だけ。サジェスト（検索語が入る）・計算・
+ * 最近閉じたタブは記録しない。シークレットのタブは incognito を付け、記録させない。
+ * @param result - 選んだ結果
+ * @returns 記録の依頼。記録しないときは null
+ */
+export function planUsageRecord(
+  result: Result<Kind>,
+): RecordUsageMessageRequest | null {
+  if (isTabResult(result)) {
+    return { url: result.url, incognito: result.data.incognito === true };
+  }
+  if (isBookmarkResult(result) || isHistoryResult(result)) {
+    return { url: result.url };
+  }
+  return null;
 }

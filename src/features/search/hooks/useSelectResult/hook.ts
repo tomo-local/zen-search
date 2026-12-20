@@ -11,8 +11,9 @@ import {
   type Kind,
   type Result,
 } from "@/services/result/types";
+import { runtimeService } from "@/services/runtime";
 import type { OpenDisposition } from "@/services/tab/types";
-import { planSelect } from "./helper";
+import { planSelect, planUsageRecord } from "./helper";
 
 /** 「コピーしました」を見せてから閉じるまでの時間（ミリ秒） */
 export const COPIED_NOTICE_MS = 700;
@@ -45,6 +46,10 @@ export default function useSelectResult({ onClose }: UseSelectResultParams) {
     (result: Result<Kind>, disposition: OpenDisposition = "foreground") => {
       if (copyingRef.current) return;
       const plan = planSelect(result.type, disposition);
+
+      // よく選ぶ結果を上に並べるために、端末の中に記録する（閉じる前に送る）
+      const usage = planUsageRecord(result);
+      if (usage) void runtimeService.recordUsage(usage);
 
       if (plan.action === "switchTab") {
         if (!isTabResult(result)) return;

@@ -64,6 +64,8 @@ Each service in `src/services/` has a single, well-defined responsibility. Follo
 - Prepends Action (calculation / open URL) results at the top
 - Applies Fuse.js fuzzy search (threshold: 0.4) over title + url fields and attaches the Fuse `score` to each result
 - `filters.scope` limits the query to `"local"` (Tab / Bookmark / History / Session / actions) or `"suggestion"`; omitted means both. `categories` is always the full list so per-source counts do not change. The UI queries both scopes separately and merges them by score (`mergeResultParts`), which gives the same order as one query over everything
+- Merges duplicate pages (`normalizeUrl` in `services/core/url.ts`: no fragment, no trailing slash, query kept) across Tab / Bookmark / History, keeping Tab > Bookmark > History. Merged after Fuse filtering (only matched rows); the kept rows take the position and score of the group's first (best) row, so the list stays sorted. All tabs are kept; Session / Suggestion / actions (calculation, open URL) are never merged
+- Subtracts a usage (frecency) bonus from the score of Tab / Bookmark / History results, using `usageService.getEntries()` (local scope with a query only), and re-sorts by score. Scores can become negative. Suggestions get no bonus, so `mergeResultParts` still gives the same order as one query
 - Do not add Chrome API calls here — delegate to source services
 
 ### tab
@@ -141,6 +143,17 @@ Each service in `src/services/` has a single, well-defined responsibility. Follo
 - Current keys: `theme` (`"light" | "dark" | "system"`) and `viewMode` (`"popup" | "sidepanel"`)
 - Provides a `subscribe(key, callback)` pattern that returns an unsubscribe function
 - To add a new key: add to `SyncStorageKey` enum and `SyncStorage` interface in `types.ts`
+
+### usage
+
+**Interface:** `src/services/usage/interface.ts`
+
+**Role:** Record selected results for ranking (frecency).
+
+- Stores `{ url, at }` (normalized URL, epoch ms) in `chrome.storage.local` under `selectionHistory` — never in `sync`
+- Keeps at most 500 entries and drops the oldest first; writes are serialized
+- Recorded via `RECORD_USAGE` (UI: `runtimeService.recordUsage`). Nothing is recorded in incognito (`chrome.extension.inIncognitoContext`, incognito tabs, or an incognito last-focused window)
+- Cleared via `CLEAR_USAGE` from Settings
 
 ### runtime
 
