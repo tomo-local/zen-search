@@ -40,7 +40,7 @@ const TabItem: React.FC<TabItemProps> = ({
         {item.data.favIconUrl ? (
           <img
             src={item.data.favIconUrl}
-            alt="Favicon"
+            alt=""
             className={clsx(
               defaultClassName.icon.size,
               defaultClassName.icon.text,
@@ -90,10 +90,10 @@ const TabItem: React.FC<TabItemProps> = ({
           className={clsx(
             "flex items-center justify-center rounded-md size-7 hover:cursor-pointer",
             "hover:bg-gray-200 hover:text-gray-800 dark:hover:bg-gray-600 dark:hover:text-gray-100",
-            // ホバー中か選択中の行だけ見せる。キーボードで辿られたときも見せる
+            // ホバー中か選択中の行だけ見せる（キーボードでは Shift+Delete で閉じる）
             selected
               ? "opacity-100 text-gray-100 dark:text-gray-300"
-              : "opacity-0 group-hover:opacity-100 focus-visible:opacity-100 text-gray-500 dark:text-gray-300",
+              : "opacity-0 group-hover:opacity-100 text-gray-500 dark:text-gray-300",
           )}
           // クリックで入力欄からフォーカスを奪わない（キー操作を続けられるように）
           onMouseDown={(e) => e.preventDefault()}

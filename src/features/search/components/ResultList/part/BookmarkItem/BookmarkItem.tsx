@@ -41,7 +41,7 @@ const BookmarkItem: React.FC<BookmarkItemProps> = ({
         {item.data.favIconUrl ? (
           <img
             src={item.data.favIconUrl}
-            alt="Favicon"
+            alt=""
             className={clsx(
               defaultClassName.icon.size,
               defaultClassName.icon.text,

@@ -54,7 +54,7 @@ const SuggestionItem: React.FC<SuggestionItemProps> = ({
       <SquareIcon>
         <img
           src={item.data.favIconUrl ?? ENGINE_ICONS[item.data.type]}
-          alt="favicon"
+          alt=""
           className={defaultClassName.icon.size}
         />
       </SquareIcon>

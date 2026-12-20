@@ -40,7 +40,7 @@ const SessionItem: React.FC<SessionItemProps> = ({
         {item.data.favIconUrl && !isWindow ? (
           <img
             src={item.data.favIconUrl}
-            alt={t("accessibility.favicon")}
+            alt=""
             className={clsx(
               defaultClassName.icon.size,
               defaultClassName.icon.text,
@@ -56,7 +56,7 @@ const SessionItem: React.FC<SessionItemProps> = ({
         )}
       </SquareIcon>
     ),
-    [item.data.favIconUrl, isWindow, t],
+    [item.data.favIconUrl, isWindow],
   );
 
   const RightContent = useMemo(
