@@ -8,6 +8,8 @@ on:
       - synchronize
     paths:
       - "src/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
       - "!**/*.test.ts"
       - "!**/*.spec.ts"
 
