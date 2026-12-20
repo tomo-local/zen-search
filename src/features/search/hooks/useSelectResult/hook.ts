@@ -29,7 +29,6 @@ export interface UseSelectResultParams {
  */
 export default function useSelectResult({ onClose }: UseSelectResultParams) {
   const { updateTab, createTab, restoreSession } = useControlTab();
-  const { updateTab, createTab } = useControlTab();
   const [copied, setCopied] = useState(false);
   // コピー中・コピー後に続けて選ばれても、もう一度コピーしたり閉じたりしない
   const copyingRef = useRef(false);
