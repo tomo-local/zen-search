@@ -28,7 +28,8 @@
     "changeTo": "Change to",
     "closeTab": "Close tab",
     "restoreTab": "Restore Tab",
-    "restoreWindow": "Restore Window"
+    "restoreWindow": "Restore Window",
+    "searchKeyword": "Search $1 for “$2”"
   },
   "commands": {
     "openShortcutSettings": "Open keyboard shortcut settings",
@@ -83,7 +84,8 @@
     "clearUsage": "Clear selection history",
     "usageCleared": "Cleared",
     "usageClearFailed": "Could not clear",
-    "usageNote": "Kept on this device only. Used to rank results you pick often higher."
+    "usageNote": "Kept on this device only. Used to rank results you pick often higher.",
+    "keywords": "Keyword search"
   },
   "help": {
     "title": "Keyboard shortcuts",
@@ -130,5 +132,34 @@
     "searchNetwork": "A network error occurred",
     "searchUnknown": "An unexpected error occurred",
     "searchMaxRetries": "Search failed after several retries"
+  },
+  "omnibox": {
+    "noResults": "No matching tabs, bookmarks or history. Press Enter to search the web for: %s"
+  },
+  "keywords": {
+    "back": "Back to settings",
+    "hint": "Type a keyword, a space and your search (e.g. gh react). %s in the URL is replaced by your search.",
+    "empty": "No keywords yet. Add one below.",
+    "keyword": "Keyword",
+    "name": "Name",
+    "url": "URL",
+    "keywordPlaceholder": "gh",
+    "namePlaceholder": "GitHub",
+    "urlPlaceholder": "https://github.com/search?q=%s",
+    "add": "Add",
+    "save": "Save",
+    "cancel": "Cancel",
+    "edit": "Edit $1",
+    "delete": "Delete $1",
+    "errors": {
+      "keywordRequired": "Enter a keyword (up to 32 characters).",
+      "keywordHasSpace": "The keyword cannot contain spaces.",
+      "keywordReserved": "This word is reserved. Choose another keyword.",
+      "keywordTaken": "This keyword is already used.",
+      "nameRequired": "Enter a name (up to 40 characters).",
+      "urlInvalid": "Enter an http(s) URL that contains %s.",
+      "tooMany": "You can add up to 50 keywords.",
+      "saveFailed": "Could not save. Try again."
+    }
   }
 }

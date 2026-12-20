@@ -10,8 +10,9 @@ import ButtonItem, {
 } from "@/shared/components/ButtonItem/ButtonItem";
 import SquareIcon from "@/shared/components/SquareIcon/SquareIcon";
 import { useTranslation } from "@/shared/hooks/useTranslation";
+import { displayDomain } from "@/shared/utils/url";
 
-type OpenUrlData = Pick<Action<"Action.OpenUrl">["data"], "url">;
+type OpenUrlData = Pick<Action<"Action.OpenUrl">["data"], "url" | "label">;
 
 export type OpenUrlItemProps = Pick<
   ButtonItemProps,
@@ -30,6 +31,7 @@ const OpenUrlItem: React.FC<OpenUrlItemProps> = ({
   onMiddleClick,
 }) => {
   const { t } = useTranslation();
+  const domain = displayDomain(item.data.url);
   const LeftIcon = useMemo(
     () => (
       <SquareIcon>
@@ -77,10 +79,14 @@ const OpenUrlItem: React.FC<OpenUrlItemProps> = ({
         defaultClassName.hover,
       )}
     >
-      <div className="min-w-0 w-full">
-        <div className="text-sm truncate whitespace-nowrap">
-          {item.data.url}
+      {/* キーワード検索の行（#333）は説明を出し、開く先のドメインを薄く添える */}
+      <div className="flex items-baseline gap-2 min-w-0 w-full">
+        <div className="min-w-0 text-sm truncate whitespace-nowrap">
+          {item.data.label ?? item.data.url}
         </div>
+        {item.data.label && domain && (
+          <div className={defaultClassName.subLabel}>{domain}</div>
+        )}
       </div>
     </ButtonItem>
   );

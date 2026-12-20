@@ -3,6 +3,8 @@ import {
   calculateAction,
   commandAction,
   copyAction,
+  fillUrlTemplate,
+  openLinkAction,
   openUrlAction,
 } from "./service";
 
@@ -54,6 +56,65 @@ describe("openUrlAction", () => {
 
   it("returns null for a word that only looks like a domain", () => {
     expect(openUrlAction({ query: "node.js" })).toBeNull();
+  });
+});
+
+describe("openLinkAction", () => {
+  it("returns an open-url row for any URL with the label as its title", () => {
+    expect(
+      openLinkAction({
+        input: "react",
+        url: "https://github.com/search?q=react",
+        label: "Search GitHub for react",
+      }),
+    ).toEqual({
+      id: "open-url-https://github.com/search?q=react",
+      type: "Action.OpenUrl",
+      title: "Search GitHub for react",
+      url: "https://github.com/search?q=react",
+      data: {
+        input: "react",
+        url: "https://github.com/search?q=react",
+        label: "Search GitHub for react",
+      },
+    });
+  });
+
+  it("uses the URL as the title when there is no label", () => {
+    const row = openLinkAction({ input: "x", url: "https://example.com/x" });
+    expect(row.title).toBe("https://example.com/x");
+    expect(row.data).toEqual({ input: "x", url: "https://example.com/x" });
+  });
+});
+
+describe("fillUrlTemplate", () => {
+  it.each([
+    {
+      name: "replaces %s with the encoded query",
+      template: "https://github.com/search?q=%s",
+      query: "react hooks",
+      expected: "https://github.com/search?q=react%20hooks",
+    },
+    {
+      name: "encodes characters that would break the query string",
+      template: "https://example.com/?q=%s",
+      query: "a&b=c#d?e/f+g",
+      expected: "https://example.com/?q=a%26b%3Dc%23d%3Fe%2Ff%2Bg",
+    },
+    {
+      name: "encodes non-ASCII text",
+      template: "https://example.com/?q=%s",
+      query: "東京",
+      expected: "https://example.com/?q=%E6%9D%B1%E4%BA%AC",
+    },
+    {
+      name: "replaces every %s",
+      template: "https://example.com/%s?q=%s",
+      query: "x y",
+      expected: "https://example.com/x%20y?q=x%20y",
+    },
+  ])("$name", ({ template, query, expected }) => {
+    expect(fillUrlTemplate(template, query)).toBe(expected);
   });
 });
 

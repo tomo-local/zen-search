@@ -53,6 +53,8 @@ export enum MessageType {
   SET_VIEW_MODE = "SET_VIEW_MODE",
   GET_SEARCH_ENGINES = "GET_SEARCH_ENGINES",
   SET_SEARCH_ENGINES = "SET_SEARCH_ENGINES",
+  GET_SEARCH_KEYWORDS = "GET_SEARCH_KEYWORDS",
+  SET_SEARCH_KEYWORDS = "SET_SEARCH_KEYWORDS",
   GET_SUGGESTIONS_ENABLED = "GET_SUGGESTIONS_ENABLED",
   SET_SUGGESTIONS_ENABLED = "SET_SUGGESTIONS_ENABLED",
   GET_EMACS_BINDINGS_ENABLED = "GET_EMACS_BINDINGS_ENABLED",
@@ -74,14 +76,16 @@ export interface RecordUsageMessageRequest {
 
 /**
  * キャッシュを捨てる理由になった変更の種類。
- * "Usage" は選んだ記録が消されたこと（タブ・ブックマーク・履歴の並びが変わる）
+ * "Usage" は選んだ記録が消されたこと（タブ・ブックマーク・履歴の並びが変わる）。
+ * "Keyword" はキーワード検索の設定が変わったこと（先頭のキーワード検索の行が変わる）
  */
 export type InvalidateCacheKind =
   | "Tab"
   | "Bookmark"
   | "History"
   | "Session"
-  | "Usage";
+  | "Usage"
+  | "Keyword";
 
 export interface SwitchViewModeRequest {
   type: MessageType.SWITCH_VIEW_MODE;

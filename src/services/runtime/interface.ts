@@ -8,6 +8,7 @@ import type { RecordUsageMessageRequest } from "@/services/runtime/types";
 import type { RestoreSessionRequest } from "@/services/session/types";
 import type {
   SearchEngineValue,
+  SearchKeywordValue,
   ThemeValue,
   ViewModeValue,
 } from "@/services/storage/types";
@@ -52,6 +53,10 @@ export interface RuntimeService {
   getSearchEngines: () => Promise<SearchEngineValue[]>;
   /** Persists the search engines via the background. */
   setSearchEngines: (engines: SearchEngineValue[]) => Promise<void>;
+  /** Reads the keyword searches (#333) via the background. */
+  getSearchKeywords: () => Promise<SearchKeywordValue[]>;
+  /** Persists the keyword searches via the background. Rejects when the background refuses or fails to save. */
+  setSearchKeywords: (keywords: SearchKeywordValue[]) => Promise<void>;
   /** Reads whether online suggestions are enabled via the background. */
   getSuggestionsEnabled: () => Promise<boolean>;
   /** Persists whether online suggestions are enabled via the background. */

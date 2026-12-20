@@ -27,6 +27,10 @@ export interface StorageService {
   getSearchEngines: () => Promise<Type.SearchEngineValue[]>;
   /** Saves the search engines list. */
   setSearchEngines: (engines: Type.SearchEngineValue[]) => Promise<boolean>;
+  /** Returns the keyword searches (#333). Falls back to the defaults only when nothing valid is stored; an empty list stays empty. */
+  getSearchKeywords: () => Promise<Type.SearchKeywordValue[]>;
+  /** Saves the keyword searches. Rejects an invalid list. */
+  setSearchKeywords: (keywords: Type.SearchKeywordValue[]) => Promise<boolean>;
   /** Returns whether online suggestions are enabled, falling back to the default (true). */
   getSuggestionsEnabled: () => Promise<boolean>;
   /** Saves whether online suggestions are enabled. */

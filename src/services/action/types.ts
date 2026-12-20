@@ -42,10 +42,15 @@ export interface ActionCalculationData {
 }
 
 export interface ActionOpenUrlData {
-  /** 入力されたままの文字列（例 "github.com"） */
+  /** 入力されたままの文字列（例 "github.com"・キーワード検索なら検索語 "react"） */
   input: string;
   /** スキームを補った開く先（例 "https://github.com"） */
   url: string;
+  /**
+   * 行に出す説明（翻訳済み。例 "Search GitHub for “react”"）。
+   * 無いときは開く先をそのまま出す（スキームなしの URL の行）
+   */
+  label?: string;
 }
 
 export interface ActionCommandData {
@@ -68,6 +73,16 @@ export interface CalculationRequest {
 
 export interface OpenUrlRequest {
   query: string;
+}
+
+/** 任意の URL を開く行を作る依頼（キーワード検索 #333 など） */
+export interface OpenLinkRequest {
+  /** 開く先（http(s) の URL） */
+  url: string;
+  /** 入力された文字列（キーワード検索なら検索語） */
+  input: string;
+  /** 行に出す説明（翻訳済み）。省略すると開く先を出す */
+  label?: string;
 }
 
 export interface CommandActionRequest {

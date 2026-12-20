@@ -3,6 +3,7 @@ import type {
   CalculationRequest,
   CommandActionRequest,
   CopyActionRequest,
+  OpenLinkRequest,
   OpenUrlRequest,
   ParseQueryIntentOptions,
   QueryIntent,
@@ -18,6 +19,8 @@ export interface ActionService {
   isCalculation(query: string): boolean;
   /** Returns an action that opens the query as a URL, or null if the query does not look like a URL without a scheme. */
   openUrl(request: OpenUrlRequest): Action<"Action.OpenUrl"> | null;
+  /** Returns an `Action.OpenUrl` row that opens the given URL (for example a keyword search). Modifier keys open it like any other URL row. */
+  openLink(request: OpenLinkRequest): Action<"Action.OpenUrl">;
   /** Returns a row that runs the command with the given id when selected. */
   command(request: CommandActionRequest): Action<"Action.Command">;
   /** Returns a row that copies the value when selected. */
