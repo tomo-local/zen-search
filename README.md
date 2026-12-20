@@ -29,7 +29,7 @@ Zen Search puts everything in one keyboard-driven popup. One shortcut, one searc
 - **Built-in calculator** — Type `2 + 2` or `(12 * 8) / 3` and get the result inline
 - **Side panel mode** — Pin the search panel to your browser sidebar for persistent access
 - **Light / dark / system theme** — Matches your OS preference or set it manually
-- **Privacy-first** — Everything runs locally in your browser. No data ever leaves your machine
+- **Local search** — Tabs, bookmarks and history are searched inside your browser. Only the text you type is sent to your chosen search engine for suggestions
 - **Chrome and Firefox** — Works on both major browsers
 - **Lightweight** — Minimal footprint; no impact on browsing performance
 
