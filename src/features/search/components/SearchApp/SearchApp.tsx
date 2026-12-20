@@ -269,26 +269,29 @@ export default function SearchApp({
       if (showHelp || isComposing || e.nativeEvent.isComposing) return;
       const isMac = platform === "mac";
 
+      // Cmd/Ctrl+K はブラウザのアドレスバーへの移動などに取られないよう、何もしないときも止める
       if (isActionMenuKey(e, isMac)) {
-        if (e.repeat) {
-          e.preventDefault();
-          return;
-        }
+        e.preventDefault();
+        if (e.repeat) return;
         if (menuOpen) {
-          e.preventDefault();
           const returnIndex = closeMenu();
           if (returnIndex !== null) setSelectedIndex(returnIndex);
           return;
         }
-        if (openActionMenu()) e.preventDefault();
+        openActionMenu();
         return;
       }
 
       const format = copyFormatOf(e, isMac);
-      if (!format || menuOpen) return;
-      // 検索欄で文字を選んでいるときは、ふつうのコピーに任せる
+      if (!format) return;
+      // Cmd/Ctrl+C は、検索欄で文字を選んでいるときはふつうのコピーに任せる
       const input = e.currentTarget;
-      if (input.selectionStart !== input.selectionEnd) return;
+      if (format === "url" && input.selectionStart !== input.selectionEnd) {
+        return;
+      }
+      // ここから先はコピーのキーとして扱う（Cmd/Ctrl+Shift+C が開発者ツールを開かないように止める）
+      e.preventDefault();
+      if (menuOpen) return;
       const cursor = results[selectedIndex];
       const pages =
         tabSelection.selectedTabs.length > 0
@@ -298,7 +301,6 @@ export default function SearchApp({
             : [];
       const text = copyTextOf(pages, format);
       if (text === null) return;
-      e.preventDefault();
       // ユーザーの操作の中で（await より前に）コピーする
       copyText(text);
     },

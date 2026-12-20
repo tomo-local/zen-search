@@ -40,12 +40,15 @@ export default function useTabActionMenu(results: readonly Result<Kind>[]) {
     setMenu({ tabIds, returnIndex });
   }, []);
 
-  /** 閉じて、戻す選択位置を返す（開いていなければ null） */
+  /**
+   * 閉じて、戻す選択位置を返す（開いていなければ null）。
+   * 対象のタブが無くなって見えなくなった一覧も片付けるが、そのときは Esc を使わせないよう null を返す
+   */
   const close = useCallback((): number | null => {
     if (!menu) return null;
     setMenu(null);
-    return menu.returnIndex;
-  }, [menu]);
+    return isOpen ? menu.returnIndex : null;
+  }, [menu, isOpen]);
 
   return { isOpen, rows, targets, open, close };
 }
