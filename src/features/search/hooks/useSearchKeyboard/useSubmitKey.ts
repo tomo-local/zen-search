@@ -56,6 +56,8 @@ export default function useSubmitKey(
       if (opts.disableOnComposing && isComposing) return;
       if (e.key === "Enter") {
         e.preventDefault();
+        // 押しっぱなしで同じ結果を続けて開かない（裏で開くときはポップアップが残るため）
+        if (e.repeat) return;
         const selectedResult = results[selectedIndex];
         if (selectedResult)
           onSelect(selectedResult, getOpenDisposition(e, isMac));
