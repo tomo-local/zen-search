@@ -36,3 +36,17 @@ export const Selected: Story = {
     onClick: action("clicked"),
   },
 };
+
+export const ColorSwatch: Story = {
+  args: {
+    item: {
+      data: {
+        label: "HEX",
+        value: "#ff0000",
+        swatch: "rgb(255, 0, 0)",
+      },
+    },
+    selected: false,
+    onClick: action("clicked"),
+  },
+};

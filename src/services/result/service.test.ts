@@ -55,6 +55,7 @@ const makeDeps = (
     openUrl: vi.fn().mockReturnValue(null),
     command: vi.fn(),
     openLink: vi.fn(),
+    conversionRows: vi.fn().mockReturnValue([]),
     calculate: vi.fn(),
   },
   storageService: {
@@ -280,6 +281,7 @@ describe("createResultService", () => {
         openLink: vi.fn(),
         openUrl: vi.fn().mockReturnValue(null),
         command: vi.fn(),
+        conversionRows: vi.fn().mockReturnValue([]),
         calculate: vi.fn().mockReturnValue(action),
       },
     });
@@ -326,6 +328,7 @@ describe("createResultService", () => {
         openLink: vi.fn(),
         openUrl: vi.fn().mockReturnValue(null),
         command: vi.fn(),
+        conversionRows: vi.fn().mockReturnValue([]),
         calculate: vi.fn().mockImplementation(() => {
           throw new Error("Failed to evaluate expression");
         }),
@@ -399,6 +402,7 @@ describe("createResultService", () => {
           openLink: vi.fn(),
           openUrl: vi.fn().mockReturnValue(action),
           command: vi.fn(),
+          conversionRows: vi.fn().mockReturnValue([]),
           calculate: vi.fn().mockImplementation(() => {
             throw new Error("Failed to evaluate expression");
           }),
@@ -425,6 +429,7 @@ describe("createResultService", () => {
           openLink: vi.fn(),
           openUrl: vi.fn().mockReturnValue(null),
           command: vi.fn(),
+          conversionRows: vi.fn().mockReturnValue([]),
           calculate: vi.fn(),
         },
       });
@@ -442,9 +447,6 @@ describe("createResultService", () => {
 
     it.each<QueryIntent>([
       { kind: "keyword", keyword: "gh", query: "react" },
-      { kind: "utility", name: "uuid", argument: "" },
-      { kind: "color", value: "#fff" },
-      { kind: "timeZone", time: "10:00", from: "JST", to: "PST" },
       { kind: "text", query: "react" },
     ])(
       "adds no action rows yet and keeps the normal search for a $kind intent",
@@ -457,6 +459,7 @@ describe("createResultService", () => {
             openLink: vi.fn(),
             openUrl: vi.fn(),
             command: vi.fn(),
+            conversionRows: vi.fn().mockReturnValue([]),
             calculate: vi.fn(),
           },
         });
@@ -615,6 +618,140 @@ describe("createResultService", () => {
     });
   });
 
+  describe("conversion rows (#340, #341)", () => {
+    const copyRow = (value: string): Action<"Action.Copy"> => ({
+      id: `copy-UUID-${value}`,
+      type: "Action.Copy",
+      title: `UUID: ${value}`,
+      url: "",
+      data: { value, label: "UUID" },
+    });
+
+    it.each<QueryIntent>([
+      { kind: "utility", name: "uuid", argument: "" },
+      { kind: "color", value: "#fff" },
+      { kind: "timeZone", time: "10:00", from: "JST", to: "PST" },
+      { kind: "timeZone", time: "now", from: null, to: "london" },
+      {
+        kind: "date",
+        date: "today",
+        operation: { type: "add", amount: 30, unit: "day" },
+      },
+    ])(
+      "prepends the conversion rows and keeps the normal search for a $kind intent",
+      async (intent) => {
+        const tab = makeTab("uuid");
+        const row = copyRow("3f2b8c1e");
+        const deps = makeDeps({
+          tabService: { query: vi.fn().mockResolvedValue([tab]) },
+          actionService: {
+            parseIntent: vi.fn().mockReturnValue(intent),
+            openUrl: vi.fn(),
+            openLink: vi.fn(),
+            command: vi.fn(),
+            calculate: vi.fn(),
+            conversionRows: vi.fn().mockReturnValue([row]),
+          },
+        });
+        const service = createResultService(deps);
+
+        const results = await service.query({
+          filters: {
+            query: "uuid",
+            count: 10,
+            categories: ["Tab", "Action.Copy"],
+          },
+        });
+
+        expect(deps.actionService.conversionRows).toHaveBeenCalledWith(intent);
+        expect(deps.tabService.query).toHaveBeenCalledWith(
+          expect.objectContaining({ query: "uuid" }),
+        );
+        expect(results.map((r) => r.id)).toEqual([row.id, tab.id]);
+      },
+    );
+
+    it("keeps only the normal results when no value can be produced", async () => {
+      const tab = makeTab("unix philosophy");
+      const deps = makeDeps({
+        tabService: { query: vi.fn().mockResolvedValue([tab]) },
+        actionService: {
+          parseIntent: vi.fn().mockReturnValue({
+            kind: "utility",
+            name: "unix",
+            argument: "philosophy",
+          }),
+          openUrl: vi.fn(),
+          openLink: vi.fn(),
+          command: vi.fn(),
+          calculate: vi.fn(),
+          conversionRows: vi.fn().mockReturnValue([]),
+        },
+      });
+      const service = createResultService(deps);
+
+      const results = await service.query({
+        filters: {
+          query: "unix philosophy",
+          count: 10,
+          categories: ["Tab", "Action.Copy"],
+        },
+      });
+
+      expect(results.map((r) => r.id)).toEqual([tab.id]);
+    });
+
+    it("adds no conversion rows when copy rows are not in the categories", async () => {
+      const deps = makeDeps({
+        actionService: {
+          parseIntent: vi
+            .fn()
+            .mockReturnValue({ kind: "utility", name: "uuid", argument: "" }),
+          openUrl: vi.fn(),
+          openLink: vi.fn(),
+          command: vi.fn(),
+          calculate: vi.fn(),
+          conversionRows: vi.fn().mockReturnValue([copyRow("x")]),
+        },
+      });
+      const service = createResultService(deps);
+
+      const results = await service.query({
+        filters: { query: "uuid", count: 10, categories: ["Tab"] },
+      });
+
+      expect(deps.actionService.conversionRows).not.toHaveBeenCalled();
+      expect(results).toEqual([]);
+    });
+
+    it("adds no conversion rows in the suggestion scope", async () => {
+      const deps = makeDeps({
+        actionService: {
+          parseIntent: vi
+            .fn()
+            .mockReturnValue({ kind: "utility", name: "uuid", argument: "" }),
+          openUrl: vi.fn(),
+          openLink: vi.fn(),
+          command: vi.fn(),
+          calculate: vi.fn(),
+          conversionRows: vi.fn().mockReturnValue([copyRow("x")]),
+        },
+      });
+      const service = createResultService(deps);
+
+      await service.query({
+        filters: {
+          query: "uuid",
+          count: 10,
+          categories: ["Action.Copy"],
+          scope: "suggestion",
+        },
+      });
+
+      expect(deps.actionService.conversionRows).not.toHaveBeenCalled();
+    });
+  });
+
   describe("open url action", () => {
     it("prepends the open-url row and keeps the search row from suggestions", async () => {
       const action = makeOpenUrlAction("https://github.com");
@@ -633,6 +770,7 @@ describe("createResultService", () => {
           openLink: vi.fn(),
           openUrl: vi.fn().mockReturnValue(action),
           command: vi.fn(),
+          conversionRows: vi.fn().mockReturnValue([]),
           calculate: vi.fn(),
         },
         suggestionService: {
@@ -681,6 +819,7 @@ describe("createResultService", () => {
           openLink: vi.fn(),
           openUrl: vi.fn(),
           command: vi.fn(),
+          conversionRows: vi.fn().mockReturnValue([]),
           calculate: vi.fn(),
         },
       });
@@ -714,6 +853,7 @@ describe("createResultService", () => {
           openUrl: vi
             .fn()
             .mockReturnValue(makeOpenUrlAction("https://github.com")),
+          conversionRows: vi.fn().mockReturnValue([]),
           calculate: vi.fn(),
           command: vi.fn(),
         },
@@ -958,6 +1098,7 @@ describe("createResultService", () => {
           openLink: vi.fn(),
           openUrl: vi.fn().mockReturnValue(null),
           command: vi.fn(),
+          conversionRows: vi.fn().mockReturnValue([]),
           calculate: vi.fn().mockReturnValue(action),
         },
       });
@@ -982,6 +1123,7 @@ describe("createResultService", () => {
           openLink: vi.fn(),
           openUrl: vi.fn().mockReturnValue(null),
           command: vi.fn(),
+          conversionRows: vi.fn().mockReturnValue([]),
           calculate: vi.fn(),
         },
       });
@@ -1477,6 +1619,7 @@ describe("createResultService", () => {
           openUrl: vi.fn().mockReturnValue(null),
           command: vi.fn(),
           openLink: vi.fn(),
+          conversionRows: vi.fn().mockReturnValue([]),
           calculate: vi.fn(),
         },
         tabService: {

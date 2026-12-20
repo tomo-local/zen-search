@@ -17,6 +17,7 @@ import {
   generateScopedCacheKey,
   getFailureHandling,
   invalidateLocalCache,
+  isCacheable,
   isCacheValid,
   isInvalidateCacheMessage,
   kindsAffectedBy,
@@ -172,8 +173,9 @@ export default function useSearchResults(
             ? sendId !== suggestionSendIdRef.current
             : epoch !== localEpochRef.current;
 
-        // キャッシュに保存（FIFO eviction でサイズ上限を維持）
-        if (opts.enableCache && !superseded) {
+        // キャッシュに保存（FIFO eviction でサイズ上限を維持）。
+        // UUID・今の時刻の行は打ち直すたびに作り直すので残さない
+        if (opts.enableCache && !superseded && isCacheable(fetchedResults)) {
           cacheRef.current.set(cacheKey, {
             data: fetchedResults,
             timestamp: Date.now(),

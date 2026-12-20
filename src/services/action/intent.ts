@@ -8,9 +8,10 @@
  * | 1 | `command`     | `>` で始まる                                        | #330   |
  * | 2 | `keyword`     | 最初の語が登録したキーワード + 空白 + 文字          | #333   |
  * | 3 | `site`        | `site:<ドメイン>` を含む                            | #335   |
- * | 4 | `utility`     | `uuid`・`b64`・`b64d`・`url`・`urld`・`unix` で始まる | #341   |
+ * | 4 | `utility`     | `uuid`・`b64`・`b64d`・`urlenc`・`urldec`・`unix` で始まる | #341 |
  * | 4 | `color`       | `#fff`・`#ff0000`・`rgb(…)` だけ                     | #341   |
- * | 5 | `timeZone`    | 時刻 タイムゾーン in/to タイムゾーン(両方が既知)  | #340   |
+ * | 5 | `timeZone`    | 時刻 [タイムゾーン] in/to タイムゾーン(既知だけ)  | #340   |
+ * | 5 | `date`        | `2026-12-25 - today`・`today + 30 days`             | #340   |
  * | 6 | `calculation` | 数式・単位の換算                                    | 今のまま |
  * | 7 | `url`         | スキームなしの URL                                  | 今のまま |
  * | 8 | `text`        | ふつうの検索                                        |        |
@@ -20,7 +21,9 @@
  * - mathjs を読み込まない(UI からも使えるように)
  */
 
+import { matchDateExpression } from "./date";
 import { isCalculation, toBareUrl } from "./detect";
+import { parseClock } from "./timezone";
 import type {
   ParseQueryIntentOptions,
   QueryIntent,
@@ -32,8 +35,8 @@ export const UTILITY_NAMES: readonly UtilityName[] = [
   "uuid",
   "b64",
   "b64d",
-  "url",
-  "urld",
+  "urlenc",
+  "urldec",
   "unix",
 ];
 
@@ -44,9 +47,10 @@ const RGB_COLOR =
   /^rgba?\(\s*\d{1,3}%?(\s*,\s*|\s+)\d{1,3}%?(\s*,\s*|\s+)\d{1,3}%?(\s*[,/]\s*\d*\.?\d+%?)?\s*\)$/i;
 // `site:github.com`(ドメインには . が一つ以上いる)
 const SITE_TOKEN = /^site:([a-z0-9-]+(\.[a-z0-9-]+)+)$/i;
-// 「時刻 タイムゾーン in/to タイムゾーン」。時刻は 10・10:30・10am・10:30 pm・now
+// 「時刻 [タイムゾーン] in/to タイムゾーン」。時刻は 10・10:30・10am・10:30 pm・now。
+// タイムゾーンは "new york" のように空白を含んでよい(どちらも既知かどうかで決める)
 const TIME_ZONE_CONVERSION =
-  /^(now|\d{1,2}(:\d{2})?\s*(am|pm)?)\s+(\S+)\s+(in|to)\s+(\S+)$/i;
+  /^(now|\d{1,2}(?::\d{2})?\s*(?:am|pm)?)\s+(?:(.+?)\s+)?(?:in|to)\s+(.+)$/i;
 
 /** 全角の `＞` と `：` を半角にし、前後の空白を除く */
 export const normalizeQuery = (query: string): string =>
@@ -85,13 +89,16 @@ const matchSite = (text: string): QueryIntent | null => {
   return { kind: "site", domain, query };
 };
 
-const matchUtility = (text: string): QueryIntent | null => {
+const matchUtility = (text: string, raw: string): QueryIntent | null => {
   if (HEX_COLOR.test(text) || RGB_COLOR.test(text)) {
     return { kind: "color", value: text };
   }
-  const [first, rest] = splitFirstWord(text);
+  const [first] = splitFirstWord(text);
   const name = UTILITY_NAMES.find((n) => n === first.toLowerCase());
-  return name ? { kind: "utility", name, argument: rest } : null;
+  if (!name) return null;
+  // 変換する文字は全角の：を直さずに渡す(予約した語には全角の文字が無いので、語の切れ目は同じ)
+  const [, argument] = splitFirstWord(raw);
+  return { kind: "utility", name, argument };
 };
 
 const matchTimeZone = (
@@ -100,9 +107,16 @@ const matchTimeZone = (
 ): QueryIntent | null => {
   const match = TIME_ZONE_CONVERSION.exec(text);
   if (!match) return null;
-  const [, time = "", , , from = "", , to = ""] = match;
-  if (!isKnownTimeZone(from) || !isKnownTimeZone(to)) return null;
-  return { kind: "timeZone", time, from, to };
+  const [, time = "", from, to = ""] = match;
+  const clock = parseClock(time);
+  if (!clock) return null;
+  // 元のタイムゾーンを省けるのは now・10:00・3pm のときだけ(`10 in tokyo` は数の検索かもしれない)
+  if (from === undefined && clock !== "now" && !/[:apm]/i.test(time)) {
+    return null;
+  }
+  if (from !== undefined && !isKnownTimeZone(from)) return null;
+  if (!isKnownTimeZone(to)) return null;
+  return { kind: "timeZone", time, from: from ?? null, to };
 };
 
 const matchCalculation = (raw: string): QueryIntent | null =>
@@ -136,8 +150,9 @@ export function parseQueryIntent(
     matchCommand(text) ??
     matchKeyword(text, keywords) ??
     matchSite(text) ??
-    matchUtility(text) ??
+    matchUtility(text, raw) ??
     matchTimeZone(text, isKnownTimeZone) ??
+    matchDateExpression(text) ??
     matchCalculation(raw) ??
     matchUrl(raw) ?? { kind: "text", query: raw }
   );

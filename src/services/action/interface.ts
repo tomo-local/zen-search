@@ -2,6 +2,7 @@ import type {
   Action,
   CalculationRequest,
   CommandActionRequest,
+  ConversionIntent,
   CopyActionRequest,
   OpenLinkRequest,
   OpenUrlRequest,
@@ -25,4 +26,6 @@ export interface ActionService {
   command(request: CommandActionRequest): Action<"Action.Command">;
   /** Returns a row that copies the value when selected. */
   copy(request: CopyActionRequest): Action<"Action.Copy">;
+  /** Returns copy rows for a conversion (time zone, date math, color, Base64, URL encoding, UUID, Unix time). Empty when no value can be produced; never throws. */
+  conversionRows(intent: ConversionIntent): Action<"Action.Copy">[];
 }

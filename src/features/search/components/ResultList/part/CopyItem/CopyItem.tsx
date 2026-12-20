@@ -11,7 +11,10 @@ import ButtonItem, {
 import SquareIcon from "@/shared/components/SquareIcon/SquareIcon";
 import { useTranslation } from "@/shared/hooks/useTranslation";
 
-type CopyData = Pick<Action<"Action.Copy">["data"], "label" | "value">;
+type CopyData = Pick<
+  Action<"Action.Copy">["data"],
+  "label" | "value" | "swatch"
+>;
 
 export type CopyItemProps = Pick<
   ButtonItemProps,
@@ -22,7 +25,7 @@ export type CopyItemProps = Pick<
   };
 };
 
-/** 値をコピーする行（Action.Copy）。説明と値を並べる */
+/** 値をコピーする行（Action.Copy）。説明と値を並べる。色の変換の行は左に色の見本を出す */
 const CopyItem: React.FC<CopyItemProps> = ({
   optionId,
   item,
@@ -31,18 +34,31 @@ const CopyItem: React.FC<CopyItemProps> = ({
   onMiddleClick,
 }) => {
   const { t } = useTranslation();
+  const swatch = item.data.swatch;
   const LeftIcon = useMemo(
     () => (
       <SquareIcon>
-        <DocumentDuplicateIcon
-          className={clsx(
-            defaultClassName.icon.size,
-            defaultClassName.icon.text,
-          )}
-        />
+        {swatch ? (
+          <span
+            data-testid="color-swatch"
+            aria-hidden="true"
+            className={clsx(
+              defaultClassName.icon.size,
+              "block rounded border border-gray-300 dark:border-gray-600",
+            )}
+            style={{ backgroundColor: swatch }}
+          />
+        ) : (
+          <DocumentDuplicateIcon
+            className={clsx(
+              defaultClassName.icon.size,
+              defaultClassName.icon.text,
+            )}
+          />
+        )}
       </SquareIcon>
     ),
-    [],
+    [swatch],
   );
 
   const RightIcon = useMemo(
