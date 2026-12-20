@@ -21,6 +21,7 @@ import type { Window } from "@/services/window/types";
 import { i18n } from "@/shared/lib/i18n";
 import resultServiceDependencies from "./container";
 import * as Helper from "./helper";
+import { withHighlights } from "./highlight";
 import type { ResultService } from "./interface";
 import { logger } from "./internal";
 import type * as Type from "./types";
@@ -524,8 +525,13 @@ export const createResultService = (
       ];
     }
 
-    // headResultsを先頭に配置
-    return [...headResults, ...rankedResults];
+    // headResultsを先頭に配置。一致した部分を太字にする範囲は最後に付ける（#336）。
+    // site: は残りの語、キーワード検索はキーワードの後ろの語で探す（site: やキーワードそのものは太字にしない）
+    const highlightQuery =
+      intent.kind === "site" || intent.kind === "keyword"
+        ? intent.query
+        : (filters.query ?? "");
+    return withHighlights([...headResults, ...rankedResults], highlightQuery);
   },
 });
 

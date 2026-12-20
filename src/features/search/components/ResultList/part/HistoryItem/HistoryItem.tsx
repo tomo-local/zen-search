@@ -3,12 +3,13 @@ import PlusIcon from "@heroicons/react/16/solid/PlusIcon";
 import clsx from "clsx";
 import type React from "react";
 import { useMemo } from "react";
-
 import type { History } from "@/services/history";
+import type { Highlights } from "@/services/result/types";
 import ButtonItem, {
   type ButtonItemProps,
   defaultClassName,
 } from "@/shared/components/ButtonItem/ButtonItem";
+import HighlightedText from "@/shared/components/HighlightedText/HighlightedText";
 import SquareIcon from "@/shared/components/SquareIcon/SquareIcon";
 import { useTranslation } from "@/shared/hooks/useTranslation";
 import { displayDomain } from "@/shared/utils/url";
@@ -21,6 +22,8 @@ export type HistoryItemProps = Pick<
 > & {
   item: {
     data: HistoryData;
+    /** 検索語と一致した範囲（太字にする） */
+    highlights?: Highlights;
   };
 };
 
@@ -93,10 +96,15 @@ const HistoryItem: React.FC<HistoryItemProps> = ({
     >
       <div className="flex items-baseline gap-2 min-w-0 w-full">
         <div className="min-w-0 text-sm truncate whitespace-nowrap">
-          {item.data.title || item.data.url}
+          <HighlightedText
+            text={item.data.title || item.data.url || ""}
+            ranges={item.highlights?.title}
+          />
         </div>
         {item.data.title && domain && (
-          <div className={defaultClassName.subLabel}>{domain}</div>
+          <div className={defaultClassName.subLabel}>
+            <HighlightedText text={domain} ranges={item.highlights?.subtitle} />
+          </div>
         )}
       </div>
     </ButtonItem>

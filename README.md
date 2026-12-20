@@ -25,6 +25,7 @@ Zen Search puts everything in one keyboard-driven popup. One shortcut, one searc
 ## Features
 
 - **Unified search** — Tabs, bookmarks, history, and browser suggestions in a single popup, searched in parallel
+- **Matches in bold** — The parts of a result's title and domain that match your search words are shown in bold (case-insensitive, word by word) for tabs, bookmarks, history, recently closed tabs, windows and Chrome pages. With `site:github.com react`, only `react` is bolded
 - **Keyboard-first** — Open with `Cmd+T` / `Ctrl+T`, navigate with arrow keys, open with `Enter` — never leave the keyboard
 - **Choose how to open** — `Cmd+Enter` / `Ctrl+Enter` (or `Cmd`/`Ctrl`+click, middle-click) opens in a background tab and keeps the popup open, `Shift+Enter` opens in a new window, `Alt+Enter` opens in the current tab. Tab results always switch to that tab
 - **Close tabs from results** — Press `Shift+Delete` (`fn+Shift+Delete` on a Mac laptop) or click the `×` button to close the selected tab without leaving the search

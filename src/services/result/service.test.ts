@@ -1692,6 +1692,28 @@ describe("createResultService", () => {
       ]);
     });
 
+    it("highlights the remaining words, not the domain of site:", async () => {
+      const deps = makeSiteDeps("github.com", "react");
+      const service = createResultService(deps);
+
+      const results = await service.query({
+        filters: {
+          query: "site:github.com react",
+          count: 30,
+          categories: ["Tab", "Bookmark", "History"],
+        },
+      });
+
+      // ブックマーク「react router」（github.com）: 題名の react だけを太字にし、ドメインは太字にしない
+      const react = results.find(
+        (r) => r.url === "https://github.com/remix/router",
+      );
+      const words = (text: string, ranges = react?.highlights?.title ?? []) =>
+        ranges.map((r) => text.slice(r.start, r.end));
+      expect(words(react?.title ?? "")).toEqual(["react"]);
+      expect(react?.highlights?.subtitle).toBeUndefined();
+    });
+
     it("reads more than the shown count from each source and passes the domain to bookmark and history search", async () => {
       const deps = makeSiteDeps("github.com", "react");
       const service = createResultService(deps);
@@ -1808,7 +1830,10 @@ describe("createResultService", () => {
         query: "settings",
         option: { count: CHROME_PAGE_MAX_ROWS },
       });
-      expect(results[0]).toEqual(settings);
+      // 一致した範囲（#336）を除けば、Chrome のページの行はそのまま
+      const { highlights, ...first } = results[0] ?? {};
+      expect(first).toEqual(settings);
+      expect(highlights?.title).toEqual([{ start: 0, end: 8 }]);
       expect(results).toHaveLength(2);
     });
 
