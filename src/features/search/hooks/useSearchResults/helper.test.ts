@@ -10,8 +10,9 @@ import {
   invalidateLocalCache,
   isInvalidateCacheMessage,
   mergeResultParts,
+  resolveResultParts,
 } from "./helper";
-import type { CacheEntry } from "./types";
+import type { CacheEntry, ResultPart } from "./types";
 
 describe("generateCacheKey", () => {
   it("differs when the online suggestions setting is switched off", () => {
@@ -304,4 +305,110 @@ describe("mergeResultParts with the result service", () => {
       );
     },
   );
+});
+
+describe("resolveResultParts", () => {
+  const row = (id: string, type: Kind = "Tab"): Result<Kind> =>
+    ({ id, type, title: id, url: "", data: {} }) as Result<Kind>;
+  const done = (key: string, ids: string[], type?: Kind): ResultPart => ({
+    key,
+    status: "done",
+    data: ids.map((id) => row(id, type)),
+  });
+  const failed = (key: string): ResultPart => ({
+    key,
+    status: "failed",
+    data: [],
+  });
+  const ids = (view: ReturnType<typeof resolveResultParts>) =>
+    view.status === "show" ? view.results.map((r) => r.id) : view.status;
+
+  it("shows local results before suggestions arrive", () => {
+    const view = resolveResultParts(
+      "now",
+      true,
+      true,
+      done("now", ["tab-1"]),
+      null,
+    );
+
+    expect(ids(view)).toEqual(["tab-1"]);
+    expect(view).toMatchObject({ done: false });
+  });
+
+  it("ignores suggestions that belong to another search", () => {
+    const view = resolveResultParts(
+      "now",
+      true,
+      true,
+      done("now", ["tab-1"]),
+      done("old", ["suggestion-google-old"], "Suggestion"),
+    );
+
+    expect(ids(view)).toEqual(["tab-1"]);
+    expect(view).toMatchObject({ done: false });
+  });
+
+  it("does not show suggestions before the local results when both are requested", () => {
+    const view = resolveResultParts(
+      "now",
+      true,
+      true,
+      done("old", ["tab-1"]),
+      done("now", ["suggestion-google-now"], "Suggestion"),
+    );
+
+    expect(view.status).toBe("pending");
+  });
+
+  it("adds suggestions to the local results and finishes when both arrive", () => {
+    const view = resolveResultParts(
+      "now",
+      true,
+      true,
+      done("now", ["tab-1"]),
+      done("now", ["suggestion-google-now"], "Suggestion"),
+    );
+
+    expect(ids(view)).toEqual(["tab-1", "suggestion-google-now"]);
+    expect(view).toMatchObject({ done: true });
+  });
+
+  it("keeps the local results and finishes when only the suggestions fail", () => {
+    const view = resolveResultParts(
+      "now",
+      true,
+      true,
+      done("now", ["tab-1"]),
+      failed("now"),
+    );
+
+    expect(ids(view)).toEqual(["tab-1"]);
+    expect(view).toMatchObject({ done: true });
+  });
+
+  it("fails when only suggestions are requested and they fail", () => {
+    expect(
+      resolveResultParts("now", false, true, null, failed("now")).status,
+    ).toBe("failed");
+  });
+
+  it("fails when the local results fail", () => {
+    expect(
+      resolveResultParts(
+        "now",
+        true,
+        true,
+        failed("now"),
+        done("now", ["suggestion-google-now"], "Suggestion"),
+      ).status,
+    ).toBe("failed");
+  });
+
+  it("finishes with no results when nothing is requested", () => {
+    const view = resolveResultParts("now", false, false, null, null);
+
+    expect(ids(view)).toEqual([]);
+    expect(view).toMatchObject({ done: true });
+  });
 });

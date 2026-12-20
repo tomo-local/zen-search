@@ -9,7 +9,7 @@ import {
   MessageType,
 } from "@/services/runtime/types";
 import type { SearchEngineValue } from "@/services/storage/types";
-import type { CacheEntry } from "./types";
+import type { CacheEntry, ResultPart } from "./types";
 
 /**
  * メッセージが INVALIDATE_CACHE メッセージかどうかを確認する型ガード関数。
@@ -136,6 +136,52 @@ export function mergeResultParts(
   }
   merged.push(...rest.slice(i), ...suggestions.slice(j));
   return merged;
+}
+
+/** 今の検索で受け取った範囲から決めた、表示する内容 */
+export type ResultPartsView =
+  | { status: "pending" }
+  | { status: "failed" }
+  | { status: "show"; results: Result<Kind>[]; done: boolean };
+
+/**
+ * 今の検索で受け取った範囲ごとの結果から、表示する内容を決める
+ *
+ * - 別の検索（古いクエリなど）の結果は使わない
+ * - ローカルを問い合わせるときは、ローカルが届いた時点で表示する（サジェストは後から足す）
+ * - ローカルを問い合わせないときは、サジェストが届くのを待つ
+ * - 先に表示する側が失敗したら failed。サジェストだけの失敗ではローカルの結果を出したままにする
+ * @param searchKey - 今の検索（generateCacheKey）
+ * @param wantLocal - ローカルを問い合わせるか
+ * @param wantSuggestion - サジェストを問い合わせるか
+ * @param local - 受け取ったローカルの結果
+ * @param suggestion - 受け取ったサジェストの結果
+ * @returns 表示する内容。done は両方そろったか
+ */
+export function resolveResultParts(
+  searchKey: string,
+  wantLocal: boolean,
+  wantSuggestion: boolean,
+  local: ResultPart | null,
+  suggestion: ResultPart | null,
+): ResultPartsView {
+  const pick = (want: boolean, part: ResultPart | null) =>
+    !want ? null : part?.key === searchKey ? part : undefined;
+  const localPart = pick(wantLocal, local);
+  const suggestionPart = pick(wantSuggestion, suggestion);
+
+  const first = wantLocal ? localPart : suggestionPart;
+  if (first === undefined) return { status: "pending" };
+  if (first?.status === "failed") return { status: "failed" };
+
+  return {
+    status: "show",
+    results: mergeResultParts(
+      localPart?.status === "done" ? localPart.data : [],
+      suggestionPart?.status === "done" ? suggestionPart.data : [],
+    ),
+    done: localPart !== undefined && suggestionPart !== undefined,
+  };
 }
 
 /**

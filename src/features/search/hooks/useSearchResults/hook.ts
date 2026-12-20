@@ -20,7 +20,7 @@ import {
   invalidateLocalCache,
   isCacheValid,
   isInvalidateCacheMessage,
-  mergeResultParts,
+  resolveResultParts,
   withRetry,
   withTimeout,
 } from "./helper";
@@ -109,7 +109,13 @@ export default function useSearchResults(
   const cacheRef = useRef<Map<string, CacheEntry<Result<Kind>[]>>>(new Map());
 
   // 取得中の問い合わせ。同じ問い合わせを重ねて送らない（再検索でサジェストを取り直さない）
-  const inflightRef = useRef<Map<string, Promise<Result<Kind>[]>>>(new Map());
+  const inflightRef = useRef<
+    Map<string, { promise: Promise<Result<Kind>[]>; epoch: number }>
+  >(new Map());
+
+  // ローカルのキャッシュを無効にした回数。無効にする前に送ったローカルの問い合わせは、
+  // 古い内容なのでキャッシュに残さず、取得中でも相乗りしない
+  const localEpochRef = useRef(0);
 
   // 今の検索（generateCacheKey）。これと違う検索の結果は表示に使わない
   const searchKeyRef = useRef<string | null>(null);
@@ -162,8 +168,9 @@ export default function useSearchResults(
         }
       }
 
+      const epoch = scope === "local" ? localEpochRef.current : 0;
       const inflight = inflightRef.current.get(cacheKey);
-      if (inflight) return inflight;
+      if (inflight && inflight.epoch === epoch) return inflight.promise;
 
       // API呼び出し
       let sendId = 0;
@@ -186,8 +193,11 @@ export default function useSearchResults(
 
         // 後から別のサジェストを送っていたら、この取得は background で取り消されて
         // 直接検索の行だけになっている。キャッシュには残さない
+        // ローカルは、送ったあとにキャッシュを無効にしていたら古い内容なので残さない
         const superseded =
-          scope === "suggestion" && sendId !== suggestionSendIdRef.current;
+          scope === "suggestion"
+            ? sendId !== suggestionSendIdRef.current
+            : epoch !== localEpochRef.current;
 
         // キャッシュに保存（FIFO eviction でサイズ上限を維持）
         if (opts.enableCache && !superseded) {
@@ -208,11 +218,11 @@ export default function useSearchResults(
       };
 
       const promise = run().finally(() => {
-        if (inflightRef.current.get(cacheKey) === promise) {
+        if (inflightRef.current.get(cacheKey)?.promise === promise) {
           inflightRef.current.delete(cacheKey);
         }
       });
-      inflightRef.current.set(cacheKey, promise);
+      inflightRef.current.set(cacheKey, { promise, epoch });
       return promise;
     },
     [opts, maxCount],
@@ -225,36 +235,18 @@ export default function useSearchResults(
     (searchKey: string, wantLocal: boolean, wantSuggestion: boolean) => {
       if (searchKeyRef.current !== searchKey) return;
 
-      const local = localPartRef.current;
-      const suggestion = suggestionPartRef.current;
-      const localPart = !wantLocal
-        ? null
-        : local?.key === searchKey
-          ? local
-          : undefined;
-      const suggestionPart = !wantSuggestion
-        ? null
-        : suggestion?.key === searchKey
-          ? suggestion
-          : undefined;
-
-      // ローカルを先に出す。ローカルを問い合わせないときはサジェストを待つ
-      const first = wantLocal ? localPart : suggestionPart;
-      if (first === undefined || first?.status === "failed") return;
-
-      setResults(
-        excludeRemovedTabs(
-          mergeResultParts(
-            localPart?.status === "done" ? localPart.data : [],
-            suggestionPart?.status === "done" ? suggestionPart.data : [],
-          ),
-          removedTabIdsRef.current,
-        ),
+      const view = resolveResultParts(
+        searchKey,
+        wantLocal,
+        wantSuggestion,
+        localPartRef.current,
+        suggestionPartRef.current,
       );
+      // 失敗したときのエラーは取得した側で出す
+      if (view.status !== "show") return;
 
-      if (localPart !== undefined && suggestionPart !== undefined) {
-        setLoadingState("success");
-      }
+      setResults(excludeRemovedTabs(view.results, removedTabIdsRef.current));
+      if (view.done) setLoadingState("success");
     },
     [],
   );
@@ -342,14 +334,21 @@ export default function useSearchResults(
             })
             .catch((err) => {
               if (requestId !== suggestionRequestIdRef.current) return;
-              // サジェストが取れなくてもローカルの結果は出したままにする
               suggestionPartRef.current = {
                 key: searchKey,
                 status: "failed",
                 data: [],
               };
-              render(searchKey, wantLocal, wantSuggestion);
               console.error("Failed to fetch suggestions:", err);
+              if (wantLocal) {
+                // サジェストが取れなくてもローカルの結果は出したままにする
+                render(searchKey, wantLocal, wantSuggestion);
+                return;
+              }
+              // サジェストだけを検索しているときは、取れなければエラーにする
+              if (searchKeyRef.current !== searchKey) return;
+              setError(toResultError(err));
+              setLoadingState("error");
             }),
         );
       }
@@ -381,6 +380,7 @@ export default function useSearchResults(
    * キャッシュをクリア
    */
   const clearCache = useCallback(() => {
+    localEpochRef.current++;
     cacheRef.current.clear();
   }, []);
 
@@ -391,6 +391,7 @@ export default function useSearchResults(
     removedTabIdsRef.current.add(tabId);
     setResults((prev) => excludeRemovedTabs(prev, removedTabIdsRef.current));
     // 除いた結果がキャッシュから戻らないようにする（サジェストのキャッシュは残す）
+    localEpochRef.current++;
     invalidateLocalCache(cacheRef.current, "Tab");
   }, []);
 
@@ -424,6 +425,7 @@ export default function useSearchResults(
       if (!isInvalidateCacheMessage(message)) return;
       if (!params.categories.includes(message.kind)) return;
 
+      localEpochRef.current++;
       invalidateLocalCache(cacheRef.current, message.kind);
       // 通知が続けて届いても再検索は最後の一回だけにする。
       // 結果は残したまま裏で取り直す（フッターが読み込み中にちらつかないように）
