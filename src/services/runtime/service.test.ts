@@ -115,6 +115,20 @@ describe("runtimeService setters", () => {
       message: { type: MessageType.SET_SEARCH_ENGINES, engines: ["google"] },
     },
     {
+      name: "setSearchKeywords",
+      type: MessageType.SET_SEARCH_KEYWORDS,
+      call: () =>
+        runtimeService.setSearchKeywords([
+          { keyword: "gh", name: "GitHub", url: "https://github.com/?q=%s" },
+        ]),
+      message: {
+        type: MessageType.SET_SEARCH_KEYWORDS,
+        keywords: [
+          { keyword: "gh", name: "GitHub", url: "https://github.com/?q=%s" },
+        ],
+      },
+    },
+    {
       name: "setSuggestionsEnabled",
       type: MessageType.SET_SUGGESTIONS_ENABLED,
       call: () => runtimeService.setSuggestionsEnabled(false),

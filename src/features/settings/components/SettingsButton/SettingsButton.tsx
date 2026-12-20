@@ -1,8 +1,10 @@
 import { Popover, PopoverButton, PopoverPanel } from "@headlessui/react";
+import ChevronRightIcon from "@heroicons/react/16/solid/ChevronRightIcon";
 import Cog6ToothIcon from "@heroicons/react/16/solid/Cog6ToothIcon";
 import CommandLineIcon from "@heroicons/react/16/solid/CommandLineIcon";
 import ComputerDesktopIcon from "@heroicons/react/16/solid/ComputerDesktopIcon";
 import GlobeAltIcon from "@heroicons/react/16/solid/GlobeAltIcon";
+import HashtagIcon from "@heroicons/react/16/solid/HashtagIcon";
 import MoonIcon from "@heroicons/react/16/solid/MoonIcon";
 import RectangleGroupIcon from "@heroicons/react/16/solid/RectangleGroupIcon";
 import SignalIcon from "@heroicons/react/16/solid/SignalIcon";
@@ -13,10 +15,12 @@ import TrashIcon from "@heroicons/react/16/solid/TrashIcon";
 import { CheckCircleIcon } from "@heroicons/react/20/solid";
 import clsx from "clsx";
 import type React from "react";
-import { useCallback, useContext } from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
+import SearchKeywordsPanel from "@/features/settings/components/SearchKeywordsPanel/SearchKeywordsPanel";
 import useClearUsage from "@/features/settings/hooks/useClearUsage";
 import useEmacsBindingsEnabled from "@/features/settings/hooks/useEmacsBindingsEnabled";
 import useSearchEngines from "@/features/settings/hooks/useSearchEngines";
+import useSearchKeywords from "@/features/settings/hooks/useSearchKeywords";
 import useSuggestionsEnabled from "@/features/settings/hooks/useSuggestionsEnabled";
 import useViewMode from "@/features/settings/hooks/useViewMode";
 import { ThemeContext } from "@/features/theme/context/ThemeProvider";
@@ -65,6 +69,9 @@ export default function SettingsButton(props: SettingsButtonProps) {
   const { emacsBindingsEnabled, toggleEmacsBindingsEnabled } =
     useEmacsBindingsEnabled();
   const { status: clearUsageStatus, clearUsage } = useClearUsage();
+  const { keywords, save: saveKeywords } = useSearchKeywords();
+  // 設定の一覧か、キーワード検索の編集画面か。開くたびに一覧から始める
+  const [view, setView] = useState<"main" | "keywords">("main");
 
   const handleViewModeChange = useCallback(
     async (value: ViewModeValue) => {
@@ -136,6 +143,7 @@ export default function SettingsButton(props: SettingsButtonProps) {
           defaultClassName.bg,
           props.className,
         )}
+        onClick={() => setView("main")}
       >
         <Cog6ToothIcon className="size-5" />
       </PopoverButton>
@@ -144,148 +152,170 @@ export default function SettingsButton(props: SettingsButtonProps) {
         transition
         className="transition duration-200 ease-in-out bg-white border-2 border-gray-600 rounded-lg shadow-lg focus:outline-none dark:bg-gray-800 [--anchor-gap:--spacing(1)] data-[closed]:opacity-0 data-[closed]:scale-95"
       >
-        <div className="px-3 py-1 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">
-          {t("settings.theme")}
-        </div>
-        {themes.map((item) => (
-          <button
-            type="button"
-            disabled={theme === item.value}
-            key={item.value}
-            className={itemClassName}
-            onClick={() => setTheme(item.value)}
-          >
-            <ThemeIcon theme={item.value} className="size-5" />
-            <div className="min-w-16">{item.label}</div>
-            {theme === item.value && (
-              <CheckCircleIcon className="flex-none ml-auto size-5" />
-            )}
-          </button>
-        ))}
-        <div className="border-t border-gray-200 dark:border-gray-600 my-1" />
-        <div className="px-3 py-1 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">
-          {t("settings.viewMode")}
-        </div>
-        {modes.map((item) => (
-          <button
-            type="button"
-            disabled={viewMode === item.value}
-            key={item.value}
-            className={itemClassName}
-            onClick={() => handleViewModeChange(item.value)}
-          >
-            <ViewModeIcon mode={item.value} className="size-5" />
-            <div className="min-w-20">{item.label}</div>
-            {viewMode === item.value && (
-              <CheckCircleIcon className="flex-none ml-auto size-5" />
-            )}
-          </button>
-        ))}
-        <div className="border-t border-gray-200 dark:border-gray-600 my-1" />
-        <div className="px-3 py-1 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">
-          {t("settings.searchEngine")}
-        </div>
-        {engines.map((item) => {
-          const enabled = searchEngines.includes(item.value);
-          const isLast = enabled && searchEngines.length === 1;
-          return (
+        {view === "keywords" ? (
+          <SearchKeywordsPanel
+            keywords={keywords}
+            onSave={saveKeywords}
+            onBack={() => setView("main")}
+          />
+        ) : (
+          <>
+            <div className="px-3 py-1 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">
+              {t("settings.theme")}
+            </div>
+            {themes.map((item) => (
+              <button
+                type="button"
+                disabled={theme === item.value}
+                key={item.value}
+                className={itemClassName}
+                onClick={() => setTheme(item.value)}
+              >
+                <ThemeIcon theme={item.value} className="size-5" />
+                <div className="min-w-16">{item.label}</div>
+                {theme === item.value && (
+                  <CheckCircleIcon className="flex-none ml-auto size-5" />
+                )}
+              </button>
+            ))}
+            <div className="border-t border-gray-200 dark:border-gray-600 my-1" />
+            <div className="px-3 py-1 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">
+              {t("settings.viewMode")}
+            </div>
+            {modes.map((item) => (
+              <button
+                type="button"
+                disabled={viewMode === item.value}
+                key={item.value}
+                className={itemClassName}
+                onClick={() => handleViewModeChange(item.value)}
+              >
+                <ViewModeIcon mode={item.value} className="size-5" />
+                <div className="min-w-20">{item.label}</div>
+                {viewMode === item.value && (
+                  <CheckCircleIcon className="flex-none ml-auto size-5" />
+                )}
+              </button>
+            ))}
+            <div className="border-t border-gray-200 dark:border-gray-600 my-1" />
+            <div className="px-3 py-1 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">
+              {t("settings.searchEngine")}
+            </div>
+            {engines.map((item) => {
+              const enabled = searchEngines.includes(item.value);
+              const isLast = enabled && searchEngines.length === 1;
+              return (
+                <button
+                  type="button"
+                  disabled={isLast}
+                  key={item.value}
+                  className={clsx(
+                    "flex items-center w-full px-3 py-2 space-x-2 hover:cursor-pointer hover:bg-gray-400 hover:opacity-80 dark:hover:bg-gray-700",
+                    enabled
+                      ? "text-gray-800 dark:text-gray-300"
+                      : "text-gray-400 dark:text-gray-500",
+                    isLast && "opacity-50 cursor-not-allowed",
+                  )}
+                  onClick={() => toggleSearchEngine(item.value)}
+                >
+                  <GlobeAltIcon className="size-5" />
+                  <div className="min-w-24">{item.label}</div>
+                  {enabled && (
+                    <CheckCircleIcon className="flex-none ml-auto size-5" />
+                  )}
+                </button>
+              );
+            })}
             <button
               type="button"
-              disabled={isLast}
-              key={item.value}
+              className={itemClassName}
+              onClick={() => setView("keywords")}
+            >
+              <HashtagIcon className="size-5" />
+              <div className="min-w-24">{t("settings.keywords")}</div>
+              <span className="flex items-center ml-auto space-x-1 text-xs text-gray-500 dark:text-gray-400">
+                {keywords !== null && <span>{keywords.length}</span>}
+                <ChevronRightIcon className="flex-none size-4" />
+              </span>
+            </button>
+            <div className="border-t border-gray-200 dark:border-gray-600 my-1" />
+            <div className="px-3 py-1 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">
+              {t("settings.suggestions")}
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={suggestionsEnabled}
               className={clsx(
                 "flex items-center w-full px-3 py-2 space-x-2 hover:cursor-pointer hover:bg-gray-400 hover:opacity-80 dark:hover:bg-gray-700",
-                enabled
+                suggestionsEnabled
                   ? "text-gray-800 dark:text-gray-300"
                   : "text-gray-400 dark:text-gray-500",
-                isLast && "opacity-50 cursor-not-allowed",
               )}
-              onClick={() => toggleSearchEngine(item.value)}
+              onClick={toggleSuggestionsEnabled}
             >
-              <GlobeAltIcon className="size-5" />
-              <div className="min-w-24">{item.label}</div>
-              {enabled && (
+              {suggestionsEnabled ? (
+                <SignalIcon className="size-5" />
+              ) : (
+                <SignalSlashIcon className="size-5" />
+              )}
+              <div className="min-w-24">{t("settings.fetchSuggestions")}</div>
+              {suggestionsEnabled && (
                 <CheckCircleIcon className="flex-none ml-auto size-5" />
               )}
             </button>
-          );
-        })}
-        <div className="border-t border-gray-200 dark:border-gray-600 my-1" />
-        <div className="px-3 py-1 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">
-          {t("settings.suggestions")}
-        </div>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={suggestionsEnabled}
-          className={clsx(
-            "flex items-center w-full px-3 py-2 space-x-2 hover:cursor-pointer hover:bg-gray-400 hover:opacity-80 dark:hover:bg-gray-700",
-            suggestionsEnabled
-              ? "text-gray-800 dark:text-gray-300"
-              : "text-gray-400 dark:text-gray-500",
-          )}
-          onClick={toggleSuggestionsEnabled}
-        >
-          {suggestionsEnabled ? (
-            <SignalIcon className="size-5" />
-          ) : (
-            <SignalSlashIcon className="size-5" />
-          )}
-          <div className="min-w-24">{t("settings.fetchSuggestions")}</div>
-          {suggestionsEnabled && (
-            <CheckCircleIcon className="flex-none ml-auto size-5" />
-          )}
-        </button>
-        <div className="border-t border-gray-200 dark:border-gray-600 my-1" />
-        <div className="px-3 py-1 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">
-          {t("settings.keyboard")}
-        </div>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={emacsBindingsEnabled}
-          className={clsx(
-            "flex items-center w-full px-3 py-2 space-x-2 hover:cursor-pointer hover:bg-gray-400 hover:opacity-80 dark:hover:bg-gray-700",
-            emacsBindingsEnabled
-              ? "text-gray-800 dark:text-gray-300"
-              : "text-gray-400 dark:text-gray-500",
-          )}
-          onClick={toggleEmacsBindingsEnabled}
-        >
-          <CommandLineIcon className="size-5" />
-          <div className="min-w-24">{t("settings.emacsBindings")}</div>
-          {emacsBindingsEnabled && (
-            <CheckCircleIcon className="flex-none ml-auto size-5" />
-          )}
-        </button>
-        <div className="border-t border-gray-200 dark:border-gray-600 my-1" />
-        <div className="px-3 py-1 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">
-          {t("settings.usage")}
-        </div>
-        <button
-          type="button"
-          disabled={clearUsageStatus === "clearing"}
-          title={t("settings.usageNote")}
-          className={itemClassName}
-          onClick={clearUsage}
-        >
-          <TrashIcon className="size-5" />
-          <div className="min-w-24">{t("settings.clearUsage")}</div>
-          {clearUsageStatus === "cleared" && (
-            <span className="flex items-center ml-auto space-x-1 text-xs">
-              <CheckCircleIcon className="flex-none size-4" />
-              <span>{t("settings.usageCleared")}</span>
-            </span>
-          )}
-          {clearUsageStatus === "failed" && (
-            <span className="ml-auto text-xs text-red-500">
-              {t("settings.usageClearFailed")}
-            </span>
-          )}
-        </button>
-        <p className="max-w-60 px-3 pb-2 text-xs text-gray-500 dark:text-gray-400">
-          {t("settings.usageNote")}
-        </p>
+            <div className="border-t border-gray-200 dark:border-gray-600 my-1" />
+            <div className="px-3 py-1 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">
+              {t("settings.keyboard")}
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={emacsBindingsEnabled}
+              className={clsx(
+                "flex items-center w-full px-3 py-2 space-x-2 hover:cursor-pointer hover:bg-gray-400 hover:opacity-80 dark:hover:bg-gray-700",
+                emacsBindingsEnabled
+                  ? "text-gray-800 dark:text-gray-300"
+                  : "text-gray-400 dark:text-gray-500",
+              )}
+              onClick={toggleEmacsBindingsEnabled}
+            >
+              <CommandLineIcon className="size-5" />
+              <div className="min-w-24">{t("settings.emacsBindings")}</div>
+              {emacsBindingsEnabled && (
+                <CheckCircleIcon className="flex-none ml-auto size-5" />
+              )}
+            </button>
+            <div className="border-t border-gray-200 dark:border-gray-600 my-1" />
+            <div className="px-3 py-1 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">
+              {t("settings.usage")}
+            </div>
+            <button
+              type="button"
+              disabled={clearUsageStatus === "clearing"}
+              title={t("settings.usageNote")}
+              className={itemClassName}
+              onClick={clearUsage}
+            >
+              <TrashIcon className="size-5" />
+              <div className="min-w-24">{t("settings.clearUsage")}</div>
+              {clearUsageStatus === "cleared" && (
+                <span className="flex items-center ml-auto space-x-1 text-xs">
+                  <CheckCircleIcon className="flex-none size-4" />
+                  <span>{t("settings.usageCleared")}</span>
+                </span>
+              )}
+              {clearUsageStatus === "failed" && (
+                <span className="ml-auto text-xs text-red-500">
+                  {t("settings.usageClearFailed")}
+                </span>
+              )}
+            </button>
+            <p className="max-w-60 px-3 pb-2 text-xs text-gray-500 dark:text-gray-400">
+              {t("settings.usageNote")}
+            </p>
+          </>
+        )}
       </PopoverPanel>
     </Popover>
   );

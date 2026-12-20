@@ -4,6 +4,7 @@
 
 import type {
   SearchEngineValue,
+  SearchKeywordValue,
   SyncStorage,
   SyncStorageKey,
   ThemeValue,
@@ -127,4 +128,91 @@ export const isValidEmacsBindingsEnabled = (
   value: unknown,
 ): value is boolean => {
   return typeof value === "boolean";
+};
+
+/** キーワード検索の上限（chrome.storage.sync の 1 項目 8KB に収めるため） */
+export const SEARCH_KEYWORD_LIMITS = {
+  count: 50,
+  keyword: 32,
+  name: 40,
+  url: 1000,
+} as const;
+
+/**
+ * 初めから入れておくキーワード検索（#333）。設定で変更・削除できる
+ */
+export const getDefaultSearchKeywords = (): SearchKeywordValue[] => [
+  { keyword: "gh", name: "GitHub", url: "https://github.com/search?q=%s" },
+  {
+    keyword: "yt",
+    name: "YouTube",
+    url: "https://www.youtube.com/results?search_query=%s",
+  },
+  {
+    keyword: "w",
+    name: "Wikipedia",
+    url: "https://en.wikipedia.org/wiki/Special:Search?search=%s",
+  },
+  { keyword: "npm", name: "npm", url: "https://www.npmjs.com/search?q=%s" },
+  {
+    keyword: "mdn",
+    name: "MDN",
+    url: "https://developer.mozilla.org/search?q=%s",
+  },
+];
+
+/**
+ * キーワード検索の URL のひな形として正しいか（http(s) で、`%s` を含む）
+ */
+export const isValidSearchKeywordUrl = (url: string): boolean => {
+  if (url.length > SEARCH_KEYWORD_LIMITS.url || !url.includes("%s")) {
+    return false;
+  }
+  try {
+    const parsed = new URL(url.replaceAll("%s", "test"));
+    return parsed.protocol === "https:" || parsed.protocol === "http:";
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * キーワード検索の一件のバリデーション
+ *
+ * キーワードは空白を含まず `>` で始まらない（コマンドモードと取り違えない）。
+ * 名前は空でない。URL は isValidSearchKeywordUrl。
+ */
+export const isValidSearchKeyword = (
+  value: unknown,
+): value is SearchKeywordValue => {
+  if (typeof value !== "object" || value === null) return false;
+  const { keyword, name, url } = value as Record<string, unknown>;
+  return (
+    typeof keyword === "string" &&
+    keyword.length > 0 &&
+    keyword.length <= SEARCH_KEYWORD_LIMITS.keyword &&
+    !/\s/.test(keyword) &&
+    !/^[>＞]/.test(keyword) &&
+    typeof name === "string" &&
+    name.trim().length > 0 &&
+    name.length <= SEARCH_KEYWORD_LIMITS.name &&
+    typeof url === "string" &&
+    isValidSearchKeywordUrl(url)
+  );
+};
+
+/**
+ * キーワード検索の一覧のバリデーション
+ *
+ * 空の一覧は正しい（全部消したときは空のまま残す。既定に戻さない）。
+ * キーワードは大文字小文字を区別せずに重ならない。
+ */
+export const isValidSearchKeywords = (
+  value: unknown,
+): value is SearchKeywordValue[] => {
+  if (!Array.isArray(value)) return false;
+  if (value.length > SEARCH_KEYWORD_LIMITS.count) return false;
+  if (!value.every(isValidSearchKeyword)) return false;
+  const keys = value.map((v) => v.keyword.toLowerCase());
+  return new Set(keys).size === keys.length;
 };

@@ -30,6 +30,8 @@ export default defineConfig({
       "https://search.yahoo.co.jp/sugg/*",
     ],
     minimum_chrome_version: "116",
+    // アドレスバーで `z` と空白を打つと zen-search の検索になる（#338）。権限は要らない
+    omnibox: { keyword: "z" },
     commands: {
       OPEN_POPUP: {
         suggested_key: {

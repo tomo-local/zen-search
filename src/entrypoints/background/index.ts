@@ -1,3 +1,4 @@
+import { resultService } from "@/services/result";
 import {
   type InvalidateCacheKind,
   MessageType,
@@ -8,7 +9,11 @@ import {
   storageService,
 } from "@/services/storage";
 import { SyncStorageKey, type ViewModeValue } from "@/services/storage/types";
+import { suggestionService } from "@/services/suggestion";
+import { tabService } from "@/services/tab";
+import { i18n } from "@/shared/lib/i18n";
 import { routeCommand, routeMessage } from "./router";
+import { createOmniboxHandlers, omniboxFilters } from "./router/omnibox";
 
 // chrome.sidePanel.open() はユーザージェスチャートークンが必要なため、
 // await の前に呼び出せるよう viewMode をキャッシュしておく
@@ -84,6 +89,10 @@ export default defineBackground(() => {
     for (const [key, { newValue }] of Object.entries(changes)) {
       broadcast({ type: MessageType.STORAGE_CHANGED, key, value: newValue });
     }
+    // キーワード検索の設定が変わったら、表示中のキーワード検索の行を取り直させる
+    if (SyncStorageKey.SearchKeywords in changes) {
+      broadcastInvalidateCache("Keyword");
+    }
   });
 
   // ブックマークの変更をキャッシュ無効化に反映する
@@ -115,6 +124,31 @@ export default defineBackground(() => {
    */
   chrome.commands.onCommand.addListener((command, tab) => {
     routeCommand(command, tab, cachedViewMode, sidePanelPort);
+  });
+
+  /**
+   * @description アドレスバーの `z` キーワード（#338）。ローカルの結果だけを候補に出す
+   */
+  const omnibox = createOmniboxHandlers({
+    queryLocal: (query) =>
+      resultService.query({ filters: omniboxFilters(query) }),
+    getSearchEngines: () => storageService.getSearchEngines(),
+    directSearch: (request) => suggestionService.directSearch(request),
+    createTab: (request) => tabService.create(request),
+    updateTab: (request) => tabService.update(request),
+    setDefaultSuggestion: (description) =>
+      chrome.omnibox.setDefaultSuggestion({ description }),
+    t: {
+      switchToTab: () => i18n.t("actions.switchToTab"),
+      noResults: () => i18n.t("omnibox.noResults"),
+    },
+    logError: (message, error) => console.error(message, error),
+  });
+  chrome.omnibox.onInputChanged.addListener((text, suggest) => {
+    void omnibox.onInputChanged(text, suggest);
+  });
+  chrome.omnibox.onInputEntered.addListener((text, disposition) => {
+    void omnibox.onInputEntered(text, disposition);
   });
 
   /**

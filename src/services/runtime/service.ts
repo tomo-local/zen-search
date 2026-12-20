@@ -7,6 +7,7 @@ import type {
 import type { RestoreSessionRequest } from "@/services/session/types";
 import type {
   SearchEngineValue,
+  SearchKeywordValue,
   ThemeValue,
   ViewModeValue,
 } from "@/services/storage/types";
@@ -291,6 +292,49 @@ const setSearchEngines = async (
   }
 };
 
+const getSearchKeywords = async (): Promise<SearchKeywordValue[]> => {
+  try {
+    const raw: unknown = await chrome.runtime.sendMessage({
+      type: MessageType.GET_SEARCH_KEYWORDS,
+    });
+    if (!isRuntimeResponse<SearchKeywordValue[]>(raw)) {
+      throw new RuntimeServiceError(
+        "Unexpected response shape from GET_SEARCH_KEYWORDS",
+      );
+    }
+    return raw.result;
+  } catch (error) {
+    if (error instanceof RuntimeServiceError) throw error;
+    logger.error("Failed to get searchKeywords via runtime:", error);
+    throw new RuntimeServiceError(
+      "Failed to get searchKeywords",
+      toError(error),
+    );
+  }
+};
+
+const setSearchKeywords = async (
+  keywords: SearchKeywordValue[],
+): Promise<void> => {
+  try {
+    const raw: unknown = await chrome.runtime.sendMessage({
+      type: MessageType.SET_SEARCH_KEYWORDS,
+      keywords,
+    });
+    // バックグラウンドで保存に失敗した・正しくない一覧だったときは result が false で返る
+    if (!isRuntimeResponse<boolean>(raw) || raw.result !== true) {
+      throw new RuntimeServiceError("Failed to save searchKeywords");
+    }
+  } catch (error) {
+    if (error instanceof RuntimeServiceError) throw error;
+    logger.error("Failed to set searchKeywords via runtime:", error);
+    throw new RuntimeServiceError(
+      "Failed to set searchKeywords",
+      toError(error),
+    );
+  }
+};
+
 const getSuggestionsEnabled = async (): Promise<boolean> => {
   try {
     const raw: unknown = await chrome.runtime.sendMessage({
@@ -424,6 +468,8 @@ const createRuntimeService = (): RuntimeService => ({
   setViewMode,
   getSearchEngines,
   setSearchEngines,
+  getSearchKeywords,
+  setSearchKeywords,
   getSuggestionsEnabled,
   setSuggestionsEnabled,
   getEmacsBindingsEnabled,

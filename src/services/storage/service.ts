@@ -8,11 +8,13 @@ import {
   chromeStorageSet,
   getDefaultEmacsBindingsEnabled,
   getDefaultSearchEngines,
+  getDefaultSearchKeywords,
   getDefaultSuggestionsEnabled,
   getDefaultTheme,
   getDefaultViewMode,
   isValidEmacsBindingsEnabled,
   isValidSearchEngines,
+  isValidSearchKeywords,
   isValidSuggestionsEnabled,
   isValidTheme,
   isValidViewMode,
@@ -131,6 +133,35 @@ const setSearchEngines = async (
   }
 };
 
+const getSearchKeywords = async (): Promise<Type.SearchKeywordValue[]> => {
+  try {
+    const keywords = await chromeStorageGet(SyncStorageKey.SearchKeywords);
+    return isValidSearchKeywords(keywords)
+      ? keywords
+      : getDefaultSearchKeywords();
+  } catch (error) {
+    logger.warn("getSearchKeywords failed", { error });
+    return getDefaultSearchKeywords();
+  }
+};
+
+const setSearchKeywords = async (
+  keywords: Type.SearchKeywordValue[],
+): Promise<boolean> => {
+  if (!isValidSearchKeywords(keywords)) {
+    throw new StorageServiceError("Invalid search keywords");
+  }
+  try {
+    return await chromeStorageSet(SyncStorageKey.SearchKeywords, keywords);
+  } catch (error) {
+    logger.warn("setSearchKeywords failed", { error });
+    throw new StorageServiceError(
+      "Failed to save search keywords",
+      toError(error),
+    );
+  }
+};
+
 const getSuggestionsEnabled = async (): Promise<boolean> => {
   try {
     const enabled = await chromeStorageGet(SyncStorageKey.SuggestionsEnabled);
@@ -190,6 +221,8 @@ const createStorageService = (): StorageService => ({
   setViewMode,
   getSearchEngines,
   setSearchEngines,
+  getSearchKeywords,
+  setSearchKeywords,
   getSuggestionsEnabled,
   setSuggestionsEnabled,
   getEmacsBindingsEnabled,

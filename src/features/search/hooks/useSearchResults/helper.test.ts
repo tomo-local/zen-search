@@ -86,6 +86,15 @@ describe("excludeRemovedTabs", () => {
 });
 
 describe("isInvalidateCacheMessage", () => {
+  it("accepts a cache invalidation for changed search keywords", () => {
+    expect(
+      isInvalidateCacheMessage({
+        type: MessageType.INVALIDATE_CACHE,
+        kind: "Keyword",
+      }),
+    ).toBe(true);
+  });
+
   it("accepts a cache invalidation for recently closed sessions", () => {
     expect(
       isInvalidateCacheMessage({
@@ -149,6 +158,10 @@ describe("kindsAffectedBy", () => {
 
   it("maps a tab change to tabs and windows", () => {
     expect(kindsAffectedBy("Tab")).toEqual(["Tab", "Window"]);
+  });
+
+  it("maps changed search keywords to the open-URL rows", () => {
+    expect(kindsAffectedBy("Keyword")).toEqual(["Action.OpenUrl"]);
   });
 
   it("maps other kinds to themselves", () => {
@@ -326,6 +339,7 @@ describe("mergeResultParts with the result service", () => {
       sessionService: { query: vi.fn().mockResolvedValue([]) },
       actionService: {
         parseIntent: vi.fn().mockReturnValue({ kind: "text", query }),
+        openLink: vi.fn(),
         openUrl: vi.fn().mockReturnValue(null),
         command: vi.fn(),
         calculate: vi.fn(),
@@ -333,6 +347,7 @@ describe("mergeResultParts with the result service", () => {
       storageService: {
         getSearchEngines: vi.fn().mockResolvedValue(["google"]),
         getSuggestionsEnabled: vi.fn().mockResolvedValue(true),
+        getSearchKeywords: vi.fn().mockResolvedValue([]),
       },
       usageService: { getEntries: vi.fn().mockResolvedValue(usage) },
       commandService: { search: vi.fn().mockResolvedValue([]) },

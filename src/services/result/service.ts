@@ -2,6 +2,7 @@
  * Result Service - Result管理サービス
  */
 
+import { fillUrlTemplate } from "@/services/action/converter";
 import type { ActionService } from "@/services/action/interface";
 import type { QueryIntent, QueryIntentKind } from "@/services/action/types";
 import type { BookmarkService } from "@/services/bookmark/interface";
@@ -11,11 +12,13 @@ import { normalizeUrl } from "@/services/core/url";
 import type { HistoryService } from "@/services/history/interface";
 import type { SessionService } from "@/services/session/interface";
 import type { StorageService } from "@/services/storage/interface";
+import type { SearchKeywordValue } from "@/services/storage/types";
 import type { SuggestionService } from "@/services/suggestion/interface";
 import type { TabService } from "@/services/tab/interface";
 import type { UsageService } from "@/services/usage/interface";
 import type { WindowService } from "@/services/window/interface";
 import type { Window } from "@/services/window/types";
+import { i18n } from "@/shared/lib/i18n";
 import resultServiceDependencies from "./container";
 import * as Helper from "./helper";
 import type { ResultService } from "./interface";
@@ -61,12 +64,12 @@ export type ResultServiceDependencies = {
   >;
   actionService: Pick<
     ActionService,
-    "parseIntent" | "calculate" | "openUrl" | "command"
+    "parseIntent" | "calculate" | "openUrl" | "command" | "openLink"
   >;
   commandService: Pick<CommandService, "search">;
   storageService: Pick<
     StorageService,
-    "getSearchEngines" | "getSuggestionsEnabled"
+    "getSearchEngines" | "getSuggestionsEnabled" | "getSearchKeywords"
   >;
   usageService: Pick<UsageService, "getEntries">;
   windowService: Pick<WindowService, "query">;
@@ -81,6 +84,8 @@ type IntentRowBuilder<K extends QueryIntentKind> = (args: {
   /** 検索欄の文字（UI で前後の空白を除いたもの） */
   query: string;
   intent: Extract<QueryIntent, { kind: K }>;
+  /** 登録したキーワード検索（#333）。検索語が無いときは空 */
+  keywords: readonly SearchKeywordValue[];
 }) => Type.Result<Type.Kind>[];
 
 const none = (): Type.Result<Type.Kind>[] => [];
@@ -108,7 +113,21 @@ const openUrlRows = ({
 const INTENT_ROWS: { [K in QueryIntentKind]: IntentRowBuilder<K> } = {
   // コマンドモードはほかのソースを出さないので、query の最初で commandRows に分ける（#330）
   command: none,
-  keyword: none, // #333
+  // #333 キーワード検索の行を先頭に出す（ほかの結果はふつうの検索のまま続く）
+  keyword: ({ deps, filters, intent, keywords }) => {
+    if (!filters.categories.includes("Action.OpenUrl")) return [];
+    const entry = keywords.find(
+      (k) => k.keyword.toLowerCase() === intent.keyword.toLowerCase(),
+    );
+    if (!entry) return [];
+    return [
+      deps.actionService.openLink({
+        input: intent.query,
+        url: fillUrlTemplate(entry.url, intent.query),
+        label: i18n.t("actions.searchKeyword", [entry.name, intent.query]),
+      }),
+    ];
+  },
   // site: は先頭の行を足さず、query の中でタブ・ブックマーク・履歴をドメインに絞る
   site: none,
   utility: none, // #341
@@ -137,12 +156,14 @@ const buildIntentRows = <K extends QueryIntentKind>(
   deps: ResultServiceDependencies,
   filters: Type.ResultFilters,
   intent: Extract<QueryIntent, { kind: K }>,
+  keywords: readonly SearchKeywordValue[],
 ): Type.Result<Type.Kind>[] =>
   (INTENT_ROWS[intent.kind] as IntentRowBuilder<K>)({
     deps,
     filters,
     query: filters.query ?? "",
     intent,
+    keywords,
   });
 
 /**
@@ -216,9 +237,15 @@ export const createResultService = (
 
     // 入力の解釈は、どの範囲でも最初に一度だけ決める。
     // ソースの問い合わせを変える機能（#330 のコマンドモードはほかのソースを出さない、
-    // #335 の site: は検索語を書き換えて絞る）は、ここで intent を見て分ける
+    // #335 の site: は検索語を書き換えて絞る）は、ここで intent を見て分ける。
+    // 登録したキーワード検索（#333）は検索語があるときだけ読む
+    const keywords = filters.query
+      ? await deps.storageService.getSearchKeywords()
+      : [];
     const intent: QueryIntent = filters.query
-      ? deps.actionService.parseIntent(filters.query)
+      ? deps.actionService.parseIntent(filters.query, {
+          keywords: keywords.map((k) => k.keyword),
+        })
       : { kind: "text", query: "" };
 
     // コマンドモードはコマンドの行だけを出す。タブ・ブックマーク・履歴・サジェストは問い合わせない
@@ -397,7 +424,7 @@ export const createResultService = (
     }
 
     if (includeLocal && filters?.query) {
-      headResults.push(...buildIntentRows(deps, filters, intent));
+      headResults.push(...buildIntentRows(deps, filters, intent, keywords));
     }
 
     // よく選ぶ結果の加点は、検索語があってタブ・ブックマーク・履歴を探すときだけ使う

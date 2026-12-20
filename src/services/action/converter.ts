@@ -24,18 +24,27 @@ export function convertCalculation(
 export function convertOpenUrl(
   input: string,
   url: string,
+  label?: string,
 ): Type.Action<"Action.OpenUrl"> {
   return {
     // 開く先から決める（検索し直しても同じ行は同じ id）
     id: `open-url-${url}`,
     type: "Action.OpenUrl",
-    title: url,
+    title: label ?? url,
     url,
-    data: {
-      input,
-      url,
-    },
+    // 説明が無いときは今まで通り label を持たない
+    data: label === undefined ? { input, url } : { input, url, label },
   };
+}
+
+/**
+ * URL のひな形の `%s` を全部、検索語（URL エンコードしたもの）に置き換える
+ * @param template - `%s` を含む URL（例 "https://github.com/search?q=%s"）
+ * @param query - 検索語
+ * @returns 開く先
+ */
+export function fillUrlTemplate(template: string, query: string): string {
+  return template.replaceAll("%s", encodeURIComponent(query));
 }
 
 export function convertCommand(

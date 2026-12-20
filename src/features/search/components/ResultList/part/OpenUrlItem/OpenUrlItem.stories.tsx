@@ -34,3 +34,16 @@ export const Localhost: Story = {
     onClick: action("clicked"),
   },
 };
+
+export const KeywordSearch: Story = {
+  args: {
+    item: {
+      data: {
+        url: "https://github.com/search?q=react",
+        label: "Search GitHub for “react”",
+      },
+    },
+    selected: false,
+    onClick: action("clicked"),
+  },
+};

@@ -18,6 +18,7 @@ import type {
   CalculationRequest,
   CommandActionRequest,
   CopyActionRequest,
+  OpenLinkRequest,
   OpenUrlRequest,
 } from "./types";
 
@@ -45,6 +46,9 @@ const openUrlAction = (
   return url ? convertOpenUrl(request.query.trim(), url) : null;
 };
 
+const openLinkAction = (request: OpenLinkRequest): Action<"Action.OpenUrl"> =>
+  convertOpenUrl(request.input, request.url, request.label);
+
 const commandAction = (
   request: CommandActionRequest,
 ): Action<"Action.Command"> => convertCommand(request.commandId, request.label);
@@ -57,11 +61,19 @@ const createActionService = (): ActionService => ({
   calculate: calculateAction,
   isCalculation: isAvailableCalculation,
   openUrl: openUrlAction,
+  openLink: openLinkAction,
   command: commandAction,
   copy: copyAction,
 });
 
 export const actionService = createActionService();
 
+export { fillUrlTemplate } from "./converter";
 export { normalizeQuery, parseQueryIntent, UTILITY_NAMES } from "./intent";
-export { calculateAction, commandAction, copyAction, openUrlAction };
+export {
+  calculateAction,
+  commandAction,
+  copyAction,
+  openLinkAction,
+  openUrlAction,
+};

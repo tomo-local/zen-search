@@ -14,6 +14,14 @@ import {
   SITE_HISTORY_MAX_RESULTS,
 } from "./service";
 
+// 行の説明は background で翻訳する。テストではキーと差し込む値をそのまま見せる
+vi.mock("@/shared/lib/i18n", () => ({
+  i18n: {
+    t: (key: string, subs?: string[]) =>
+      subs ? `${key}(${subs.join(",")})` : key,
+  },
+}));
+
 const NOW = 1_700_000_000_000;
 
 const TEXT_INTENT: QueryIntent = { kind: "text", query: "" };
@@ -46,11 +54,13 @@ const makeDeps = (
     parseIntent: vi.fn().mockReturnValue(TEXT_INTENT),
     openUrl: vi.fn().mockReturnValue(null),
     command: vi.fn(),
+    openLink: vi.fn(),
     calculate: vi.fn(),
   },
   storageService: {
     getSearchEngines: vi.fn().mockResolvedValue(["google"]),
     getSuggestionsEnabled: vi.fn().mockResolvedValue(true),
+    getSearchKeywords: vi.fn().mockResolvedValue([]),
   },
   usageService: { getEntries: vi.fn().mockResolvedValue([]) },
   commandService: { search: vi.fn().mockResolvedValue([]) },
@@ -267,6 +277,7 @@ describe("createResultService", () => {
       tabService: { query: vi.fn().mockResolvedValue([tab]) },
       actionService: {
         parseIntent: vi.fn().mockReturnValue(calculationIntent("1+2")),
+        openLink: vi.fn(),
         openUrl: vi.fn().mockReturnValue(null),
         command: vi.fn(),
         calculate: vi.fn().mockReturnValue(action),
@@ -312,6 +323,7 @@ describe("createResultService", () => {
       tabService: { query: vi.fn().mockResolvedValue([tab]) },
       actionService: {
         parseIntent: vi.fn().mockReturnValue(calculationIntent("iphone 15-16")),
+        openLink: vi.fn(),
         openUrl: vi.fn().mockReturnValue(null),
         command: vi.fn(),
         calculate: vi.fn().mockImplementation(() => {
@@ -343,7 +355,9 @@ describe("createResultService", () => {
       });
 
       expect(deps.actionService.parseIntent).toHaveBeenCalledOnce();
-      expect(deps.actionService.parseIntent).toHaveBeenCalledWith("react");
+      expect(deps.actionService.parseIntent).toHaveBeenCalledWith("react", {
+        keywords: [],
+      });
     });
 
     it.each(["local", "suggestion", undefined] as const)(
@@ -382,6 +396,7 @@ describe("createResultService", () => {
           parseIntent: vi
             .fn()
             .mockReturnValue(calculationIntent("192.168.1.1/24")),
+          openLink: vi.fn(),
           openUrl: vi.fn().mockReturnValue(action),
           command: vi.fn(),
           calculate: vi.fn().mockImplementation(() => {
@@ -407,6 +422,7 @@ describe("createResultService", () => {
       const deps = makeDeps({
         actionService: {
           parseIntent: vi.fn().mockReturnValue(calculationIntent("1+2")),
+          openLink: vi.fn(),
           openUrl: vi.fn().mockReturnValue(null),
           command: vi.fn(),
           calculate: vi.fn(),
@@ -438,6 +454,7 @@ describe("createResultService", () => {
           tabService: { query: vi.fn().mockResolvedValue([tab]) },
           actionService: {
             parseIntent: vi.fn().mockReturnValue(intent),
+            openLink: vi.fn(),
             openUrl: vi.fn(),
             command: vi.fn(),
             calculate: vi.fn(),
@@ -469,6 +486,135 @@ describe("createResultService", () => {
     );
   });
 
+  describe("keyword search", () => {
+    const GITHUB = {
+      keyword: "gh",
+      name: "GitHub",
+      url: "https://github.com/search?q=%s",
+    };
+    const keywordIntent = (keyword: string, query: string): QueryIntent => ({
+      kind: "keyword",
+      keyword,
+      query,
+    });
+    const keywordDeps = (intent: QueryIntent) => {
+      const base = makeDeps();
+      return makeDeps({
+        actionService: {
+          ...base.actionService,
+          parseIntent: vi.fn().mockReturnValue(intent),
+          openLink: vi.fn(({ input, url, label }) => ({
+            id: `open-url-${url}`,
+            type: "Action.OpenUrl" as const,
+            title: label ?? url,
+            url,
+            data: { input, url, label },
+          })),
+        },
+        storageService: {
+          ...base.storageService,
+          getSearchKeywords: vi.fn().mockResolvedValue([GITHUB]),
+        },
+      });
+    };
+
+    it("passes the registered keywords to the classifier", async () => {
+      const deps = keywordDeps(TEXT_INTENT);
+      const service = createResultService(deps);
+
+      await service.query({
+        filters: { query: "gh react", count: 10, categories: ["Tab"] },
+      });
+
+      expect(deps.actionService.parseIntent).toHaveBeenCalledWith("gh react", {
+        keywords: ["gh"],
+      });
+    });
+
+    it("puts the keyword search row first and keeps the other results", async () => {
+      const tab = makeTab("gh react docs");
+      const deps = keywordDeps(keywordIntent("gh", "react hooks"));
+      deps.tabService.query = vi.fn().mockResolvedValue([tab]);
+      const service = createResultService(deps);
+
+      const results = await service.query({
+        filters: {
+          query: "gh react hooks",
+          count: 10,
+          categories: ["Tab", "Action.OpenUrl"],
+        },
+      });
+
+      expect(deps.actionService.openLink).toHaveBeenCalledWith({
+        input: "react hooks",
+        url: "https://github.com/search?q=react%20hooks",
+        label: "actions.searchKeyword(GitHub,react hooks)",
+      });
+      expect(results.map((r) => r.url)).toEqual([
+        "https://github.com/search?q=react%20hooks",
+        tab.url,
+      ]);
+      // ほかのソースは入力をそのまま検索する
+      expect(deps.tabService.query).toHaveBeenCalledWith(
+        expect.objectContaining({ query: "gh react hooks" }),
+      );
+    });
+
+    it("matches the keyword without regard to case", async () => {
+      const deps = keywordDeps(keywordIntent("GH", "react"));
+      const service = createResultService(deps);
+
+      const results = await service.query({
+        filters: {
+          query: "GH react",
+          count: 10,
+          categories: ["Action.OpenUrl"],
+        },
+      });
+
+      expect(results.map((r) => r.url)).toEqual([
+        "https://github.com/search?q=react",
+      ]);
+    });
+
+    it("does not add the row when Action.OpenUrl is not requested", async () => {
+      const deps = keywordDeps(keywordIntent("gh", "react"));
+      const service = createResultService(deps);
+
+      const results = await service.query({
+        filters: { query: "gh react", count: 10, categories: ["Tab"] },
+      });
+
+      expect(deps.actionService.openLink).not.toHaveBeenCalled();
+      expect(results).toEqual([]);
+    });
+
+    it("does not add the row in the suggestion scope", async () => {
+      const deps = keywordDeps(keywordIntent("gh", "react"));
+      const service = createResultService(deps);
+
+      await service.query({
+        filters: {
+          query: "gh react",
+          count: 10,
+          categories: ["Suggestion", "Action.OpenUrl"],
+          scope: "suggestion",
+        },
+      });
+
+      expect(deps.actionService.openLink).not.toHaveBeenCalled();
+    });
+
+    it("does not read the keywords for an empty query", async () => {
+      const deps = keywordDeps(TEXT_INTENT);
+      const service = createResultService(deps);
+
+      await service.query({ filters: { count: 10, categories: ["Tab"] } });
+
+      expect(deps.storageService.getSearchKeywords).not.toHaveBeenCalled();
+    });
+  });
+
   describe("open url action", () => {
     it("prepends the open-url row and keeps the search row from suggestions", async () => {
       const action = makeOpenUrlAction("https://github.com");
@@ -484,6 +630,7 @@ describe("createResultService", () => {
           parseIntent: vi
             .fn()
             .mockReturnValue(urlIntent("github.com", "https://github.com")),
+          openLink: vi.fn(),
           openUrl: vi.fn().mockReturnValue(action),
           command: vi.fn(),
           calculate: vi.fn(),
@@ -531,6 +678,7 @@ describe("createResultService", () => {
           parseIntent: vi
             .fn()
             .mockReturnValue(urlIntent("github.com", "https://github.com")),
+          openLink: vi.fn(),
           openUrl: vi.fn(),
           command: vi.fn(),
           calculate: vi.fn(),
@@ -562,6 +710,7 @@ describe("createResultService", () => {
           parseIntent: vi
             .fn()
             .mockReturnValue(urlIntent("github.com", "https://github.com")),
+          openLink: vi.fn(),
           openUrl: vi
             .fn()
             .mockReturnValue(makeOpenUrlAction("https://github.com")),
@@ -666,6 +815,7 @@ describe("createResultService", () => {
         storageService: {
           getSearchEngines: vi.fn().mockResolvedValue(["google"]),
           getSuggestionsEnabled: vi.fn().mockResolvedValue(false),
+          getSearchKeywords: vi.fn().mockResolvedValue([]),
         },
       });
       const service = createResultService(deps);
@@ -691,6 +841,7 @@ describe("createResultService", () => {
         storageService: {
           getSearchEngines: vi.fn().mockResolvedValue(["google"]),
           getSuggestionsEnabled: vi.fn().mockResolvedValue(false),
+          getSearchKeywords: vi.fn().mockResolvedValue([]),
         },
       });
       const service = createResultService(deps);
@@ -722,6 +873,7 @@ describe("createResultService", () => {
         storageService: {
           getSearchEngines: vi.fn().mockResolvedValue(["google"]),
           getSuggestionsEnabled,
+          getSearchKeywords: vi.fn().mockResolvedValue([]),
         },
       });
       const service = createResultService(deps);
@@ -803,6 +955,7 @@ describe("createResultService", () => {
       const deps = makeDeps({
         actionService: {
           parseIntent: vi.fn().mockReturnValue(calculationIntent("1+2")),
+          openLink: vi.fn(),
           openUrl: vi.fn().mockReturnValue(null),
           command: vi.fn(),
           calculate: vi.fn().mockReturnValue(action),
@@ -826,6 +979,7 @@ describe("createResultService", () => {
       const deps = makeDeps({
         actionService: {
           parseIntent: vi.fn().mockReturnValue(calculationIntent("1+2")),
+          openLink: vi.fn(),
           openUrl: vi.fn().mockReturnValue(null),
           command: vi.fn(),
           calculate: vi.fn(),
@@ -1322,6 +1476,7 @@ describe("createResultService", () => {
           parseIntent: vi.fn().mockReturnValue(siteIntent(domain, rest)),
           openUrl: vi.fn().mockReturnValue(null),
           command: vi.fn(),
+          openLink: vi.fn(),
           calculate: vi.fn(),
         },
         tabService: {

@@ -35,7 +35,8 @@ export function isInvalidateCacheMessage(message: unknown): message is {
       m.kind === "Bookmark" ||
       m.kind === "History" ||
       m.kind === "Session" ||
-      m.kind === "Usage")
+      m.kind === "Usage" ||
+      m.kind === "Keyword")
   );
 }
 
@@ -43,14 +44,23 @@ export function isInvalidateCacheMessage(message: unknown): message is {
  * 変更の種類から、結果が変わるカテゴリを求める
  *
  * 選んだ記録（"Usage"）はタブ・ブックマーク・履歴の並びに効くので、その三つを返す。
+ * キーワード検索の設定（"Keyword"）は先頭の Action.OpenUrl の行に効く。
  * @param kind - 変更の種類
  * @returns 結果が変わるカテゴリ
  */
 export function kindsAffectedBy(kind: InvalidateCacheKind): Kind[] {
-  if (kind === "Usage") return ["Tab", "Bookmark", "History"];
-  // ウィンドウの一覧はタブから作るので、タブが変われば一緒に取り直す
-  if (kind === "Tab") return ["Tab", "Window"];
-  return [kind];
+  switch (kind) {
+    case "Usage":
+      return ["Tab", "Bookmark", "History"];
+    // ウィンドウの一覧はタブから作るので、タブが変われば一緒に取り直す
+    case "Tab":
+      return ["Tab", "Window"];
+    // キーワード検索の行は Action.OpenUrl の行として先頭に出る
+    case "Keyword":
+      return ["Action.OpenUrl"];
+    default:
+      return [kind];
+  }
 }
 
 /**

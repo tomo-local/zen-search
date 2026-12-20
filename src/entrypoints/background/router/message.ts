@@ -3,7 +3,8 @@ import { contentService } from "@/services/content";
 import { type QueryResultsRequest, resultService } from "@/services/result";
 import { MessageType } from "@/services/runtime/types";
 import { type RestoreSessionRequest, sessionService } from "@/services/session";
-import { storageService } from "@/services/storage";
+import { getDefaultSearchKeywords, storageService } from "@/services/storage";
+import type { SearchKeywordValue } from "@/services/storage/types";
 import {
   type CreateTabRequest,
   isOpenDisposition,
@@ -27,6 +28,8 @@ const {
   SET_VIEW_MODE,
   GET_SEARCH_ENGINES,
   SET_SEARCH_ENGINES,
+  GET_SEARCH_KEYWORDS,
+  SET_SEARCH_KEYWORDS,
   GET_SUGGESTIONS_ENABLED,
   SET_SUGGESTIONS_ENABLED,
   GET_EMACS_BINDINGS_ENABLED,
@@ -64,6 +67,8 @@ type RouterMessage =
   | { type: MessageType.SET_VIEW_MODE; viewMode: string }
   | { type: MessageType.GET_SEARCH_ENGINES }
   | { type: MessageType.SET_SEARCH_ENGINES; engines: string[] }
+  | { type: MessageType.GET_SEARCH_KEYWORDS }
+  | { type: MessageType.SET_SEARCH_KEYWORDS; keywords: unknown[] }
   | { type: MessageType.GET_SUGGESTIONS_ENABLED }
   | { type: MessageType.SET_SUGGESTIONS_ENABLED; enabled: boolean }
   | { type: MessageType.GET_EMACS_BINDINGS_ENABLED }
@@ -80,6 +85,7 @@ function isRouterMessage(msg: unknown): msg is RouterMessage {
     case MessageType.GET_THEME:
     case MessageType.GET_VIEW_MODE:
     case MessageType.GET_SEARCH_ENGINES:
+    case MessageType.GET_SEARCH_KEYWORDS:
     case MessageType.GET_SUGGESTIONS_ENABLED:
     case MessageType.GET_EMACS_BINDINGS_ENABLED:
     case MessageType.CLEAR_USAGE:
@@ -102,6 +108,12 @@ function isRouterMessage(msg: unknown): msg is RouterMessage {
     case MessageType.SET_SEARCH_ENGINES:
       return (
         "engines" in msg && Array.isArray((msg as { engines: unknown }).engines)
+      );
+    case MessageType.SET_SEARCH_KEYWORDS:
+      // 中身は storageService.setSearchKeywords が確かめる（正しくなければ保存しない）
+      return (
+        "keywords" in msg &&
+        Array.isArray((msg as { keywords: unknown }).keywords)
       );
     case MessageType.SET_SUGGESTIONS_ENABLED:
     case MessageType.SET_EMACS_BINDINGS_ENABLED:
@@ -358,6 +370,35 @@ export function routeMessage(
         .catch((error) => {
           console.error("Error handling SET_SEARCH_ENGINES:", error);
           sendResponse(SET_SEARCH_ENGINES, false, response);
+        });
+      return true;
+    }
+
+    case GET_SEARCH_KEYWORDS: {
+      storageService
+        .getSearchKeywords()
+        .then((keywords) =>
+          sendResponse(GET_SEARCH_KEYWORDS, keywords, response),
+        )
+        .catch((error) => {
+          console.error("Error handling GET_SEARCH_KEYWORDS:", error);
+          sendResponse(
+            GET_SEARCH_KEYWORDS,
+            getDefaultSearchKeywords(),
+            response,
+          );
+        });
+      return true;
+    }
+
+    case SET_SEARCH_KEYWORDS: {
+      const { keywords } = message;
+      storageService
+        .setSearchKeywords(keywords as SearchKeywordValue[])
+        .then(() => sendResponse(SET_SEARCH_KEYWORDS, true, response))
+        .catch((error) => {
+          console.error("Error handling SET_SEARCH_KEYWORDS:", error);
+          sendResponse(SET_SEARCH_KEYWORDS, false, response);
         });
       return true;
     }
