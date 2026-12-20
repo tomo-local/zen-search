@@ -7,6 +7,7 @@ import {
   SyncStorageKey,
   type ViewModeValue,
 } from "@/services/storage";
+import { persistOptimistically } from "@/shared/utils/optimistic";
 
 /**
  * useSyncExternalStore パターン用のモジュールレベル状態。
@@ -74,9 +75,11 @@ export default function useViewMode() {
   const viewMode = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 
   const setViewMode = useCallback((value: ViewModeValue) => {
-    updateSnapshot(value);
-    runtimeService.setViewMode(value).catch((error) => {
-      console.error("Failed to persist viewMode", error);
+    void persistOptimistically(value, snapshot, {
+      persist: runtimeService.setViewMode,
+      update: updateSnapshot,
+      isCurrent: (viewMode) => snapshot === viewMode,
+      onError: (error) => console.error("Failed to persist viewMode", error),
     });
   }, []);
 

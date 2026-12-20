@@ -7,6 +7,7 @@ import {
   type SearchEngineValue,
   SyncStorageKey,
 } from "@/services/storage";
+import { persistOptimistically } from "@/shared/utils/optimistic";
 
 /**
  * useSyncExternalStore パターン用のモジュールレベル状態。
@@ -24,14 +25,13 @@ const notify = () => {
   }
 };
 
+const isSameAsSnapshot = (engines: SearchEngineValue[]) =>
+  snapshot === engines ||
+  (snapshot.length === engines.length &&
+    snapshot.every((e, i) => e === engines[i]));
+
 const updateSnapshot = (engines: SearchEngineValue[]) => {
-  if (
-    snapshot === engines ||
-    (snapshot.length === engines.length &&
-      snapshot.every((e, i) => e === engines[i]))
-  ) {
-    return;
-  }
+  if (isSameAsSnapshot(engines)) return;
   snapshot = [...engines];
   notify();
 };
@@ -91,11 +91,12 @@ export default function useSearchEngines() {
 
   const setSearchEngines = useCallback((engines: SearchEngineValue[]) => {
     if (engines.length === 0) return;
-    const previous = snapshot;
-    updateSnapshot(engines);
-    runtimeService.setSearchEngines(engines).catch((error) => {
-      console.error("Failed to persist searchEngines", error);
-      updateSnapshot(previous);
+    void persistOptimistically(engines, snapshot, {
+      persist: runtimeService.setSearchEngines,
+      update: updateSnapshot,
+      isCurrent: isSameAsSnapshot,
+      onError: (error) =>
+        console.error("Failed to persist searchEngines", error),
     });
   }, []);
 

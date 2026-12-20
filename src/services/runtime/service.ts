@@ -180,8 +180,16 @@ const getTheme = async (): Promise<ThemeValue> => {
 
 const setTheme = async (theme: ThemeValue): Promise<void> => {
   try {
-    await chrome.runtime.sendMessage({ type: MessageType.SET_THEME, theme });
+    const raw: unknown = await chrome.runtime.sendMessage({
+      type: MessageType.SET_THEME,
+      theme,
+    });
+    // バックグラウンドで保存に失敗したときは result が false で返る
+    if (!isRuntimeResponse<boolean>(raw) || raw.result !== true) {
+      throw new RuntimeServiceError("Failed to save theme");
+    }
   } catch (error) {
+    if (error instanceof RuntimeServiceError) throw error;
     logger.error("Failed to set theme via runtime:", error);
     throw new RuntimeServiceError("Failed to set theme", toError(error));
   }
@@ -207,11 +215,16 @@ const getViewMode = async (): Promise<ViewModeValue> => {
 
 const setViewMode = async (viewMode: ViewModeValue): Promise<void> => {
   try {
-    await chrome.runtime.sendMessage({
+    const raw: unknown = await chrome.runtime.sendMessage({
       type: MessageType.SET_VIEW_MODE,
       viewMode,
     });
+    // バックグラウンドで保存に失敗したときは result が false で返る
+    if (!isRuntimeResponse<boolean>(raw) || raw.result !== true) {
+      throw new RuntimeServiceError("Failed to save viewMode");
+    }
   } catch (error) {
+    if (error instanceof RuntimeServiceError) throw error;
     logger.error("Failed to set viewMode via runtime:", error);
     throw new RuntimeServiceError("Failed to set viewMode", toError(error));
   }
@@ -242,11 +255,16 @@ const setSearchEngines = async (
   engines: SearchEngineValue[],
 ): Promise<void> => {
   try {
-    await chrome.runtime.sendMessage({
+    const raw: unknown = await chrome.runtime.sendMessage({
       type: MessageType.SET_SEARCH_ENGINES,
       engines,
     });
+    // バックグラウンドで保存に失敗したときは result が false で返る
+    if (!isRuntimeResponse<boolean>(raw) || raw.result !== true) {
+      throw new RuntimeServiceError("Failed to save searchEngines");
+    }
   } catch (error) {
+    if (error instanceof RuntimeServiceError) throw error;
     logger.error("Failed to set searchEngines via runtime:", error);
     throw new RuntimeServiceError(
       "Failed to set searchEngines",

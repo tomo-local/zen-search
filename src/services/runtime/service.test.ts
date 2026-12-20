@@ -93,3 +93,76 @@ describe("runtimeService.clearUsage", () => {
     await expect(runtimeService.clearUsage()).rejects.toThrow();
   });
 });
+
+describe("runtimeService setters", () => {
+  const setters = [
+    {
+      name: "setTheme",
+      type: MessageType.SET_THEME,
+      call: () => runtimeService.setTheme("dark"),
+      message: { type: MessageType.SET_THEME, theme: "dark" },
+    },
+    {
+      name: "setViewMode",
+      type: MessageType.SET_VIEW_MODE,
+      call: () => runtimeService.setViewMode("sidepanel"),
+      message: { type: MessageType.SET_VIEW_MODE, viewMode: "sidepanel" },
+    },
+    {
+      name: "setSearchEngines",
+      type: MessageType.SET_SEARCH_ENGINES,
+      call: () => runtimeService.setSearchEngines(["google"]),
+      message: { type: MessageType.SET_SEARCH_ENGINES, engines: ["google"] },
+    },
+    {
+      name: "setSuggestionsEnabled",
+      type: MessageType.SET_SUGGESTIONS_ENABLED,
+      call: () => runtimeService.setSuggestionsEnabled(false),
+      message: { type: MessageType.SET_SUGGESTIONS_ENABLED, enabled: false },
+    },
+    {
+      name: "setEmacsBindingsEnabled",
+      type: MessageType.SET_EMACS_BINDINGS_ENABLED,
+      call: () => runtimeService.setEmacsBindingsEnabled(true),
+      message: { type: MessageType.SET_EMACS_BINDINGS_ENABLED, enabled: true },
+    },
+  ];
+
+  beforeEach(() => {
+    stubChrome(false);
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    sendMessage.mockReset();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  describe.each(setters)("$name", ({ type, call, message }) => {
+    it("resolves when the background saved the value", async () => {
+      sendMessage.mockResolvedValue({ type, result: true });
+
+      await expect(call()).resolves.toBeUndefined();
+      expect(sendMessage).toHaveBeenCalledWith(message);
+    });
+
+    it("rejects when the background failed to save", async () => {
+      sendMessage.mockResolvedValue({ type, result: false });
+
+      await expect(call()).rejects.toThrow();
+    });
+
+    it("rejects when the background sent no response", async () => {
+      sendMessage.mockResolvedValue(undefined);
+
+      await expect(call()).rejects.toThrow();
+    });
+
+    it("rejects when sending the message fails", async () => {
+      sendMessage.mockRejectedValue(new Error("no receiver"));
+
+      await expect(call()).rejects.toThrow();
+    });
+  });
+});

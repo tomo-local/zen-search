@@ -199,7 +199,7 @@ React standard APIs only — no external state libraries:
 
 ### `useSyncExternalStore` pattern
 
-Used for Chrome Storage-backed state (`useTheme`, `useViewMode`). Key constraint: `getSnapshot` must return the same reference when state has not changed.
+Used for Chrome Storage-backed state (`useTheme`, `useViewMode`, `useSearchEngines`, `useSuggestionsEnabled`, `useEmacsBindingsEnabled`). Key constraint: `getSnapshot` must return the same reference when state has not changed.
 
 ```typescript
 let snapshot: ThemeSnapshot = buildSnapshot(getDefaultTheme());

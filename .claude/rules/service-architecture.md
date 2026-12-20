@@ -22,18 +22,18 @@ UI (popup / sidepanel / features) must reference **only the `runtime` service**.
 - **Type-only imports** (`import type { ... }`) from any service are allowed in UI — they are erased at build time and carry no runtime dependency.
 - **Runtime calls** (instantiating or calling service methods) must not appear in UI code except via `runtimeService`.
 
-### Current State (as of 2026-04)
+### Current State (as of 2026-12)
 
-The codebase has not yet fully migrated. The following deviations exist and will be resolved incrementally:
+The migration is done: UI code calls no service other than `runtimeService`.
 
-| Service   | Used from UI | Note                                                                                 |
-| --------- | ------------ | ------------------------------------------------------------------------------------ |
-| `runtime` | ✅ correct   | `runtimeService` in `useControlTab`, `useSearchResults`                              |
-| `storage` | ⚠️ deviation | `storageService` called directly in `useTheme`, `useViewMode`                        |
-| `content` | ⚠️ deviation | `contentService` called directly in `popup/main.tsx`                                 |
-| others    | ✅ type-only | `result`, `tab`, `bookmark`, `history`, `suggestion`, `action` are type imports only |
+| Service   | Used from UI | Note                                                                                                       |
+| --------- | ------------ | ---------------------------------------------------------------------------------------------------------- |
+| `runtime` | ✅ correct   | `runtimeService` in the search / settings / theme hooks and `popup/main.tsx`, `sidepanel/main.tsx`         |
+| `storage` | ✅ correct   | Only pure helpers and types (`SyncStorageKey`, `getDefault*`, `isValid*`); reads/writes go through runtime |
+| `result`  | ✅ correct   | Only types and pure type guards (`isTabResult`, `isActionResult`)                                          |
+| others    | ✅ type-only | `content`, `tab`, `bookmark`, `history`, `suggestion`, `action`, `session`, `usage` (types or not imported) |
 
-When touching `useTheme`, `useViewMode`, or `popup/main.tsx`, do not add further direct service calls — route through `runtime` instead.
+Do not add direct service calls to UI code — route through `runtime` instead.
 
 ---
 
@@ -140,7 +140,13 @@ Each service in `src/services/` has a single, well-defined responsibility. Follo
 **Role:** Persist user preferences to `chrome.storage.sync`.
 
 - Wraps Chrome storage callbacks in Promises
-- Current keys: `theme` (`"light" | "dark" | "system"`) and `viewMode` (`"popup" | "sidepanel"`)
+- Current keys (`SyncStorageKey`):
+  - `theme` (`"light" | "dark" | "system"`)
+  - `viewMode` (`"popup" | "sidepanel"`)
+  - `searchEngines` (`SearchEngineValue[]`, at least one)
+  - `suggestionsEnabled` (`boolean`, default `true`)
+  - `emacsBindingsEnabled` (`boolean`, default `false`)
+- `chrome.storage.local` is not handled here: `selectionHistory` belongs to the `usage` service
 - Provides a `subscribe(key, callback)` pattern that returns an unsubscribe function
 - To add a new key: add to `SyncStorageKey` enum and `SyncStorage` interface in `types.ts`
 
@@ -163,5 +169,6 @@ Each service in `src/services/` has a single, well-defined responsibility. Follo
 
 - Sends typed messages via `chrome.runtime.sendMessage` using `MessageType` enum
 - Wraps errors in `RuntimeServiceError`
-- Falls back to `contentService` methods if message delivery fails
+- `openContent` falls back to `contentService.open` if message delivery fails; `closeContent` calls `contentService.close` directly
+- Setters (`setTheme`, `setViewMode`, `setSearchEngines`, `setSuggestionsEnabled`, `setEmacsBindingsEnabled`) and `clearUsage` / `restoreSession` reject when the background replies with `result: false`, so callers can roll back
 - Add new message types to `MessageType` in `types.ts`, then handle in `background/router/message.ts`
