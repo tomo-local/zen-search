@@ -14,6 +14,12 @@ import type { ResultService } from "./interface";
 import { logger } from "./internal";
 import type * as Type from "./types";
 
+/**
+ * 履歴を検索する期間の開始時刻(エポックミリ秒)。0 で全期間を対象にする。
+ * chrome.history.search は startTime を省くと過去24時間だけを検索するため、必ず渡す。
+ */
+export const HISTORY_SEARCH_START_TIME = 0;
+
 export type ResultServiceDependencies = {
   tabService: Pick<TabService, "query">;
   bookmarkService: Pick<BookmarkService, "query" | "getRecent">;
@@ -77,6 +83,7 @@ export const createResultService = (
         deps.historyService
           .query({
             query: filters?.query ?? "",
+            startTime: HISTORY_SEARCH_START_TIME,
             count,
           })
           .then((result) => ({ service: "History", data: result }) as const),
