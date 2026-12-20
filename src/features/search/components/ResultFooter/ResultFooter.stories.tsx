@@ -17,3 +17,10 @@ export const Default: Story = {
     count: 1,
   },
 };
+
+export const Copied: Story = {
+  args: {
+    ...Default.args,
+    notice: "Copied",
+  },
+};

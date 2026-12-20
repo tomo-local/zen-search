@@ -29,7 +29,7 @@ Zen Search puts everything in one keyboard-driven popup. One shortcut, one searc
 - **Choose how to open** — `Cmd+Enter` / `Ctrl+Enter` (or `Cmd`/`Ctrl`+click, middle-click) opens in a background tab and keeps the popup open, `Shift+Enter` opens in a new window, `Alt+Enter` opens in the current tab. Tab results always switch to that tab
 - **Close tabs from results** — Press `Shift+Delete` (`fn+Shift+Delete` on a Mac laptop) or click the `×` button to close the selected tab without leaving the search
 - **Reopen closed tabs** — Type `closed` and press `Tab` to search the tabs and windows you closed recently (up to 25). `Enter` restores them with their back/forward history, unlike reopening from history
-- **Built-in calculator** — Type `2+2` or `(12*8)+4` and get the result inline
+- **Built-in calculator** — Type `2+2` or `(12*8)+4` and get the result inline. Press `Enter` on the result to copy the value to the clipboard; add a modifier key (e.g. `Cmd+Enter` / `Ctrl+Enter`) to search the expression instead
 - **Side panel mode** — Pin the search panel to your browser sidebar for persistent access
 - **Light / dark / system theme** — Matches your OS preference or set it manually
 - **Searches in your browser** — Tabs, bookmarks, history and recently closed tabs are searched locally. What you type is sent to your chosen search engine for suggestions. Site icons are read from Chrome's local icon cache and are never fetched from the internet

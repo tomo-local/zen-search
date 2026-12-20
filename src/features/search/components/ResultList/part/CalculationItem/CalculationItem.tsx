@@ -1,5 +1,5 @@
 import CalculatorIcon from "@heroicons/react/16/solid/CalculatorIcon";
-import PlusIcon from "@heroicons/react/24/outline/PlusIcon";
+import ClipboardDocumentIcon from "@heroicons/react/24/outline/ClipboardDocumentIcon";
 import clsx from "clsx";
 import type React from "react";
 import { useMemo } from "react";
@@ -50,10 +50,10 @@ const CalculationItem: React.FC<CalculationItemProps> = ({
     () => (
       <div className="flex items-center gap-1.5">
         <span className={defaultClassName.actionLabel}>
-          {t("actions.openResult")}
+          {t("actions.copyResult")}
         </span>
         <SquareIcon className={clsx(selected && defaultClassName.icon.bg)}>
-          <PlusIcon
+          <ClipboardDocumentIcon
             className={clsx(
               defaultClassName.icon.size,
               selected && defaultClassName.icon.selected,

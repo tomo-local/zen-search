@@ -65,3 +65,29 @@ describe("planSelect", () => {
     });
   });
 });
+
+describe("planSelect for a calculation result", () => {
+  it("copies the value without modifiers", () => {
+    expect(planSelect("Action.Calculation", "foreground")).toEqual({
+      action: "copy",
+    });
+  });
+
+  it("searches the expression with the modifier's disposition", () => {
+    expect(planSelect("Action.Calculation", "background")).toEqual({
+      action: "open",
+      disposition: "background",
+      closeView: false,
+    });
+    expect(planSelect("Action.Calculation", "newWindow")).toEqual({
+      action: "open",
+      disposition: "newWindow",
+      closeView: true,
+    });
+    expect(planSelect("Action.Calculation", "currentTab")).toEqual({
+      action: "open",
+      disposition: "currentTab",
+      closeView: true,
+    });
+  });
+});

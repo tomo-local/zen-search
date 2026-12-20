@@ -62,7 +62,7 @@ export default function SearchApp({
 
   const { removeTab } = useControlTab();
 
-  const { handleSelect } = useSelectResult({ onClose });
+  const { handleSelect, copied } = useSelectResult({ onClose });
 
   const handleTab = useCallback(() => {
     if (!suggestion) return;
@@ -196,7 +196,11 @@ export default function SearchApp({
           listClassName={isSidepanel ? "flex-1 overflow-y-auto" : "max-h-56"}
         />
         <div className="border-t border-gray-700 border-solid" />
-        <ResultFooter count={results.length} loading={resultsLoading} />
+        <ResultFooter
+          count={results.length}
+          loading={resultsLoading}
+          notice={copied ? t("ui.copied") : undefined}
+        />
       </div>
     </Layout>
   );

@@ -3,12 +3,13 @@
     "loading": "Loading...",
     "notFound": "Not found...",
     "results": "RESULTS",
-    "searchPlaceholder": "Search or Enter URL ..."
+    "searchPlaceholder": "Search or Enter URL ...",
+    "copied": "Copied"
   },
   "actions": {
     "openTab": "Open Tab",
     "switchToTab": "Switch to Tab",
-    "openResult": "Open Result",
+    "copyResult": "Copy Result",
     "changeTo": "Change to",
     "closeTab": "Close tab",
     "restoreTab": "Restore Tab",
