@@ -47,4 +47,6 @@ export interface UseSearchOptions {
   autoTrim?: boolean;
   /** suggestion判定の類似度閾値（0-1）。デフォルト: 0.6 */
   similarityThreshold?: number;
+  /** 登録したキーワード検索のキーワード(#333)。site: の表示を background の解釈にそろえる */
+  keywords?: readonly string[];
 }

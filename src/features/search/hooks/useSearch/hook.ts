@@ -34,12 +34,15 @@ import type { ResultType, UseSearchOptions } from "./types";
  * } = useSearch({ debounceMs: 300 });
  * ```
  */
+const NO_KEYWORDS: readonly string[] = [];
+
 export default function useSearch(options: UseSearchOptions = {}) {
   const {
     debounceMs = 200,
     maxQueryLength = 500,
     autoTrim = true,
     similarityThreshold = 0.6,
+    keywords = NO_KEYWORDS,
   } = options;
 
   const [state, dispatch] = useReducer(queryReducer, initialState);
@@ -79,7 +82,10 @@ export default function useSearch(options: UseSearchOptions = {}) {
   ]);
 
   // site:<ドメイン> で絞っているときのドメイン（検索欄に見せる）
-  const siteDomain = useMemo(() => siteDomainOf(state.query), [state.query]);
+  const siteDomain = useMemo(
+    () => siteDomainOf(state.query, keywords),
+    [state.query, keywords],
+  );
 
   /**
    * クエリを更新
