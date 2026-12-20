@@ -2,9 +2,9 @@
  * 検索クエリと状態を管理するhook
  */
 
-import { useCallback, useEffect, useReducer, useState } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useState } from "react";
 import { categoriesMap, initialState } from "./constants";
-import { matchType, toInputQuery, toSearchQuery } from "./helper";
+import { matchType, siteDomainOf, toInputQuery, toSearchQuery } from "./helper";
 import { queryReducer } from "./reducer";
 import type { ResultType, UseSearchOptions } from "./types";
 
@@ -78,6 +78,9 @@ export default function useSearch(options: UseSearchOptions = {}) {
     autoTrim,
   ]);
 
+  // site:<ドメイン> で絞っているときのドメイン（検索欄に見せる）
+  const siteDomain = useMemo(() => siteDomainOf(state.query), [state.query]);
+
   /**
    * クエリを更新
    * @param rawQuery - 入力されたクエリ
@@ -122,6 +125,8 @@ export default function useSearch(options: UseSearchOptions = {}) {
     state,
     /** デバウンス後のクエリ */
     debouncedQuery,
+    /** site:<ドメイン> で絞っているときのドメイン。絞っていなければ null */
+    siteDomain,
     /** IME入力中かどうか */
     isComposing,
     /** クエリを設定 */

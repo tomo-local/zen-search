@@ -5,6 +5,7 @@
 import type { ActionService } from "@/services/action/interface";
 import type { QueryIntent, QueryIntentKind } from "@/services/action/types";
 import type { BookmarkService } from "@/services/bookmark/interface";
+import type { ChromePageService } from "@/services/chromePage/interface";
 import type { CommandService } from "@/services/command/interface";
 import { normalizeUrl } from "@/services/core/url";
 import type { HistoryService } from "@/services/history/interface";
@@ -20,6 +21,7 @@ import * as Helper from "./helper";
 import type { ResultService } from "./interface";
 import { logger } from "./internal";
 import type * as Type from "./types";
+import { isChromePageResult } from "./types";
 
 /**
  * 履歴を検索する期間の開始時刻(エポックミリ秒)。0 で全期間を対象にする。
@@ -27,9 +29,30 @@ import type * as Type from "./types";
  */
 export const HISTORY_SEARCH_START_TIME = 0;
 
+/**
+ * `site:` で絞るときに履歴から読む件数の上限。ドメインで絞った後に件数をそろえるので、
+ * 表示する件数より多めに読む
+ */
+export const SITE_HISTORY_MAX_RESULTS = 1000;
+
+/**
+ * ほかのソースと一緒に検索するときに出す Chrome のページの行の上限
+ * （`settings` で設定の下のページばかりが並ばないように）。「Chrome」で絞ったときは上限なし
+ */
+export const CHROME_PAGE_MAX_ROWS = 5;
+
+/** `site:` でドメインに絞る種類（サジェストは `site:` を含めた文字のまま検索する） */
+const SITE_FILTERED_KINDS: readonly Type.Kind[] = [
+  "Tab",
+  "Bookmark",
+  "History",
+  "Session",
+];
+
 export type ResultServiceDependencies = {
   tabService: Pick<TabService, "query">;
   bookmarkService: Pick<BookmarkService, "query" | "getRecent">;
+  chromePageService: Pick<ChromePageService, "query">;
   historyService: Pick<HistoryService, "query">;
   sessionService: Pick<SessionService, "query">;
   suggestionService: Pick<
@@ -86,7 +109,8 @@ const INTENT_ROWS: { [K in QueryIntentKind]: IntentRowBuilder<K> } = {
   // コマンドモードはほかのソースを出さないので、query の最初で commandRows に分ける（#330）
   command: none,
   keyword: none, // #333
-  site: none, // #335
+  // site: は先頭の行を足さず、query の中でタブ・ブックマーク・履歴をドメインに絞る
+  site: none,
   utility: none, // #341
   color: none, // #341
   timeZone: none, // #340
@@ -216,14 +240,32 @@ export const createResultService = (
       Helper.countSources(filters.categories),
     );
 
+    // site:<ドメイン> のときは、タブ・ブックマーク・履歴・最近閉じたタブを多めに読んでドメインで絞り、
+    // 残りの語（無ければ空）で検索する。サジェストには site: を含めた文字のまま渡す
+    const site = intent.kind === "site" ? intent : null;
+    const searchQuery = site ? site.query : filters.query;
+    // ドメインで絞ってから、ソースごとの件数にそろえる
+    const narrow = <T extends Type.Result<Type.Kind>>(rows: T[]): T[] =>
+      site
+        ? rows
+            .filter((r) => Helper.matchesDomain(r.url, site.domain))
+            .slice(0, count)
+        : rows;
+    // ブックマーク・履歴の検索語。site: のときはドメインと残りの語（URL と題名に当たる）
+    const siteText = site
+      ? [site.domain, site.query].filter(Boolean).join(" ")
+      : "";
+
     if (includeLocal && filters.categories.includes("Tab")) {
       queryPromises.push(
         deps.tabService
           .query({
-            query: filters?.query,
-            option: { count, currentWindow: false },
+            query: site ? site.query || undefined : filters?.query,
+            option: { count: site ? undefined : count, currentWindow: false },
           })
-          .then((result) => ({ service: "Tab", data: result }) as const),
+          .then(
+            (result) => ({ service: "Tab", data: narrow(result) }) as const,
+          ),
       );
     }
 
@@ -249,22 +291,29 @@ export const createResultService = (
 
     if (includeLocal && filters.categories.includes("Bookmark")) {
       queryPromises.push(
-        filters.query
+        site
           ? deps.bookmarkService
-              .query({
-                query: filters?.query ?? "",
-                option: { count },
-              })
+              .query({ query: siteText, option: {} })
               .then(
-                (result) => ({ service: "Bookmark", data: result }) as const,
+                (result) =>
+                  ({ service: "Bookmark", data: narrow(result) }) as const,
               )
-          : deps.bookmarkService
-              .getRecent({
-                option: { count },
-              })
-              .then(
-                (result) => ({ service: "Bookmark", data: result }) as const,
-              ),
+          : filters.query
+            ? deps.bookmarkService
+                .query({
+                  query: filters?.query ?? "",
+                  option: { count },
+                })
+                .then(
+                  (result) => ({ service: "Bookmark", data: result }) as const,
+                )
+            : deps.bookmarkService
+                .getRecent({
+                  option: { count },
+                })
+                .then(
+                  (result) => ({ service: "Bookmark", data: result }) as const,
+                ),
       );
     }
 
@@ -272,19 +321,46 @@ export const createResultService = (
       queryPromises.push(
         deps.historyService
           .query({
-            query: filters?.query ?? "",
+            query: site ? siteText : (filters?.query ?? ""),
             startTime: HISTORY_SEARCH_START_TIME,
-            count,
+            count: site ? SITE_HISTORY_MAX_RESULTS : count,
           })
-          .then((result) => ({ service: "History", data: result }) as const),
+          .then(
+            (result) => ({ service: "History", data: narrow(result) }) as const,
+          ),
       );
     }
 
     if (includeLocal && filters.categories.includes("Session")) {
       queryPromises.push(
         deps.sessionService
-          .query({ option: { count } })
-          .then((result) => ({ service: "Session", data: result }) as const),
+          .query({ option: { count: site ? undefined : count } })
+          .then(
+            (result) => ({ service: "Session", data: narrow(result) }) as const,
+          ),
+      );
+    }
+
+    // Chrome のページは検索語があるときに出す。検索語が無いときは「Chrome」で絞ったときだけ全部を出す。
+    // site: のときは出さない（ドメインが無い）。コマンドモードは上で先に返している
+    const onlyChromePages = filters.categories.every((c) => c === "ChromePage");
+    if (
+      includeLocal &&
+      filters.categories.includes("ChromePage") &&
+      (filters.query || onlyChromePages) &&
+      intent.kind !== "site"
+    ) {
+      queryPromises.push(
+        deps.chromePageService
+          .query({
+            query: filters.query ?? "",
+            option: {
+              count: onlyChromePages
+                ? count
+                : Math.min(count, CHROME_PAGE_MAX_ROWS),
+            },
+          })
+          .then((result) => ({ service: "ChromePage", data: result }) as const),
       );
     }
 
@@ -328,7 +404,7 @@ export const createResultService = (
     // ホームでは、よく選ぶ結果を出すのに使う
     const usagePromise =
       includeLocal &&
-      (filters?.query || home) &&
+      (searchQuery || home) &&
       filters.categories.some(
         (c) => c === "Tab" || c === "Bookmark" || c === "History",
       )
@@ -352,17 +428,37 @@ export const createResultService = (
       return acc;
     }, [] as Type.Result<Type.Kind>[]);
 
+    // Chrome のページは別名（日本語も）で当てたスコアを持っているので、Fuse に通さずに混ぜる
+    const chromePages = results.filter(isChromePageResult);
     // ウィンドウが2つ以上あるときは、タブの行にどのウィンドウかを付ける
-    const numbered = Helper.withWindowNumbers(results, windows);
+    const numbered = Helper.withWindowNumbers(
+      results.filter((r) => !isChromePageResult(r)),
+      windows,
+    );
     const now = (deps.now ?? Date.now)();
 
     // 同じページはタブ > ブックマーク > 履歴 の順で一件にまとめる。
-    const rankedResults = filters?.query
+    // site: だけで残りの語が無いときは、そのドメインの結果を新しい順に出す
+    const rankedResults = searchQuery
       ? Helper.rankByScore(
-          Helper.dedupeByUrl(Helper.fuseSearch(filters.query, numbered)),
+          Helper.dedupeByUrl([
+            ...Helper.fuseSearch(searchQuery, numbered),
+            ...chromePages,
+          ]),
           Helper.calcFrecencyBonus(usageEntries, now),
         )
-      : Helper.dedupeByUrl(numbered);
+      : Helper.dedupeByUrl(
+          site
+            ? [
+                ...Helper.sortByRecency(
+                  numbered.filter((r) => SITE_FILTERED_KINDS.includes(r.type)),
+                ),
+                ...numbered.filter(
+                  (r) => !SITE_FILTERED_KINDS.includes(r.type),
+                ),
+              ]
+            : [...numbered, ...chromePages],
+        );
 
     if (home && includeLocal) {
       const frequent = await resolveFrequentRows(

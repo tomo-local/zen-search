@@ -303,6 +303,7 @@ describe("mergeResultParts with the result service", () => {
           ]),
         getRecent: vi.fn().mockResolvedValue([]),
       },
+      chromePageService: { query: vi.fn().mockResolvedValue([]) },
       historyService: {
         query: vi.fn().mockResolvedValue([
           item("History", 5, "React hooks", "https://react.dev/hooks"),

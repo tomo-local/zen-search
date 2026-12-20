@@ -4,6 +4,7 @@
 
 import type { Action, Kind as ActionKind } from "@/services/action/types";
 import type { Bookmark } from "@/services/bookmark/types";
+import type { ChromePage } from "@/services/chromePage/types";
 import type { History } from "@/services/history/types";
 import type { Session } from "@/services/session/types";
 import type { SearchEngineValue } from "@/services/storage/types";
@@ -18,6 +19,7 @@ export type Kind =
   | "Session"
   | "Suggestion"
   | "Window"
+  | "ChromePage"
   | ActionKind;
 
 export interface Result<T extends Kind> {
@@ -41,6 +43,7 @@ export type ResultDataMap = {
   Session: Session["data"];
   Suggestion: Suggestion["data"];
   Window: Window["data"];
+  ChromePage: ChromePage["data"];
   // 特殊なAction機能
   "Action.Calculation": Action<"Action.Calculation">["data"];
   "Action.OpenUrl": Action<"Action.OpenUrl">["data"];
@@ -77,6 +80,12 @@ export function isWindowResult(
   result: Result<Kind>,
 ): result is Result<"Window"> {
   return result.type === "Window";
+}
+
+export function isChromePageResult(
+  result: Result<Kind>,
+): result is Result<"ChromePage"> {
+  return result.type === "ChromePage";
 }
 
 /** 入力から先頭に出す行（計算・URL を開く・コマンド・コピー）かどうか */
@@ -122,7 +131,7 @@ export interface QueryResultsInternalRequest extends QueryResultsRequest {
 
 /**
  * 問い合わせる範囲。
- * - "local": タブ・ブックマーク・履歴・最近閉じたタブ・操作の行（計算・URL を開く・コマンド・コピー）（ネットワークに出ない）
+ * - "local": タブ・ブックマーク・履歴・最近閉じたタブ・Chrome のページ・操作の行（計算・URL を開く・コマンド・コピー）（ネットワークに出ない）
  * - "suggestion": サジェスト（ネットワークに出ることがある）
  * 省くと両方を問い合わせる。
  */

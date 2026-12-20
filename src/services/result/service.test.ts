@@ -1,13 +1,18 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Action, QueryIntent } from "@/services/action/types";
 import type { Bookmark } from "@/services/bookmark/types";
+import type { ChromePage } from "@/services/chromePage/types";
 import type { History } from "@/services/history/types";
 import type { Session } from "@/services/session/types";
 import type { Suggestion } from "@/services/suggestion/types";
 import type { Tab } from "@/services/tab/types";
 import type { Window } from "@/services/window/types";
 import type { ResultServiceDependencies } from "./service";
-import { createResultService } from "./service";
+import {
+  CHROME_PAGE_MAX_ROWS,
+  createResultService,
+  SITE_HISTORY_MAX_RESULTS,
+} from "./service";
 
 const NOW = 1_700_000_000_000;
 
@@ -30,6 +35,7 @@ const makeDeps = (
     query: vi.fn().mockResolvedValue([]),
     getRecent: vi.fn().mockResolvedValue([]),
   },
+  chromePageService: { query: vi.fn().mockResolvedValue([]) },
   historyService: { query: vi.fn().mockResolvedValue([]) },
   sessionService: { query: vi.fn().mockResolvedValue([]) },
   suggestionService: {
@@ -420,7 +426,6 @@ describe("createResultService", () => {
 
     it.each<QueryIntent>([
       { kind: "keyword", keyword: "gh", query: "react" },
-      { kind: "site", domain: "github.com", query: "react" },
       { kind: "utility", name: "uuid", argument: "" },
       { kind: "color", value: "#fff" },
       { kind: "timeZone", time: "10:00", from: "JST", to: "PST" },
@@ -1265,6 +1270,353 @@ describe("createResultService", () => {
 
       expect(results).toEqual([]);
       expect(deps.tabService.query).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("site filter", () => {
+    const siteIntent = (domain: string, query: string): QueryIntent => ({
+      kind: "site",
+      domain,
+      query,
+    });
+    const tab = (title: string, url: string, lastAccessed: number): Tab => ({
+      id: `tab-${url}`,
+      type: "Tab",
+      title,
+      url,
+      data: { id: lastAccessed, lastAccessed } as Tab["data"],
+    });
+    const bookmark = (
+      title: string,
+      url: string,
+      dateAdded: number,
+    ): Bookmark => ({
+      id: `bookmark-${url}`,
+      type: "Bookmark",
+      title,
+      url,
+      data: { id: url, title, url, dateAdded } as Bookmark["data"],
+    });
+    const history = (
+      title: string,
+      url: string,
+      lastVisitTime: number,
+    ): History => ({
+      id: `history-${url}`,
+      type: "History",
+      title,
+      url,
+      data: { id: url, title, url, lastVisitTime } as History["data"],
+    });
+    const suggestion: Suggestion = {
+      id: "suggestion-google-site:github.com react",
+      type: "Suggestion",
+      title: "site:github.com react",
+      url: "https://www.google.com/search?q=site%3Agithub.com%20react",
+      data: {} as Suggestion["data"],
+    };
+
+    const makeSiteDeps = (domain: string, rest: string) =>
+      makeDeps({
+        actionService: {
+          parseIntent: vi.fn().mockReturnValue(siteIntent(domain, rest)),
+          openUrl: vi.fn().mockReturnValue(null),
+          command: vi.fn(),
+          calculate: vi.fn(),
+        },
+        tabService: {
+          query: vi
+            .fn()
+            .mockResolvedValue([
+              tab("React repo", "https://github.com/facebook/react", 300),
+              tab("React docs", "https://react.dev/", 400),
+              tab("GitHub Docs", "https://docs.github.com/", 100),
+            ]),
+        },
+        bookmarkService: {
+          query: vi
+            .fn()
+            .mockResolvedValue([
+              bookmark("react router", "https://github.com/remix/router", 50),
+              bookmark("not github", "https://notgithub.com/react", 999),
+            ]),
+          getRecent: vi.fn().mockResolvedValue([]),
+        },
+        historyService: {
+          query: vi
+            .fn()
+            .mockResolvedValue([
+              history("Issues", "https://github.com/issues", 200),
+              history("react hooks", "https://example.com/?q=github.com", 500),
+            ]),
+        },
+        suggestionService: {
+          multiEngineQuery: vi.fn().mockResolvedValue([suggestion]),
+          directSearch: vi.fn().mockReturnValue([]),
+        },
+      });
+
+    it("lists only results from the domain and its subdomains, newest first, for site: alone", async () => {
+      const deps = makeSiteDeps("github.com", "");
+      const service = createResultService(deps);
+
+      const results = await service.query({
+        filters: {
+          query: "site:github.com",
+          count: 30,
+          categories: ["Tab", "Bookmark", "History"],
+        },
+      });
+
+      expect(results.map((r) => r.url)).toEqual([
+        "https://github.com/facebook/react",
+        "https://github.com/issues",
+        "https://docs.github.com/",
+        "https://github.com/remix/router",
+      ]);
+    });
+
+    it("searches the remaining words within the domain", async () => {
+      const deps = makeSiteDeps("github.com", "react");
+      const service = createResultService(deps);
+
+      const results = await service.query({
+        filters: {
+          query: "site:github.com react",
+          count: 30,
+          categories: ["Tab", "Bookmark", "History"],
+        },
+      });
+
+      expect(results.map((r) => r.url).sort()).toEqual([
+        "https://github.com/facebook/react",
+        "https://github.com/remix/router",
+      ]);
+    });
+
+    it("reads more than the shown count from each source and passes the domain to bookmark and history search", async () => {
+      const deps = makeSiteDeps("github.com", "react");
+      const service = createResultService(deps);
+
+      await service.query({
+        filters: {
+          query: "site:github.com react",
+          count: 30,
+          categories: ["Tab", "Bookmark", "History"],
+        },
+      });
+
+      expect(deps.tabService.query).toHaveBeenCalledWith({
+        query: "react",
+        option: { count: undefined, currentWindow: false },
+      });
+      expect(deps.bookmarkService.query).toHaveBeenCalledWith({
+        query: "github.com react",
+        option: {},
+      });
+      expect(deps.historyService.query).toHaveBeenCalledWith({
+        query: "github.com react",
+        startTime: 0,
+        count: SITE_HISTORY_MAX_RESULTS,
+      });
+      expect(deps.bookmarkService.getRecent).not.toHaveBeenCalled();
+    });
+
+    it("keeps at most the per-source count after narrowing to the domain", async () => {
+      const deps = makeSiteDeps("github.com", "");
+      const service = createResultService(deps);
+
+      const results = await service.query({
+        filters: { query: "site:github.com", count: 1, categories: ["Tab"] },
+      });
+
+      expect(results.map((r) => r.url)).toEqual([
+        "https://github.com/facebook/react",
+      ]);
+    });
+
+    it("sends the original text including site: to suggestions", async () => {
+      const deps = makeSiteDeps("github.com", "react");
+      const service = createResultService(deps);
+
+      const results = await service.query({
+        filters: {
+          query: "site:github.com react",
+          count: 30,
+          categories: ["Suggestion"],
+          scope: "suggestion",
+        },
+      });
+
+      expect(deps.suggestionService.multiEngineQuery).toHaveBeenCalledWith(
+        expect.objectContaining({ query: "site:github.com react" }),
+      );
+      expect(results).toEqual([expect.objectContaining({ id: suggestion.id })]);
+    });
+
+    it("does not show Chrome pages while filtering by a domain", async () => {
+      const deps = makeSiteDeps("github.com", "settings");
+      const service = createResultService(deps);
+
+      await service.query({
+        filters: {
+          query: "site:github.com settings",
+          count: 30,
+          categories: ["ChromePage"],
+        },
+      });
+
+      expect(deps.chromePageService.query).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("chrome pages", () => {
+    const page = (title: string, url: string, score?: number): ChromePage => ({
+      id: `chrome-page-${title}`,
+      type: "ChromePage",
+      title,
+      url,
+      data: { pageId: title, url, title },
+      ...(score === undefined ? {} : { score }),
+    });
+
+    it("mixes matched Chrome pages into the results by their own score", async () => {
+      const settings = page("Settings", "chrome://settings", 0);
+      const deps = makeDeps({
+        chromePageService: { query: vi.fn().mockResolvedValue([settings]) },
+        historyService: {
+          query: vi.fn().mockResolvedValue([
+            {
+              id: "h1",
+              type: "History",
+              title: "my settings blog",
+              url: "https://blog.example/settings-post",
+              data: {} as History["data"],
+            },
+          ]),
+        },
+      });
+      const service = createResultService(deps);
+
+      const results = await service.query({
+        filters: {
+          query: "settings",
+          count: 30,
+          categories: ["History", "ChromePage"],
+        },
+      });
+
+      expect(deps.chromePageService.query).toHaveBeenCalledWith({
+        query: "settings",
+        option: { count: CHROME_PAGE_MAX_ROWS },
+      });
+      expect(results[0]).toEqual(settings);
+      expect(results).toHaveLength(2);
+    });
+
+    it("keeps a Chrome page that Fuse would not match on title or URL", async () => {
+      // 日本語の別名で当たったページは、題名・URL に検索語が無くても残す
+      const extensions = page("Extensions", "chrome://extensions", 0);
+      const service = createResultService(
+        makeDeps({
+          chromePageService: {
+            query: vi.fn().mockResolvedValue([extensions]),
+          },
+        }),
+      );
+
+      const results = await service.query({
+        filters: { query: "拡張機能", count: 30, categories: ["ChromePage"] },
+      });
+
+      expect(results).toEqual([extensions]);
+    });
+
+    it("does not list Chrome pages in the default search without a query", async () => {
+      const deps = makeDeps();
+      const service = createResultService(deps);
+
+      await service.query({
+        filters: { count: 30, categories: ["Tab", "ChromePage"] },
+      });
+
+      expect(deps.chromePageService.query).not.toHaveBeenCalled();
+    });
+
+    it("lists every Chrome page when only Chrome pages are requested without a query", async () => {
+      const all = [
+        page("Settings", "chrome://settings"),
+        page("Downloads", "chrome://downloads"),
+      ];
+      const deps = makeDeps({
+        chromePageService: { query: vi.fn().mockResolvedValue(all) },
+      });
+      const service = createResultService(deps);
+
+      const results = await service.query({
+        filters: { count: 30, categories: ["ChromePage"] },
+      });
+
+      expect(deps.chromePageService.query).toHaveBeenCalledWith({
+        query: "",
+        option: { count: 30 },
+      });
+      expect(results).toEqual(all);
+    });
+
+    it("does not query Chrome pages in command mode", async () => {
+      const deps = makeDeps();
+      vi.mocked(deps.actionService.parseIntent).mockReturnValue({
+        kind: "command",
+        query: "settings",
+      });
+      const service = createResultService(deps);
+
+      await service.query({
+        filters: {
+          query: "> settings",
+          count: 30,
+          categories: ["Tab", "ChromePage", "Action.Command"],
+        },
+      });
+
+      expect(deps.chromePageService.query).not.toHaveBeenCalled();
+    });
+
+    it("does not show Chrome pages on the empty home screen", async () => {
+      const deps = makeDeps();
+      const service = createResultService(deps);
+
+      await service.query({
+        filters: {
+          count: 30,
+          categories: [
+            "Tab",
+            "History",
+            "Bookmark",
+            "Suggestion",
+            "ChromePage",
+          ],
+        },
+      });
+
+      expect(deps.chromePageService.query).not.toHaveBeenCalled();
+    });
+
+    it("does not query Chrome pages in the suggestion scope", async () => {
+      const deps = makeDeps();
+      const service = createResultService(deps);
+
+      await service.query({
+        filters: {
+          query: "settings",
+          count: 30,
+          categories: ["ChromePage", "Suggestion"],
+          scope: "suggestion",
+        },
+      });
+
+      expect(deps.chromePageService.query).not.toHaveBeenCalled();
     });
   });
 });

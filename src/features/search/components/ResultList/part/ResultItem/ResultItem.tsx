@@ -1,6 +1,7 @@
 import type { Kind, Result } from "@/services/result";
 import BookmarkItem from "../BookmarkItem/BookmarkItem";
 import CalculationItem from "../CalculationItem/CalculationItem";
+import ChromePageItem from "../ChromePageItem/ChromePageItem";
 import CommandItem from "../CommandItem/CommandItem";
 import CopyItem from "../CopyItem/CopyItem";
 import HistoryItem from "../HistoryItem/HistoryItem";
@@ -52,6 +53,9 @@ const ItemMap: Record<
     <SuggestionItem {...(props as ResultItemProps<"Suggestion">)} />
   ),
   Window: (props) => <WindowItem {...(props as ResultItemProps<"Window">)} />,
+  ChromePage: (props) => (
+    <ChromePageItem {...(props as ResultItemProps<"ChromePage">)} />
+  ),
   "Action.Calculation": (props) => (
     <CalculationItem {...(props as ResultItemProps<"Action.Calculation">)} />
   ),

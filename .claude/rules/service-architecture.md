@@ -31,7 +31,7 @@ The migration is done: UI code calls no service other than `runtimeService`.
 | `runtime` | ✅ correct   | `runtimeService` in the search / settings / theme hooks and `popup/main.tsx`, `sidepanel/main.tsx`         |
 | `storage` | ✅ correct   | Only pure helpers and types (`SyncStorageKey`, `getDefault*`, `isValid*`); reads/writes go through runtime |
 | `result`  | ✅ correct   | Only types and pure type guards (`isTabResult`, `isActionResult`)                                          |
-| others    | ✅ type-only | `content`, `tab`, `bookmark`, `history`, `suggestion`, `action`, `session`, `usage`, `command`, `window` (types or not imported) |
+| others    | ✅ type-only | `content`, `tab`, `bookmark`, `history`, `suggestion`, `action`, `session`, `usage`, `command`, `window`, `chromePage` (types or not imported) |
 
 Do not add direct service calls to UI code — route through `runtime` instead.
 
@@ -68,6 +68,7 @@ Each service in `src/services/` has a single, well-defined responsibility. Follo
 - Home (empty query over all categories, `isHomeQuery`): recent tabs first (up to 5, without the current tab = the active tab of `windowService`'s current window), then pages picked at least twice (`rankFrequentUrls`, resolved to existing Tab / Bookmark / History rows or looked up in history; deleted history is not brought back), then the rest as before. No suggestion fetch. Type-filtered empty searches (Tab, History, Closed, Window …) are unchanged
 - When two or more windows are open, Tab rows get `data.windowNumber` (`withWindowNumbers`); the `Window` category lists `windowService.query()` rows. A failed window read only drops the numbers
 - Subtracts a usage (frecency) bonus from the score of Tab / Bookmark / History results, using `usageService.getEntries()` (local scope with a query, or home), and re-sorts by score. Scores can become negative. Suggestions get no bonus, so `mergeResultParts` still gives the same order as one query
+- `ChromePage` rows (Chrome's own pages) come from the `chromePage` service with their own score (matched on English / Japanese names and aliases), so they skip Fuse and are mixed in by score. They are queried only with a query, or with an empty query when `ChromePage` is the only category (the "Chrome" type). With other sources at most `CHROME_PAGE_MAX_ROWS` (5) rows are shown. `countSources` counts them with the action rows as one source. They are never shown on the home screen (empty query over all categories)
 - Do not add Chrome API calls here — delegate to source services
 
 ### tab
@@ -128,6 +129,15 @@ Each service in `src/services/` has a single, well-defined responsibility. Follo
 - `Action.Copy`: `copy({ value, label })` returns a row that copies `value`; id is `copy-<label>-<value>`, `url` is empty
 - In `result`, action categories count as one source when the count is divided per category
 - **Future:** each action type will be extracted to `handlers/` (e.g., `handlers/calculation.ts`, `handlers/conversion.ts`); `service.ts` will become an orchestrator
+
+### chromePage
+
+**Interface:** `src/services/chromePage/interface.ts`
+
+**Role:** Search Chrome's own pages (`chrome://settings`, `chrome://extensions/shortcuts`, …) from the local list `CHROME_PAGES` (`constants.ts`). Domain service: no Chrome API except `chrome.i18n.getUILanguage()` to pick the English or Japanese name.
+
+- `query({ query, option })`: an empty query returns every page in list order; otherwise pages whose name, alias or URL path matches (exact 0, prefix 0.1–0.2, word prefix 0.25, every word 0.3; at least 2 characters; a leading `chrome` / `chrome://` is ignored; katakana and hiragana are the same), closest first
+- Pages are opened by the normal `open` plan (`chrome.tabs.create`); every URL in the list was checked to open in Chromium. Add a page only after checking it opens
 
 ### command
 

@@ -3,14 +3,18 @@ import type { Window } from "@/services/window/types";
 import {
   buildHomeResults,
   calcFrecencyBonus,
+  countSources,
   dedupeByUrl,
   FRECENCY_HALF_LIFE_MS,
   FRECENCY_MAX_BONUS,
   HOME_FREQUENT_COUNT,
   HOME_RECENT_TAB_COUNT,
   isHomeQuery,
+  matchesDomain,
   rankByScore,
   rankFrequentUrls,
+  recencyOf,
+  sortByRecency,
   withWindowNumbers,
 } from "./helper";
 import type { Kind, Result } from "./types";
@@ -330,5 +334,76 @@ describe("withWindowNumbers", () => {
     expect(
       rows.map((r) => (r.data as { windowNumber?: number }).windowNumber),
     ).toEqual([1, 2]);
+  });
+});
+
+describe("countSources", () => {
+  it("counts Chrome pages with the action rows as one source", () => {
+    expect(countSources(["Tab", "History", "ChromePage", "Action.Copy"])).toBe(
+      3,
+    );
+  });
+
+  it("counts Chrome pages alone as one source", () => {
+    expect(countSources(["ChromePage"])).toBe(1);
+  });
+});
+
+describe("matchesDomain", () => {
+  it("matches the domain itself", () => {
+    expect(matchesDomain("https://github.com/foo", "github.com")).toBe(true);
+  });
+
+  it("matches subdomains", () => {
+    expect(matchesDomain("https://docs.github.com/", "github.com")).toBe(true);
+  });
+
+  it("ignores the case of the host", () => {
+    expect(matchesDomain("https://GitHub.com/", "github.com")).toBe(true);
+  });
+
+  it("does not match a host that only ends with the same letters", () => {
+    expect(matchesDomain("https://notgithub.com/", "github.com")).toBe(false);
+  });
+
+  it("does not match the domain in the path or query", () => {
+    expect(
+      matchesDomain("https://example.com/?u=github.com", "github.com"),
+    ).toBe(false);
+  });
+
+  it("does not match URLs that cannot be parsed", () => {
+    expect(matchesDomain("not a url", "github.com")).toBe(false);
+  });
+});
+
+describe("recencyOf / sortByRecency", () => {
+  const withData = (type: Kind, data: object): Result<Kind> =>
+    ({
+      id: `${type}-${JSON.stringify(data)}`,
+      type,
+      title: "",
+      url: "https://a.test/",
+      data,
+    }) as unknown as Result<Kind>;
+
+  it("reads the time from each kind of result", () => {
+    expect(recencyOf(withData("Tab", { lastAccessed: 5 }))).toBe(5);
+    expect(recencyOf(withData("Bookmark", { dateAdded: 6 }))).toBe(6);
+    expect(recencyOf(withData("History", { lastVisitTime: 7 }))).toBe(7);
+    expect(recencyOf(withData("Session", { lastModified: 8 }))).toBe(8000);
+    expect(recencyOf(withData("Suggestion", {}))).toBe(0);
+  });
+
+  it("sorts results newest first across kinds", () => {
+    const tab = withData("Tab", { lastAccessed: 100 });
+    const bookmark = withData("Bookmark", { dateAdded: 300 });
+    const history = withData("History", { lastVisitTime: 200 });
+
+    expect(sortByRecency([tab, bookmark, history])).toEqual([
+      bookmark,
+      history,
+      tab,
+    ]);
   });
 });
