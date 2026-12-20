@@ -33,6 +33,7 @@ Zen Search puts everything in one keyboard-driven popup. One shortcut, one searc
 - **Reopen closed tabs** — Type `closed` and press `Tab` to search the tabs and windows you closed recently (up to 25). `Enter` restores them with their back/forward history, unlike reopening from history
 - **Built-in calculator** — Type `2+2` or `(12*8)+4` and get the result inline. Unit conversions such as `10 inch to cm`, `100 kg in lb` or `3 days in hours` work too (currencies are not supported). Press `Enter` on the result to copy the value to the clipboard; add a modifier key (e.g. `Cmd+Enter` / `Ctrl+Enter`) to search the expression instead
 - **Open URLs without `https://`** — Type `github.com`, `example.co.jp/path` or `localhost:3000` and the first row opens it directly (`https://` is added; `http://` for `localhost` and IP addresses). Only common top-level domains are recognized, so words like `node.js` are not treated as URLs. The row that searches your text stays below it
+- **Commands with `>`** — Type `>` to list commands instead of search results; keep typing to filter them (`>dup`) and press `Enter` to run one. Commands: close duplicate tabs, close the other tabs in this window, close the tabs to the right, sort the tabs of this window by domain, merge all windows into one, reopen the last closed tab, bookmark this page, open settings, and open the keyboard shortcut settings. The close commands show how many tabs they will close (e.g. "Close duplicate tabs (3)") and never close pinned tabs. "Bookmark this page" adds the page you are looking at to "Other bookmarks" and says so when it is already bookmarked. While `>` is typed, nothing else is searched and nothing is sent for suggestions
 - **Keyboard shortcut list** — Press `Ctrl+/` (works while typing in the search box) or click the `?` button in the footer to see every key the popup understands. `Esc` closes the list first, then the popup
 - **Emacs-style navigation (optional)** — Turn on "Ctrl+N / Ctrl+P to move selection" under Keyboard in Settings (off by default). Ignored while an IME is composing. On Windows and Linux, Chrome reserves `Ctrl+N` for opening a new window and handles it before the extension, so `Ctrl+N` may open a window instead; `Ctrl+P` and the arrow keys still work
 - **Side panel mode** — Pin the search panel to your browser sidebar for persistent access. The panel stays open after you pick a result, so you can keep switching tabs
@@ -95,6 +96,7 @@ src/
     history/      # Wraps chrome.history API
     session/      # Wraps chrome.sessions API (recently closed tabs and windows)
     suggestion/   # Wraps external search suggestion APIs
+    command/      # Commands run from `>` (closing, sorting and merging tabs, bookmarking the current page)
     action/       # Calculator / unit conversion via mathjs and opening URLs typed without a scheme (pure domain logic)
     storage/      # Wraps chrome.storage.sync
     usage/        # Records selected results in chrome.storage.local (this device only)

@@ -8,4 +8,10 @@ export interface BookmarkService {
   getRecent: (
     request: Type.GetRecentBookmarksRequest,
   ) => Promise<Type.Bookmark[]>;
+  /** Returns the bookmarks whose URL is exactly the given URL. */
+  findByUrl: (
+    request: Type.FindBookmarksByUrlRequest,
+  ) => Promise<Type.Bookmark[]>;
+  /** Adds a bookmark to "Other bookmarks". */
+  add: (request: Type.AddBookmarkRequest) => Promise<void>;
 }

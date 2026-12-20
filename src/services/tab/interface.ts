@@ -10,4 +10,10 @@ export interface TabService {
   update: (request: Type.UpdateTabRequest) => Promise<void>;
   /** Closes the specified tab. */
   remove: (request: Type.RemoveTabRequest) => Promise<void>;
+  /** Returns the normal windows with their tabs (in tab order) and the last focused normal window. */
+  getWindows: () => Promise<Type.GetWindowsResponse>;
+  /** Closes the specified tabs. */
+  removeMany: (request: Type.RemoveTabsRequest) => Promise<void>;
+  /** Moves the specified tabs, in the given order, to the window and index. */
+  move: (request: Type.MoveTabsRequest) => Promise<void>;
 }

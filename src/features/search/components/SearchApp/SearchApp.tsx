@@ -2,7 +2,7 @@ import "@/assets/global.css";
 import MagnifyingGlassIcon from "@heroicons/react/16/solid/MagnifyingGlassIcon";
 import clsx from "clsx";
 import type React from "react";
-import { useCallback, useId, useMemo } from "react";
+import { useCallback, useId, useMemo, useRef } from "react";
 import Badge from "@/features/search/components/Badge/Badge";
 import HelpButton from "@/features/search/components/HelpButton/HelpButton";
 import ResultFooter from "@/features/search/components/ResultFooter/ResultFooter";
@@ -25,6 +25,7 @@ import useSelectResult from "@/features/search/hooks/useSelectResult";
 import useEmacsBindingsEnabled from "@/features/settings/hooks/useEmacsBindingsEnabled";
 import useSearchEngines from "@/features/settings/hooks/useSearchEngines";
 import useSuggestionsEnabled from "@/features/settings/hooks/useSuggestionsEnabled";
+import { parseQueryIntent } from "@/services/action/intent";
 import type { Result } from "@/services/result/types";
 import Layout, {
   commonClassName as layoutClassName,
@@ -108,10 +109,21 @@ export default function SearchApp({
     onClose();
   }, [showHelp, onClose]);
 
+  // `>` の「設定を開く」は、フッターの設定ボタンを押してメニューを開く
+  const settingsButtonRef = useRef<HTMLButtonElement>(null);
+  const openSettings = useCallback(() => {
+    settingsButtonRef.current?.click();
+  }, []);
+
   const { handleSelect, copied } = useSelectResult({
     onClose,
     keepOpen: variant === "sidepanel",
+    onOpenSettings: openSettings,
   });
+
+  // `>` だけを打ったときは、コマンドの一覧であることと使い方を右に出す
+  const intent = useMemo(() => parseQueryIntent(query), [query]);
+  const showCommandHint = intent.kind === "command" && intent.query === "";
 
   const handleTab = useCallback(() => {
     if (!suggestion) return;
@@ -240,7 +252,9 @@ export default function SearchApp({
             )
           }
           rightContent={
-            suggestion ? (
+            showCommandHint ? (
+              <div>{t("ui.commandHint")}</div>
+            ) : suggestion ? (
               <div className="flex items-center space-x-1">
                 <div>{t("actions.changeTo")}</div>
                 <div className={searchInputClassName.right.text}>
@@ -305,6 +319,7 @@ export default function SearchApp({
           count={results.length}
           loading={resultsLoading}
           notice={copied ? t("ui.copied") : undefined}
+          settingsButtonRef={settingsButtonRef}
           leftContent={
             <HelpButton
               className="dark:text-gray-400"

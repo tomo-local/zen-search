@@ -12,6 +12,8 @@ export interface ResultFooterProps {
   notice?: string;
   /** 設定ボタンの横に置く部品（ヘルプのボタンなど） */
   leftContent?: React.ReactNode;
+  /** 設定のメニューを開くボタン */
+  settingsButtonRef?: React.Ref<HTMLButtonElement>;
 }
 
 export default function ResultFooter({
@@ -20,11 +22,15 @@ export default function ResultFooter({
   count,
   notice,
   leftContent,
+  settingsButtonRef,
 }: ResultFooterProps) {
   const { t } = useTranslation();
   const left = (
     <div className="flex flex-row items-center space-x-1">
-      <SettingsButton className="dark:text-gray-400" />
+      <SettingsButton
+        className="dark:text-gray-400"
+        buttonRef={settingsButtonRef}
+      />
       {leftContent}
     </div>
   );

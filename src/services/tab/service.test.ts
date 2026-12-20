@@ -112,3 +112,94 @@ describe("isOpenDisposition", () => {
     expect(isOpenDisposition(1)).toBe(false);
   });
 });
+
+describe("tabService windows and bulk actions", () => {
+  const getAll = vi.fn();
+  const getLastFocused = vi.fn();
+  const remove = vi.fn();
+  const move = vi.fn();
+
+  beforeEach(() => {
+    vi.stubGlobal("chrome", {
+      tabs: { remove, move },
+      windows: { getAll, getLastFocused },
+    });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.resetAllMocks();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("returns the normal windows with tabs in tab order and the last focused normal window", async () => {
+    getAll.mockResolvedValue([
+      {
+        id: 1,
+        incognito: false,
+        tabs: [
+          { id: 11, index: 1 },
+          { id: 10, index: 0 },
+        ],
+      },
+      { id: undefined, incognito: false, tabs: [] },
+    ]);
+    getLastFocused.mockResolvedValue({ id: 1 });
+
+    const result = await tabService.getWindows();
+
+    expect(getAll).toHaveBeenCalledWith({
+      populate: true,
+      windowTypes: ["normal"],
+    });
+    expect(getLastFocused).toHaveBeenCalledWith({ windowTypes: ["normal"] });
+    expect(result).toEqual({
+      windows: [
+        {
+          id: 1,
+          incognito: false,
+          tabs: [
+            { id: 10, index: 0 },
+            { id: 11, index: 1 },
+          ],
+        },
+      ],
+      currentWindowId: 1,
+    });
+  });
+
+  it("has no current window when no normal window was focused", async () => {
+    getAll.mockResolvedValue([]);
+    getLastFocused.mockRejectedValue(new Error("No last-focused window"));
+
+    expect(await tabService.getWindows()).toEqual({
+      windows: [],
+      currentWindowId: undefined,
+    });
+  });
+
+  it("closes several tabs at once and does nothing for an empty list", async () => {
+    await tabService.removeMany({ tabIds: [] });
+    expect(remove).not.toHaveBeenCalled();
+
+    await tabService.removeMany({ tabIds: [1, 2] });
+    expect(remove).toHaveBeenCalledWith([1, 2]);
+  });
+
+  it("moves several tabs at once and does nothing for an empty list", async () => {
+    await tabService.move({ tabIds: [], windowId: 1, index: -1 });
+    expect(move).not.toHaveBeenCalled();
+
+    await tabService.move({ tabIds: [3, 4], windowId: 1, index: 2 });
+    expect(move).toHaveBeenCalledWith([3, 4], { windowId: 1, index: 2 });
+  });
+
+  it("wraps a failure to close tabs", async () => {
+    remove.mockRejectedValue(new Error("boom"));
+
+    await expect(tabService.removeMany({ tabIds: [1] })).rejects.toThrow(
+      "Failed to remove tabs",
+    );
+  });
+});

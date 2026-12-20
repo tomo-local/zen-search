@@ -4,6 +4,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import useControlTab from "@/features/search/hooks/useControlTab";
+import { OPEN_SETTINGS_COMMAND_ID } from "@/services/command/types";
 import {
   isCalculationResult,
   isCommandResult,
@@ -29,6 +30,8 @@ export interface UseSelectResultParams {
   onClose: () => void;
   /** 結果を選んでも閉じない（サイドパネル） */
   keepOpen?: boolean;
+  /** 設定のメニューを開く（`>` の「設定を開く」。画面は閉じない） */
+  onOpenSettings?: () => void;
 }
 
 /**
@@ -39,6 +42,7 @@ export interface UseSelectResultParams {
 export default function useSelectResult({
   onClose,
   keepOpen = false,
+  onOpenSettings,
 }: UseSelectResultParams) {
   const { updateTab, createTab, restoreSession } = useControlTab();
   const [copied, setCopied] = useState(false);
@@ -83,6 +87,11 @@ export default function useSelectResult({
 
       if (plan.action === "runCommand") {
         if (!isCommandResult(result)) return;
+        // 設定は検索の画面の中のメニューなので、background に送らずここで開く
+        if (result.data.commandId === OPEN_SETTINGS_COMMAND_ID) {
+          onOpenSettings?.();
+          return;
+        }
         closeView();
         runtimeService
           .runCommand({ commandId: result.data.commandId })
@@ -125,7 +134,7 @@ export default function useSelectResult({
       closeView(plan.closeView);
       createTab(result.url, plan.disposition);
     },
-    [onClose, keepOpen, updateTab, createTab, restoreSession],
+    [onClose, keepOpen, onOpenSettings, updateTab, createTab, restoreSession],
   );
 
   return { handleSelect, copied };

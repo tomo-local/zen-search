@@ -5,6 +5,7 @@
 import type { ActionService } from "@/services/action/interface";
 import type { QueryIntent, QueryIntentKind } from "@/services/action/types";
 import type { BookmarkService } from "@/services/bookmark/interface";
+import type { CommandService } from "@/services/command/interface";
 import type { HistoryService } from "@/services/history/interface";
 import type { SessionService } from "@/services/session/interface";
 import type { StorageService } from "@/services/storage/interface";
@@ -32,7 +33,11 @@ export type ResultServiceDependencies = {
     SuggestionService,
     "multiEngineQuery" | "directSearch"
   >;
-  actionService: Pick<ActionService, "parseIntent" | "calculate" | "openUrl">;
+  actionService: Pick<
+    ActionService,
+    "parseIntent" | "calculate" | "openUrl" | "command"
+  >;
+  commandService: Pick<CommandService, "search">;
   storageService: Pick<
     StorageService,
     "getSearchEngines" | "getSuggestionsEnabled"
@@ -74,7 +79,8 @@ const openUrlRows = ({
  * ふつうの検索だけになる（今までと同じ）。
  */
 const INTENT_ROWS: { [K in QueryIntentKind]: IntentRowBuilder<K> } = {
-  command: none, // #330
+  // コマンドモードはほかのソースを出さないので、query の最初で commandRows に分ける（#330）
+  command: none,
   keyword: none, // #333
   site: none, // #335
   utility: none, // #341
@@ -111,6 +117,21 @@ const buildIntentRows = <K extends QueryIntentKind>(
     intent,
   });
 
+/**
+ * コマンドモード（`>`）の行。`>` の後ろの文字で絞ったコマンドだけを出す（#330）
+ */
+const commandRows = async (
+  deps: ResultServiceDependencies,
+  filters: Type.ResultFilters,
+  intent: Extract<QueryIntent, { kind: "command" }>,
+): Promise<Type.Result<Type.Kind>[]> => {
+  if (!filters.categories.includes("Action.Command")) return [];
+  const rows = await deps.commandService.search({ query: intent.query });
+  return rows.map(({ id, label }) =>
+    deps.actionService.command({ commandId: id, label }),
+  );
+};
+
 /** サービスのエクスポート */
 export const createResultService = (
   deps: ResultServiceDependencies,
@@ -129,6 +150,12 @@ export const createResultService = (
     const intent: QueryIntent = filters.query
       ? deps.actionService.parseIntent(filters.query)
       : { kind: "text", query: "" };
+
+    // コマンドモードはコマンドの行だけを出す。タブ・ブックマーク・履歴・サジェストは問い合わせない
+    // （サジェストの範囲は空を返すので、入力が外へ出ることもない）
+    if (intent.kind === "command") {
+      return includeLocal ? commandRows(deps, filters, intent) : [];
+    }
 
     const headResults: Type.Result<Type.Kind>[] = [];
     const queryPromises = [];

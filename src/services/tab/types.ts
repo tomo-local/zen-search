@@ -61,3 +61,28 @@ export interface UpdateTabRequest {
 export interface RemoveTabRequest {
   tabId: number;
 }
+
+/** ふつうのウィンドウと、その中のタブ（並び順のまま） */
+export interface TabWindow {
+  id: number;
+  incognito: boolean;
+  tabs: chrome.tabs.Tab[];
+}
+
+export interface GetWindowsResponse {
+  /** ふつうのウィンドウ（ポップアップ・アプリのウィンドウは除く） */
+  windows: TabWindow[];
+  /** 最後に触ったふつうのウィンドウの id。無ければ undefined */
+  currentWindowId?: number;
+}
+
+export interface RemoveTabsRequest {
+  tabIds: number[];
+}
+
+export interface MoveTabsRequest {
+  tabIds: number[];
+  windowId: number;
+  /** 移す先の位置。-1 で末尾 */
+  index: number;
+}

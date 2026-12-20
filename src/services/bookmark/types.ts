@@ -24,3 +24,12 @@ export interface QueryOption {
 export interface GetRecentBookmarksRequest {
   option?: QueryOption;
 }
+
+export interface FindBookmarksByUrlRequest {
+  url: string;
+}
+
+export interface AddBookmarkRequest {
+  url: string;
+  title: string;
+}

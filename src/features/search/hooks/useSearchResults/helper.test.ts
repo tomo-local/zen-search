@@ -321,6 +321,7 @@ describe("mergeResultParts with the result service", () => {
       actionService: {
         parseIntent: vi.fn().mockReturnValue({ kind: "text", query }),
         openUrl: vi.fn().mockReturnValue(null),
+        command: vi.fn(),
         calculate: vi.fn(),
       },
       storageService: {
@@ -328,6 +329,7 @@ describe("mergeResultParts with the result service", () => {
         getSuggestionsEnabled: vi.fn().mockResolvedValue(true),
       },
       usageService: { getEntries: vi.fn().mockResolvedValue(usage) },
+      commandService: { search: vi.fn().mockResolvedValue([]) },
       now: () => 1_000_000,
     };
     return createResultService(deps);
