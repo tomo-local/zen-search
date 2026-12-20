@@ -406,7 +406,15 @@ export function routeMessage(
     case CLEAR_USAGE: {
       usageService
         .clear()
-        .then(() => sendResponse(CLEAR_USAGE, true, response))
+        .then(() => {
+          sendResponse(CLEAR_USAGE, true, response);
+          // 開いているポップアップ・サイドパネルのローカルのキャッシュを捨て、並びをすぐ戻す
+          chrome.runtime
+            .sendMessage({ type: MessageType.INVALIDATE_CACHE, kind: "Usage" })
+            .catch(() => {
+              // 受け取るページが無いときは正常系
+            });
+        })
         .catch((error) => {
           console.error("Error handling CLEAR_USAGE:", error);
           sendResponse(CLEAR_USAGE, false, response);

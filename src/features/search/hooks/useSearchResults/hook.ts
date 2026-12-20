@@ -19,6 +19,7 @@ import {
   invalidateLocalCache,
   isCacheValid,
   isInvalidateCacheMessage,
+  kindsAffectedBy,
   resolveResultParts,
   toResultError,
   withRetry,
@@ -422,7 +423,12 @@ export default function useSearchResults(
   useEffect(() => {
     const handleMessage = (message: unknown) => {
       if (!isInvalidateCacheMessage(message)) return;
-      if (!params.categories.includes(message.kind)) return;
+      if (
+        !kindsAffectedBy(message.kind).some((k) =>
+          params.categories.includes(k),
+        )
+      )
+        return;
 
       localEpochRef.current++;
       invalidateLocalCache(cacheRef.current, message.kind);

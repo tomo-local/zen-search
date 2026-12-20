@@ -14,6 +14,7 @@ import {
   getFailureHandling,
   invalidateLocalCache,
   isInvalidateCacheMessage,
+  kindsAffectedBy,
   mergeResultParts,
   resolveResultParts,
   toResultError,
@@ -94,6 +95,15 @@ describe("isInvalidateCacheMessage", () => {
     ).toBe(true);
   });
 
+  it("accepts a cache invalidation for a cleared selection history", () => {
+    expect(
+      isInvalidateCacheMessage({
+        type: MessageType.INVALIDATE_CACHE,
+        kind: "Usage",
+      }),
+    ).toBe(true);
+  });
+
   it("rejects an unknown kind", () => {
     expect(
       isInvalidateCacheMessage({
@@ -132,6 +142,16 @@ describe("generateScopedCacheKey", () => {
   });
 });
 
+describe("kindsAffectedBy", () => {
+  it("maps a cleared selection history to tabs, bookmarks and history", () => {
+    expect(kindsAffectedBy("Usage")).toEqual(["Tab", "Bookmark", "History"]);
+  });
+
+  it("maps other kinds to themselves", () => {
+    expect(kindsAffectedBy("Session")).toEqual(["Session"]);
+  });
+});
+
 describe("invalidateLocalCache", () => {
   const entry = (
     key: string,
@@ -163,6 +183,19 @@ describe("invalidateLocalCache", () => {
     invalidateLocalCache(cache, "Session");
 
     expect([...cache.keys()]).toEqual(["tabs"]);
+  });
+
+  it("drops local tab, bookmark and history entries when the selection history is cleared", () => {
+    const cache = new Map([
+      entry("tabs", "local", ["Tab"]),
+      entry("history", "local", ["History", "Session"]),
+      entry("closed", "local", ["Session"]),
+      entry("s", "suggestion", ["Tab", "Suggestion"]),
+    ]);
+
+    invalidateLocalCache(cache, "Usage");
+
+    expect([...cache.keys()]).toEqual(["closed", "s"]);
   });
 
   it("keeps suggestion entries so that a page load does not refetch suggestions", () => {

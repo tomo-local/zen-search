@@ -153,7 +153,7 @@ Each service in `src/services/` has a single, well-defined responsibility. Follo
 - Stores `{ url, at }` (normalized URL, epoch ms) in `chrome.storage.local` under `selectionHistory` — never in `sync`
 - Keeps at most 500 entries and drops the oldest first; writes are serialized
 - Recorded via `RECORD_USAGE` (UI: `runtimeService.recordUsage`). Nothing is recorded in incognito (`chrome.extension.inIncognitoContext`, incognito tabs, or an incognito last-focused window)
-- Cleared via `CLEAR_USAGE` from Settings
+- Cleared via `CLEAR_USAGE` from Settings; the background then broadcasts `INVALIDATE_CACHE` with kind `"Usage"`, which drops the UI's local Tab / Bookmark / History cache entries and re-runs the local query
 
 ### runtime
 

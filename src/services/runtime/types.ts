@@ -70,7 +70,16 @@ export interface RecordUsageMessageRequest {
   incognito?: boolean;
 }
 
-export type InvalidateCacheKind = "Tab" | "Bookmark" | "History" | "Session";
+/**
+ * キャッシュを捨てる理由になった変更の種類。
+ * "Usage" は選んだ記録が消されたこと（タブ・ブックマーク・履歴の並びが変わる）
+ */
+export type InvalidateCacheKind =
+  | "Tab"
+  | "Bookmark"
+  | "History"
+  | "Session"
+  | "Usage";
 
 export interface SwitchViewModeRequest {
   type: MessageType.SWITCH_VIEW_MODE;
