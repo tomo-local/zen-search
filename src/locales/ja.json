@@ -3,12 +3,13 @@
     "loading": "読み込み中...",
     "notFound": "見つかりませんでした...",
     "results": "件",
-    "searchPlaceholder": "検索またはURLを入力..."
+    "searchPlaceholder": "検索またはURLを入力...",
+    "copied": "コピーしました"
   },
   "actions": {
     "openTab": "タブを開く",
     "switchToTab": "タブに切り替え",
-    "openResult": "結果を開く",
+    "copyResult": "結果をコピー",
     "changeTo": "切り替える",
     "closeTab": "タブを閉じる",
     "restoreTab": "タブを復元",

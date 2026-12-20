@@ -2,6 +2,7 @@
  * useSearchKeyboard関連のヘルパー関数
  */
 
+import type { OpenDisposition } from "@/services/tab/types";
 import type { KeyBinding, NavigationAction } from "./types";
 
 /**
@@ -164,4 +165,34 @@ export function indexAfterRemoval(
   const shifted =
     removedIndex < selectedIndex ? selectedIndex - 1 : selectedIndex;
   return Math.min(Math.max(shifted, 0), newLength - 1);
+}
+
+/**
+ * 修飾キーとマウスのボタンから、結果の開き方を決める
+ *
+ * - 中クリック・Cmd（Mac）/ Ctrl（Mac 以外）: 裏で新しいタブ
+ * - Shift: 新しいウィンドウ
+ * - Alt: 今のタブ
+ * - なし: 新しいタブを前面に
+ *
+ * 修飾キーを複数押したときは、上の順で先に当たったものを使う。
+ * Mac の Ctrl は右クリック扱いになるため見ない。Mac 以外の Meta（Windows キー）も見ない。
+ * @param event - キーボードかマウスのイベント（`button` はマウスのときだけ）
+ * @param isMac - Mac かどうか
+ * @returns 開き方
+ */
+export function getOpenDisposition(
+  event: Pick<
+    React.KeyboardEvent,
+    "metaKey" | "ctrlKey" | "shiftKey" | "altKey"
+  > & {
+    button?: number;
+  },
+  isMac: boolean,
+): OpenDisposition {
+  if (event.button === 1) return "background";
+  if (isMac ? event.metaKey : event.ctrlKey) return "background";
+  if (event.shiftKey) return "newWindow";
+  if (event.altKey) return "currentTab";
+  return "foreground";
 }

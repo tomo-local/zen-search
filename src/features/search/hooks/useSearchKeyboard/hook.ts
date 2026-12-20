@@ -89,6 +89,7 @@ export default function useSearchKeyboard(
   } = navigation;
   const {
     handleEnterKey,
+    handleClick,
     handleTabKey,
     handleBackspaceKey,
     handleCloseTabKey,
@@ -128,6 +129,7 @@ export default function useSearchKeyboard(
     resetSelectedIndex,
     handleNavigationKey,
     handleEnterKey,
+    handleClick,
     handleTabKey,
     handleBackspaceKey,
     handleCloseTabKey,

@@ -1,5 +1,5 @@
 import CalculatorIcon from "@heroicons/react/16/solid/CalculatorIcon";
-import PlusIcon from "@heroicons/react/24/outline/PlusIcon";
+import ClipboardDocumentIcon from "@heroicons/react/24/outline/ClipboardDocumentIcon";
 import clsx from "clsx";
 import type React from "react";
 import { useMemo } from "react";
@@ -18,7 +18,7 @@ type CalculationData = Pick<
 
 export type CalculationItemProps = Pick<
   ButtonItemProps,
-  "onClick" | "selected"
+  "onClick" | "onMiddleClick" | "selected"
 > & {
   item: {
     data: CalculationData;
@@ -29,6 +29,7 @@ const CalculationItem: React.FC<CalculationItemProps> = ({
   item,
   selected,
   onClick,
+  onMiddleClick,
 }) => {
   const { t } = useTranslation();
   const LeftIcon = useMemo(
@@ -49,10 +50,10 @@ const CalculationItem: React.FC<CalculationItemProps> = ({
     () => (
       <div className="flex items-center gap-1.5">
         <span className={defaultClassName.actionLabel}>
-          {t("actions.openResult")}
+          {t("actions.copyResult")}
         </span>
         <SquareIcon className={clsx(selected && defaultClassName.icon.bg)}>
-          <PlusIcon
+          <ClipboardDocumentIcon
             className={clsx(
               defaultClassName.icon.size,
               selected && defaultClassName.icon.selected,
@@ -67,6 +68,7 @@ const CalculationItem: React.FC<CalculationItemProps> = ({
   return (
     <ButtonItem
       onClick={onClick}
+      onMiddleClick={onMiddleClick}
       selected={selected}
       LeftContent={LeftIcon}
       RightContent={RightIcon}

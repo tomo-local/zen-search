@@ -5,6 +5,7 @@ import { type RestoreSessionRequest, sessionService } from "@/services/session";
 import { storageService } from "@/services/storage";
 import {
   type CreateTabRequest,
+  isOpenDisposition,
   type RemoveTabRequest,
   tabService,
   type UpdateTabRequest,
@@ -86,8 +87,13 @@ function isRouterMessage(msg: unknown): msg is RouterMessage {
         "enabled" in msg &&
         typeof (msg as { enabled: unknown }).enabled === "boolean"
       );
-    case MessageType.CREATE_TAB:
-      return "url" in msg && typeof (msg as { url: unknown }).url === "string";
+    case MessageType.CREATE_TAB: {
+      if (!("url" in msg) || typeof (msg as { url: unknown }).url !== "string")
+        return false;
+      // disposition は省略可。渡されたときは既知の値だけ受け付ける
+      const { disposition } = msg as { disposition?: unknown };
+      return disposition === undefined || isOpenDisposition(disposition);
+    }
     case MessageType.UPDATE_TAB:
       return (
         "tabId" in msg &&
@@ -136,9 +142,9 @@ export function routeMessage(
       return true;
 
     case CREATE_TAB: {
-      const { url } = message;
+      const { url, disposition } = message;
       tabService
-        .create({ url })
+        .create({ url, disposition })
         .then(() => {
           sendResponse(CREATE_TAB, true, response);
         })

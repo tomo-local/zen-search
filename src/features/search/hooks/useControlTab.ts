@@ -1,14 +1,18 @@
 import { useCallback } from "react";
 import { runtimeService } from "@/services/runtime";
+import type { OpenDisposition } from "@/services/tab/types";
 
 export default function useTabControl() {
-  const createTab = useCallback(async (url: string) => {
-    try {
-      await runtimeService.createTab({ url });
-    } catch (error) {
-      console.error("Failed to create tab:", error);
-    }
-  }, []);
+  const createTab = useCallback(
+    async (url: string, disposition?: OpenDisposition) => {
+      try {
+        await runtimeService.createTab({ url, disposition });
+      } catch (error) {
+        console.error("Failed to create tab:", error);
+      }
+    },
+    [],
+  );
 
   const updateTab = useCallback(async (tabId: number, windowId: number) => {
     try {

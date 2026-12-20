@@ -4,6 +4,11 @@ export interface ButtonItemProps {
   className?: string | undefined;
   disabled?: boolean;
   onClick?: (event: React.MouseEvent) => void;
+  /**
+   * 中クリック。渡したときだけ受け付ける（`click` は中クリックで発火しないため別に受ける）。
+   * 渡したときは、押してもボタンにフォーカスを移さない（中ボタンの自動スクロールも止まる）。
+   */
+  onMiddleClick?: (event: React.MouseEvent) => void;
   children: React.ReactNode;
   LeftContent?: React.ReactNode;
   RightContent?: React.ReactNode;
@@ -58,6 +63,20 @@ const ButtonItem: React.FC<ButtonItemProps> = (props) => {
           props.className,
         )}
         onClick={props.onClick}
+        // クリックで入力欄からフォーカスを奪わない（裏で開いたあともキー操作を続けられるように）。
+        // 中ボタンの自動スクロールもこれで止まる
+        onMouseDown={
+          props.onMiddleClick ? (e) => e.preventDefault() : undefined
+        }
+        onAuxClick={
+          props.onMiddleClick
+            ? (e) => {
+                if (e.button !== 1) return;
+                e.preventDefault();
+                props.onMiddleClick?.(e);
+              }
+            : undefined
+        }
       >
         {props.LeftContent && (
           <div className="flex-none">{props.LeftContent}</div>

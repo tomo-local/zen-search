@@ -4,7 +4,7 @@ import type * as Type from "./types";
 export interface TabService {
   /** Returns all open tabs sorted by last accessed time. */
   query: (request: Type.QueryTabsRequest) => Promise<Type.Tab[]>;
-  /** Opens a new tab with the given URL. */
+  /** Opens the given URL in a new foreground/background tab, a new window, or the current tab. */
   create: (request: Type.CreateTabRequest) => Promise<void>;
   /** Activates the specified tab and focuses its window. */
   update: (request: Type.UpdateTabRequest) => Promise<void>;

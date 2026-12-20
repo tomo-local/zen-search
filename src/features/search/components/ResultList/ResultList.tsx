@@ -8,7 +8,8 @@ import ItemComponent from "./part/ResultItem/ResultItem";
 export interface ResultListProps {
   items: Result<Kind>[];
   selectedIndex?: number;
-  onClick?: (item: Result<Kind>) => void;
+  /** 行のクリック・中クリック。開き方は呼び出し元がイベントの修飾キーから決める */
+  onClick?: (item: Result<Kind>, event: React.MouseEvent) => void;
   /** タブ行の × ボタンが押されたとき */
   onCloseTab?: (item: Result<"Tab">, index: number) => void;
   className?: string;
@@ -42,7 +43,8 @@ const ResultList = React.forwardRef<HTMLUListElement, ResultListProps>(
                 key={item.id}
                 item={item}
                 index={index}
-                onClick={() => onClick?.(item)}
+                onClick={(event) => onClick?.(item, event)}
+                onMiddleClick={(event) => onClick?.(item, event)}
                 selected={index === selectedIndex}
                 onCloseTab={
                   onCloseTab && isTabResult(item)

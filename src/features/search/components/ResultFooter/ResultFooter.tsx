@@ -7,14 +7,33 @@ export interface ResultFooterProps {
   className?: string;
   loading: boolean;
   count?: number;
+  /** 件数の代わりに短く見せる知らせ（「コピーしました」など） */
+  notice?: string;
 }
 
 export default function ResultFooter({
   className,
   loading,
   count,
+  notice,
 }: ResultFooterProps) {
   const { t } = useTranslation();
+  if (notice) {
+    return (
+      <Footer className={`text-base ${className}`}>
+        <div className="flex flex-row items-center justify-between space-x-2">
+          <SettingsButton className="dark:text-gray-400" />
+          <p
+            role="status"
+            className="text-base font-bold text-right text-sky-500 dark:text-sky-400"
+          >
+            {notice}
+          </p>
+        </div>
+      </Footer>
+    );
+  }
+
   if (loading) {
     return (
       <Footer className={`text-base ${className}`}>
