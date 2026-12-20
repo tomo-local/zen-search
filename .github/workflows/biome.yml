@@ -14,8 +14,8 @@ on:
   workflow_dispatch:
 
 env:
-  NODE_VERSION: 20.19.4
-  PNPM_VERSION: 10
+  NODE_VERSION: 24.22.1
+  PNPM_VERSION: 12
 
 jobs:
   test:

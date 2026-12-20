@@ -12,8 +12,8 @@ on:
       - "!**/*.spec.ts"
 
 env:
-  NODE_ENV: 20.19.4
-  PNPM_VERSION: 10
+  NODE_ENV: 24.22.1
+  PNPM_VERSION: 12
 
 jobs:
   build:
@@ -36,6 +36,12 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install
+
+      - name: Run type check
+        run: pnpm run compile
+
+      - name: Run tests
+        run: pnpm run test
 
       - name: Run build
         run: pnpm run build
