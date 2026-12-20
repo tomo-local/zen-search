@@ -9,7 +9,13 @@ import {
   MessageType,
 } from "@/services/runtime/types";
 import type { SearchEngineValue } from "@/services/storage/types";
-import type { CacheEntry, ResultPart } from "./types";
+import { ERROR_CODES, ERROR_MESSAGE_KEYS } from "./constants";
+import type {
+  CacheEntry,
+  ResultError,
+  ResultErrorCode,
+  ResultPart,
+} from "./types";
 
 /**
  * メッセージが INVALIDATE_CACHE メッセージかどうかを確認する型ガード関数。
@@ -270,4 +276,46 @@ export function excludeRemovedTabs(
     isTabResult(r) && removedTabIds.has(r.data.id);
   if (!results.some(isRemoved)) return results;
   return results.filter((r) => !isRemoved(r));
+}
+
+/**
+ * 取得の失敗を UI に出すエラーに変換する
+ *
+ * メッセージは翻訳キーで返し、表示する側で翻訳する。
+ * @param err - 取得で投げられたもの
+ * @returns エラー情報
+ */
+export function toResultError(err: unknown): ResultError {
+  const message = err instanceof Error ? err.message : String(err);
+  const code: ResultErrorCode =
+    message === "TIMEOUT"
+      ? ERROR_CODES.TIMEOUT
+      : message.includes("MAX_RETRIES")
+        ? ERROR_CODES.MAX_RETRIES
+        : message.includes("network")
+          ? ERROR_CODES.NETWORK
+          : ERROR_CODES.UNKNOWN;
+  return { code, messageKey: ERROR_MESSAGE_KEYS[code], originalError: err };
+}
+
+/** 取得に失敗したときの扱い。show: 結果を空にしてエラーを出す / ignore: 今の表示を残す */
+export type FailureHandling = "show" | "ignore";
+
+/**
+ * 取得に失敗したときの扱いを決める
+ *
+ * - ユーザーが打った検索の失敗は、前の結果と区別がつくよう結果を空にしてエラーを出す
+ * - 裏での再検索（キャッシュ無効化による取り直し）の失敗は、表示中の結果を残し、エラーも出さない
+ * - ただし裏での再検索でも、今の検索の結果をまだ一度も出していなければエラーにする
+ *   （ユーザーの検索の取得中に取り直しが割り込むと、ユーザーの検索の結果は捨てられるため。
+ *   無視すると読み込み中のまま終わらない）
+ * @param silent - 裏での再検索か
+ * @param shown - 今の検索の結果をすでに表示しているか
+ * @returns 扱い
+ */
+export function getFailureHandling(
+  silent: boolean,
+  shown: boolean,
+): FailureHandling {
+  return silent && shown ? "ignore" : "show";
 }

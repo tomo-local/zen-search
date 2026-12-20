@@ -1,16 +1,21 @@
 import { describe, expect, it, vi } from "vitest";
+import en from "@/locales/en.json";
+import ja from "@/locales/ja.json";
 import type { Kind, Result } from "@/services/result";
 import type { ResultServiceDependencies } from "@/services/result/service";
 import { createResultService } from "@/services/result/service";
 import { MessageType } from "@/services/runtime/types";
+import { ERROR_CODES, ERROR_MESSAGE_KEYS } from "./constants";
 import {
   excludeRemovedTabs,
   generateCacheKey,
   generateScopedCacheKey,
+  getFailureHandling,
   invalidateLocalCache,
   isInvalidateCacheMessage,
   mergeResultParts,
   resolveResultParts,
+  toResultError,
 } from "./helper";
 import type { CacheEntry, ResultPart } from "./types";
 
@@ -420,5 +425,87 @@ describe("resolveResultParts", () => {
 
     expect(ids(view)).toEqual([]);
     expect(view).toMatchObject({ done: true });
+  });
+});
+
+describe("toResultError", () => {
+  it("classifies a timeout", () => {
+    const err = new Error("TIMEOUT");
+    expect(toResultError(err)).toEqual({
+      code: ERROR_CODES.TIMEOUT,
+      messageKey: "errors.searchTimeout",
+      originalError: err,
+    });
+  });
+
+  it("classifies a network error", () => {
+    expect(toResultError(new Error("network down")).code).toBe(
+      ERROR_CODES.NETWORK,
+    );
+  });
+
+  it("classifies a max retries error", () => {
+    expect(toResultError(new Error("MAX_RETRIES reached")).code).toBe(
+      ERROR_CODES.MAX_RETRIES,
+    );
+  });
+
+  it("falls back to an unknown error for anything else, including non-Error values", () => {
+    expect(toResultError(new Error("boom")).code).toBe(ERROR_CODES.UNKNOWN);
+    expect(toResultError("boom")).toMatchObject({
+      code: ERROR_CODES.UNKNOWN,
+      messageKey: "errors.searchUnknown",
+    });
+  });
+
+  it("returns a locale key instead of a hard-coded message", () => {
+    expect(toResultError(new Error("TIMEOUT"))).not.toHaveProperty("message");
+  });
+});
+
+describe("error message keys", () => {
+  // "errors.searchTimeout" のようなキーを locale の JSON からたどる
+  const lookup = (messages: unknown, key: string): unknown =>
+    key
+      .split(".")
+      .reduce<unknown>(
+        (node, part) =>
+          typeof node === "object" && node !== null
+            ? (node as Record<string, unknown>)[part]
+            : undefined,
+        messages,
+      );
+
+  it.each(Object.values(ERROR_CODES))(
+    "has a message for %s in both English and Japanese",
+    (code) => {
+      const key = ERROR_MESSAGE_KEYS[code];
+      for (const messages of [en, ja]) {
+        const message = lookup(messages, key);
+        expect(typeof message).toBe("string");
+        expect(message).not.toBe("");
+      }
+    },
+  );
+
+  it("has a retry hint in both English and Japanese", () => {
+    for (const messages of [en, ja]) {
+      expect(typeof lookup(messages, "ui.retryHint")).toBe("string");
+    }
+  });
+});
+
+describe("getFailureHandling", () => {
+  it("clears the results and shows the error when a search the user typed fails", () => {
+    expect(getFailureHandling(false, false)).toBe("show");
+    expect(getFailureHandling(false, true)).toBe("show");
+  });
+
+  it("keeps the results on screen without an error when a background refetch fails", () => {
+    expect(getFailureHandling(true, true)).toBe("ignore");
+  });
+
+  it("shows the error when a background refetch fails before any result of the search was shown", () => {
+    expect(getFailureHandling(true, false)).toBe("show");
   });
 });

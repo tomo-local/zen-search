@@ -26,18 +26,18 @@ export const INVALIDATE_DEBOUNCE_MS = 300;
 /** キャッシュの最大エントリ数（FIFO eviction） */
 export const MAX_CACHE_SIZE = 50;
 
-/** エラーメッセージ */
-export const ERROR_MESSAGES = {
-  TIMEOUT: "検索がタイムアウトしました",
-  NETWORK: "ネットワークエラーが発生しました",
-  UNKNOWN: "予期しないエラーが発生しました",
-  MAX_RETRIES: "最大リトライ回数に達しました",
-} as const;
-
 /** エラーコード */
 export const ERROR_CODES = {
   TIMEOUT: "TIMEOUT",
   NETWORK: "NETWORK",
   UNKNOWN: "UNKNOWN",
   MAX_RETRIES: "MAX_RETRIES",
+} as const;
+
+/** エラーコードごとのメッセージ（src/locales のキー）。表示する側で翻訳する */
+export const ERROR_MESSAGE_KEYS = {
+  TIMEOUT: "errors.searchTimeout",
+  NETWORK: "errors.searchNetwork",
+  UNKNOWN: "errors.searchUnknown",
+  MAX_RETRIES: "errors.searchMaxRetries",
 } as const;

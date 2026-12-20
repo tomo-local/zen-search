@@ -209,3 +209,23 @@ export function clampIndex(selectedIndex: number, length: number): number {
   if (length <= 0) return 0;
   return Math.min(Math.max(selectedIndex, 0), length - 1);
 }
+
+/** 入力欄で Enter を押したときにすること */
+export type EnterAction = "retry" | "select" | "none";
+
+/**
+ * 入力欄で Enter を押したときにすることを決める
+ *
+ * 検索に失敗しているとき（再試行できるとき）は、結果を開く代わりに検索をやり直す。
+ * @param canRetry - 再試行できるか（検索に失敗しているか）
+ * @param hasSelection - 選択中の結果があるか
+ * @returns すること
+ */
+export function getEnterAction(
+  canRetry: boolean,
+  hasSelection: boolean,
+): EnterAction {
+  if (canRetry) return "retry";
+  if (hasSelection) return "select";
+  return "none";
+}

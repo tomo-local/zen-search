@@ -8,7 +8,8 @@
     "notFound": "見つかりませんでした...",
     "results": "件",
     "searchPlaceholder": "検索またはURLを入力...",
-    "copied": "コピーしました"
+    "copied": "コピーしました",
+    "retryHint": "Enter で再試行"
   },
   "actions": {
     "openTab": "タブを開く",
@@ -71,6 +72,10 @@
   },
   "errors": {
     "calculationFailed": "計算に失敗しました",
-    "runtimeServiceError": "ランタイムサービスエラー"
+    "runtimeServiceError": "ランタイムサービスエラー",
+    "searchTimeout": "検索がタイムアウトしました",
+    "searchNetwork": "ネットワークエラーが発生しました",
+    "searchUnknown": "予期しないエラーが発生しました",
+    "searchMaxRetries": "最大リトライ回数に達しました"
   }
 }

@@ -96,4 +96,6 @@ export interface UseSearchKeyboardParams {
   onCloseTab?: (result: Result<"Tab">, index: number) => void;
   /** Escapeキー押下時のコールバック */
   onEscape?: () => void;
+  /** 検索に失敗しているときだけ渡す。Enter で検索をやり直す */
+  onRetry?: () => void;
 }

@@ -4,6 +4,7 @@
 
 import type { Kind, Result, ResultScope } from "@/services/result";
 import type { SearchEngineValue } from "@/services/storage/types";
+import type { ERROR_CODES, ERROR_MESSAGE_KEYS } from "./constants";
 
 /** ローディング状態 */
 export type LoadingState = "idle" | "loading" | "success" | "error";
@@ -42,12 +43,19 @@ export interface UseSearchResultsOptions {
   timeoutMs?: number;
 }
 
+/** エラーコード */
+export type ResultErrorCode = (typeof ERROR_CODES)[keyof typeof ERROR_CODES];
+
+/** エラーメッセージの翻訳キー（src/locales） */
+export type ResultErrorMessageKey =
+  (typeof ERROR_MESSAGE_KEYS)[keyof typeof ERROR_MESSAGE_KEYS];
+
 /** エラー情報 */
 export interface ResultError {
-  /** エラーメッセージ */
-  message: string;
   /** エラーコード */
-  code?: string;
+  code: ResultErrorCode;
+  /** 表示するメッセージの翻訳キー（src/locales）。表示する側で翻訳する */
+  messageKey: ResultErrorMessageKey;
   /** 元のエラー */
   originalError?: unknown;
 }

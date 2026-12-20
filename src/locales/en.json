@@ -8,7 +8,8 @@
     "notFound": "Not found...",
     "results": "RESULTS",
     "searchPlaceholder": "Search or Enter URL ...",
-    "copied": "Copied"
+    "copied": "Copied",
+    "retryHint": "Press Enter to retry"
   },
   "actions": {
     "openTab": "Open Tab",
@@ -72,6 +73,10 @@
   },
   "errors": {
     "calculationFailed": "Calculation failed",
-    "runtimeServiceError": "RuntimeServiceError"
+    "runtimeServiceError": "RuntimeServiceError",
+    "searchTimeout": "Search timed out",
+    "searchNetwork": "A network error occurred",
+    "searchUnknown": "An unexpected error occurred",
+    "searchMaxRetries": "Search failed after several retries"
   }
 }
