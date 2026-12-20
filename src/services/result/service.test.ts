@@ -104,6 +104,35 @@ describe("createResultService", () => {
     expect(mockHistoryService.query).toHaveBeenCalledOnce();
   });
 
+  it("searches history over all time by passing startTime 0", async () => {
+    // startTime を省くと chrome.history.search は過去24時間しか見ないので、明示されていることを確かめる
+    const mockHistoryService = { query: vi.fn().mockResolvedValue([]) };
+    const service = createResultService(
+      makeDeps({ historyService: mockHistoryService }),
+    );
+
+    await service.query({
+      filters: { query: "test", count: 10, categories: ["History"] },
+    });
+
+    expect(mockHistoryService.query).toHaveBeenCalledWith(
+      expect.objectContaining({ query: "test", startTime: 0 }),
+    );
+  });
+
+  it("searches history over all time when the query is empty", async () => {
+    const mockHistoryService = { query: vi.fn().mockResolvedValue([]) };
+    const service = createResultService(
+      makeDeps({ historyService: mockHistoryService }),
+    );
+
+    await service.query({ filters: { count: 10, categories: ["History"] } });
+
+    expect(mockHistoryService.query).toHaveBeenCalledWith(
+      expect.objectContaining({ query: "", startTime: 0 }),
+    );
+  });
+
   it("does not call tabService when Tab is not in categories", async () => {
     const mockTabService = { query: vi.fn().mockResolvedValue([]) };
     const service = createResultService(
