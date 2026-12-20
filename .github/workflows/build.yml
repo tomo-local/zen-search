@@ -14,7 +14,7 @@ on:
       - "!**/*.spec.ts"
 
 env:
-  NODE_ENV: 24.22.1
+  NODE_VERSION: 24.22.1
   PNPM_VERSION: 12
 
 jobs:
@@ -30,10 +30,10 @@ jobs:
         with:
           version: ${{ env.PNPM_VERSION }}
 
-      - name: Set Node.js version to ${{ env.NODE_ENV }}
+      - name: Set Node.js version to ${{ env.NODE_VERSION }}
         uses: actions/setup-node@v7
         with:
-          node-version: ${{ env.NODE_ENV }}
+          node-version: ${{ env.NODE_VERSION }}
           cache: "pnpm"
 
       - name: Install dependencies
