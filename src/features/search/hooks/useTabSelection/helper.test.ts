@@ -77,6 +77,26 @@ describe("extendTabSelection", () => {
     expect(state.ids).toEqual([2, 3]);
   });
 
+  it("skips window, Chrome page and keyword rows", () => {
+    const other = (type: string, id: string) =>
+      ({ id, type, title: id, url: "", data: {} }) as unknown as Result<Kind>;
+    const mixed = [
+      other("Window", "window-1"),
+      other("ChromePage", "chrome-page-settings"),
+      other("Action.OpenUrl", "open-url-gh"),
+      tab(5),
+    ];
+
+    let state = EMPTY_TAB_SELECTION;
+    let index = 0;
+    for (let i = 0; i < 3; i++) {
+      ({ state, index } = extendTabSelection(state, mixed, index, 1));
+    }
+
+    expect(index).toBe(3);
+    expect(state.ids).toEqual([5]);
+  });
+
   it("shrinks the range when moving back toward the anchor", () => {
     const first = extendTabSelection(EMPTY_TAB_SELECTION, results, 0, 1);
     const back = extendTabSelection(first.state, results, first.index, -1);

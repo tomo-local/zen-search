@@ -99,6 +99,19 @@ describe("hasCopyableUrl", () => {
     expect(hasCopyableUrl(row("Bookmark", "A", "https://a.test/"))).toBe(true);
   });
 
+  it("accepts a Chrome page row and a keyword search row", () => {
+    expect(
+      hasCopyableUrl(row("ChromePage", "Settings", "chrome://settings")),
+    ).toBe(true);
+    expect(
+      hasCopyableUrl(
+        row("Action.OpenUrl", "gh react", "https://github.com/search?q=react", {
+          label: "GitHub",
+        }),
+      ),
+    ).toBe(true);
+  });
+
   it("rejects rows without a URL and calculation rows", () => {
     expect(hasCopyableUrl(row("Action.Command", "X", ""))).toBe(false);
     expect(
