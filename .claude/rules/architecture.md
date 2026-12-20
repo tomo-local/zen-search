@@ -18,6 +18,8 @@ Chrome extension built with [WXT](https://wxt.dev/) + React 19 + TypeScript + Ta
 - **`search/hooks/useSearchShortcut`** — Detects if the registered keyboard shortcut was pressed.
 - **`theme/hooks/useTheme`** — Reads/writes theme from storage via `useSyncExternalStore`.
 - **`settings/hooks/useViewMode`** — Reads/writes `viewMode` (`"popup"` | `"sidepanel"`) via `useSyncExternalStore`.
+- **`settings/hooks/useSearchEngines`**, **`useSuggestionsEnabled`**, **`useEmacsBindingsEnabled`** — Read/write the other settings the same way.
+- Setting hooks update the snapshot first and roll it back if saving fails (`useTheme` / `useViewMode` / `useSearchEngines` use `persistOptimistically` in `src/shared/utils/optimistic.ts`; the toggles have their own `helper.ts`). Turning suggestions off is the exception: it waits for the save, so the query is never sent out under the old setting.
 
 ## Shared (`src/shared/`)
 
@@ -30,9 +32,17 @@ Cross-feature resources organized by type:
 
 ## Storage pattern
 
-Current persisted keys: `theme` (`ThemeValue`) and `viewMode` (`ViewModeValue`).
+Current persisted keys (`chrome.storage.sync`, `SyncStorageKey` in `src/services/storage/types.ts`):
 
-The selection history for ranking is not a setting: it lives in `chrome.storage.local` (never synced) and is owned by the `usage` service.
+| Key                    | Type                  |
+| ---------------------- | --------------------- |
+| `theme`                | `ThemeValue`          |
+| `viewMode`             | `ViewModeValue`       |
+| `searchEngines`        | `SearchEngineValue[]` |
+| `suggestionsEnabled`   | `boolean`             |
+| `emacsBindingsEnabled` | `boolean`             |
+
+The selection history for ranking is not a setting: it lives in `chrome.storage.local` under `selectionHistory` (never synced) and is owned by the `usage` service.
 
 To add a new persisted setting:
 1. Add a key to `SyncStorageKey` enum in `src/services/storage/types.ts`
