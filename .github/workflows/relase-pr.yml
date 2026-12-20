@@ -21,7 +21,6 @@ jobs:
       pull-requests: write
       issues: write
       repository-projects: write
-      actions: write
 
     steps:
       - name: Checkout code
@@ -146,17 +145,6 @@ jobs:
 
             console.log(`📝 ファイル更新完了！`);
 
-            // GITHUB_TOKEN で作った PR では CI が起動しないので、必須チェックを手動起動で走らせる
-            for (const workflow_id of ['build.yml', 'biome.yml']) {
-              await github.rest.actions.createWorkflowDispatch({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                workflow_id,
-                ref: branchName
-              });
-            }
-            console.log(`🧪 build・biome を ${branchName} で起動したよ`);
-
             // 既存PR確認
             const { data: existingPRs } = await github.rest.pulls.list({
               owner: context.repo.owner,
@@ -199,4 +187,5 @@ jobs:
               console.log(`🎉 新しいPR #${pr.number} 作ったぞ！`);
             }
 
+            console.log(`⚠️ PR の CI(build・biome)は承認待ちになるので、PR の画面で承認してね`);
             console.log(`✅ 全部完了！お疲れさま〜 😄`);

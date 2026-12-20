@@ -7,8 +7,7 @@ on:
       - opened
       - synchronize
   # main の必須チェックなので、どの PR でも走らせる(paths で絞ると、走らない PR がマージできなくなる)
-  # Release PR は GITHUB_TOKEN で作られて PR のイベントが起きないので、relase-pr.yml から手動起動で走らせる
-  workflow_dispatch:
+  # Release PR(github-actions が作る)では実行が承認待ちになるので、PR の画面で承認する
 
 jobs:
   build:
