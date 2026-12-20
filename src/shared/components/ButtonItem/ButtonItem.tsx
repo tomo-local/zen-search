@@ -25,6 +25,10 @@ export interface ButtonItemProps {
    * Accessory は option の外の操作になるため、支援技術からは隠す（キー操作の代わりがある前提）。
    */
   optionId?: string;
+  /** option の行に付けるキー操作（`aria-keyshortcuts`）。optionId があるときだけ使う */
+  keyShortcuts?: string;
+  /** option の行の説明を持つ要素の id（`aria-describedby`）。optionId があるときだけ使う */
+  describedById?: string;
 }
 
 export const defaultClassName = {
@@ -70,6 +74,8 @@ const ButtonItem: React.FC<ButtonItemProps> = (props) => {
           id: props.optionId,
           "aria-selected": Boolean(props.selected),
           tabIndex: -1,
+          "aria-keyshortcuts": props.keyShortcuts,
+          "aria-describedby": props.describedById,
         })}
         disabled={props.disabled}
         className={clsx(

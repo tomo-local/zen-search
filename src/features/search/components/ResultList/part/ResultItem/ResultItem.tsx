@@ -18,6 +18,8 @@ export type ResultItemProps<T extends Kind> = {
   onCloseTab?: () => void;
   /** listbox の option としての DOM id */
   optionId?: string;
+  /** タブ行の「Shift+Delete で閉じる」の説明を持つ要素の id */
+  closeTabHintId?: string;
 };
 
 const ItemMap: Record<
@@ -30,6 +32,7 @@ const ItemMap: Record<
     selected: boolean;
     onCloseTab?: () => void;
     optionId?: string;
+    closeTabHintId?: string;
   }>
 > = {
   Tab: (props) => <TabItem {...(props as ResultItemProps<"Tab">)} />,
@@ -64,6 +67,7 @@ const ResultItem: React.FC<ResultItemProps<Kind>> = (props) => {
       selected={props.selected}
       onCloseTab={props.onCloseTab}
       optionId={props.optionId}
+      closeTabHintId={props.closeTabHintId}
     />
   );
 };

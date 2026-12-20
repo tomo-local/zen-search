@@ -287,6 +287,7 @@ export default function SearchApp({
           items={results}
           onClick={handleResultClick}
           onCloseTab={handleCloseTabFromList}
+          closeTabHint={t("accessibility.closeTabHint")}
           selectedIndex={selectedIndex}
           errorMessage={resultsError ? t(resultsError.messageKey) : undefined}
           onRetry={handleRetry}

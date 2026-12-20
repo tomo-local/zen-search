@@ -24,6 +24,11 @@ export interface ResultListProps {
   onClick?: (item: Result<Kind>, event: React.MouseEvent) => void;
   /** タブ行の × ボタンが押されたとき */
   onCloseTab?: (item: Result<"Tab">, index: number) => void;
+  /**
+   * タブ行の「Shift+Delete でタブを閉じる」の説明（翻訳済み、スクリーンリーダー向け）。
+   * 見えない要素を1つだけ置き、閉じられるタブ行が aria-describedby で共有する
+   */
+  closeTabHint?: string;
   /** 検索に失敗したときのメッセージ（翻訳済み）。あれば結果の代わりにエラーの行を出す */
   errorMessage?: string;
   /** エラーの行を押したとき（再試行） */
@@ -41,6 +46,7 @@ const ResultList = React.forwardRef<HTMLUListElement, ResultListProps>(
       label,
       onClick,
       onCloseTab,
+      closeTabHint,
       selectedIndex,
       errorMessage,
       onRetry,
@@ -53,6 +59,15 @@ const ResultList = React.forwardRef<HTMLUListElement, ResultListProps>(
     // option を並べるときだけ listbox にする。エラーの行・Not found の行は option ではない
     // （エラーの行は role="alert" で読み上げる）
     const isListbox = !errorMessage && hasItems;
+    // 閉じられるタブ行があるときだけ説明の要素を置く（id は listbox の id から作る）
+    const closeTabHintId =
+      isListbox &&
+      id &&
+      closeTabHint &&
+      onCloseTab &&
+      items.some((item) => isTabResult(item))
+        ? `${id}-close-tab-hint`
+        : undefined;
 
     return (
       <div className={`pt-3 pb-2 dark:bg-gray-800 ${className ?? ""}`}>
@@ -72,6 +87,7 @@ const ResultList = React.forwardRef<HTMLUListElement, ResultListProps>(
                 item={item}
                 index={index}
                 optionId={resultOptionId(item.id)}
+                closeTabHintId={closeTabHintId}
                 onClick={(event) => onClick?.(item, event)}
                 onMiddleClick={(event) => onClick?.(item, event)}
                 selected={index === selectedIndex}
@@ -86,6 +102,12 @@ const ResultList = React.forwardRef<HTMLUListElement, ResultListProps>(
             <NotFoundItem selected={false} />
           )}
         </ul>
+        {/* listbox の子は option だけにするため、説明の要素は ul の外に置く */}
+        {closeTabHintId && (
+          <span id={closeTabHintId} className="sr-only">
+            {closeTabHint}
+          </span>
+        )}
       </div>
     );
   },

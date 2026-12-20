@@ -24,14 +24,7 @@
     "restoreWindow": "Restore Window"
   },
   "searchTypes": {
-    "all": "All",
-    "tab": "Tab",
-    "history": "History",
-    "bookmark": "Bookmark",
-    "google": "Google",
-    "suggestion": "Suggestion",
-    "calculation": "Calculation",
-    "closed": "Closed"
+    "tab": "Tab"
   },
   "session": {
     "windowTabs": {
@@ -49,7 +42,6 @@
     "sidepanel": "Side Panel"
   },
   "settings": {
-    "title": "Settings",
     "theme": "Theme",
     "viewMode": "View Mode",
     "searchEngine": "Search Engine",
@@ -86,13 +78,10 @@
       "switchType": "Switch to the search type shown on the right (e.g. Tab, closed)",
       "backToAll": "With an empty search box: go back to All",
       "closeTab": "Close the selected tab",
+      "retrySearch": "When the search fails: retry it",
       "toggleHelp": "Show / hide this list",
       "close": "Close this list, then the popup"
     }
-  },
-  "language": {
-    "en": "English",
-    "ja": "日本語"
   },
   "searchEngines": {
     "google": "Google",
@@ -104,11 +93,9 @@
     "perplexity": "Perplexity"
   },
   "accessibility": {
-    "favicon": "Favicon"
+    "closeTabHint": "Press Shift+Delete to close the tab"
   },
   "errors": {
-    "calculationFailed": "Calculation failed",
-    "runtimeServiceError": "RuntimeServiceError",
     "searchTimeout": "Search timed out",
     "searchNetwork": "A network error occurred",
     "searchUnknown": "An unexpected error occurred",

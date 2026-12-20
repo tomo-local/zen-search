@@ -24,14 +24,7 @@
     "restoreWindow": "ウィンドウを復元"
   },
   "searchTypes": {
-    "all": "すべて",
-    "tab": "タブ",
-    "history": "履歴",
-    "bookmark": "ブックマーク",
-    "google": "Google",
-    "suggestion": "提案",
-    "calculation": "計算",
-    "closed": "閉じたタブ"
+    "tab": "タブ"
   },
   "session": {
     "windowTabs": {
@@ -48,7 +41,6 @@
     "sidepanel": "サイドパネル"
   },
   "settings": {
-    "title": "設定",
     "theme": "テーマ",
     "viewMode": "表示モード",
     "searchEngine": "検索エンジン",
@@ -85,13 +77,10 @@
       "switchType": "右に出ている種類(タブ・閉じたタブ など)に切り替える",
       "backToAll": "検索欄が空のとき: すべてに戻す",
       "closeTab": "選択中のタブを閉じる",
+      "retrySearch": "検索に失敗したとき: もう一度検索する",
       "toggleHelp": "この一覧を表示 / 隠す",
       "close": "この一覧を閉じる。次にポップアップを閉じる"
     }
-  },
-  "language": {
-    "en": "English",
-    "ja": "日本語"
   },
   "searchEngines": {
     "google": "Google",
@@ -103,11 +92,9 @@
     "perplexity": "Perplexity"
   },
   "accessibility": {
-    "favicon": "ファビコン"
+    "closeTabHint": "Shift+Delete でタブを閉じる"
   },
   "errors": {
-    "calculationFailed": "計算に失敗しました",
-    "runtimeServiceError": "ランタイムサービスエラー",
     "searchTimeout": "検索がタイムアウトしました",
     "searchNetwork": "ネットワークエラーが発生しました",
     "searchUnknown": "予期しないエラーが発生しました",

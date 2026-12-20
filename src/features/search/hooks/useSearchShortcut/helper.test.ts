@@ -195,6 +195,19 @@ describe("buildShortcutHelp", () => {
     expect(keys).toContain("Esc");
   });
 
+  it("always lists Enter to retry a failed search", () => {
+    for (const isMac of [true, false]) {
+      const items = buildShortcutHelp({
+        isMac,
+        emacsBindingsEnabled: false,
+      }).flatMap((section) => section.items);
+      expect(items).toContainEqual({
+        keys: ["Enter"],
+        descriptionKey: "help.items.retrySearch",
+      });
+    }
+  });
+
   it.each([
     ["en", en],
     ["ja", ja],

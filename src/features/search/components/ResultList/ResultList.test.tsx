@@ -132,6 +132,74 @@ describe("ResultList", () => {
     );
   });
 
+  describe("close-tab hint", () => {
+    const render = (
+      props: Partial<React.ComponentProps<typeof ResultList>> = {},
+    ) =>
+      renderToStaticMarkup(
+        <ResultList
+          id="list"
+          items={items}
+          selectedIndex={0}
+          onCloseTab={() => {}}
+          closeTabHint="Press Shift+Delete to close the tab"
+          {...props}
+        />,
+      );
+    const tabOption = (html: string) =>
+      parse(html).options.find((option) =>
+        option.includes(`id="${resultOptionId("tab-1")}"`),
+      ) ?? "";
+
+    it("exposes Shift+Delete on tab options and describes it with one shared element", () => {
+      const html = render({
+        items: [...items, { ...items[0], id: "tab-2" } as Result<Kind>],
+      });
+      const describedBy = [...html.matchAll(/aria-describedby="([^"]*)"/g)].map(
+        (m) => m[1],
+      );
+      // タブ行は2つあるが、説明の要素は1つを共有する
+      expect(describedBy).toEqual([
+        "list-close-tab-hint",
+        "list-close-tab-hint",
+      ]);
+      expect(html.match(/id="list-close-tab-hint"/g)).toHaveLength(1);
+      expect(tabOption(html)).toContain('aria-keyshortcuts="Shift+Delete"');
+      expect(html).toMatch(
+        /<span id="list-close-tab-hint" class="sr-only">Press Shift\+Delete to close the tab<\/span>/,
+      );
+    });
+
+    it("keeps the hint element outside the listbox", () => {
+      const html = render();
+      expect(html).toMatch(/<\/ul><span id="list-close-tab-hint"/);
+    });
+
+    it("does not add the attributes to rows other than tabs", () => {
+      const html = render();
+      const others = parse(html).options.filter(
+        (option) => !option.includes(`id="${resultOptionId("tab-1")}"`),
+      );
+      expect(others).toHaveLength(items.length - 1);
+      for (const option of others) {
+        expect(option).not.toContain("aria-keyshortcuts");
+        expect(option).not.toContain("aria-describedby");
+      }
+    });
+
+    it("omits the hint when tabs cannot be closed", () => {
+      const html = render({ onCloseTab: undefined });
+      expect(tabOption(html)).not.toContain("aria-keyshortcuts");
+      expect(tabOption(html)).not.toContain("aria-describedby");
+      expect(html).not.toContain("close-tab-hint");
+    });
+
+    it("omits the hint when there are no tab rows", () => {
+      const html = render({ items: items.slice(1) });
+      expect(html).not.toContain("close-tab-hint");
+    });
+  });
+
   it("does not render a listbox when there are no results", () => {
     const html = renderToStaticMarkup(<ResultList id="list" items={[]} />);
     expect(html).not.toContain('role="listbox"');
