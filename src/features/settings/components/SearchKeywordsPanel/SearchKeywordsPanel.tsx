@@ -97,6 +97,8 @@ const SearchKeywordsPanel: React.FC<SearchKeywordsPanelProps> = ({
     else if (editingIndex !== null && editingIndex > index) {
       setEditingIndex(editingIndex - 1);
     }
+    // 押した削除ボタンは消えるので、フォーカスがページの外へ落ちないよう入力欄へ移す
+    keywordInputRef.current?.focus();
   };
 
   const update =

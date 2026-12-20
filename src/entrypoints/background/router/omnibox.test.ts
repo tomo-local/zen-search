@@ -8,6 +8,7 @@ import {
   OMNIBOX_SUGGESTION_COUNT,
   type OmniboxDependencies,
   omniboxFilters,
+  toHttpUrl,
   toOmniboxResults,
   toOpenDisposition,
 } from "./omnibox";
@@ -93,6 +94,19 @@ describe("toOmniboxResults", () => {
       page("Bookmark", "A again", "https://a.com/"),
     ];
     expect(toOmniboxResults(rows).map((r) => r.title)).toEqual(["A"]);
+  });
+});
+
+describe("toHttpUrl", () => {
+  it.each([
+    ["https://github.com/search?q=react", "https://github.com/search?q=react"],
+    ["http://localhost:3000/", "http://localhost:3000/"],
+    ["gh react", null],
+    ["github.com", null],
+    ["javascript:alert(1)", null],
+    ["https://a.com/ b", null],
+  ])("%s -> %s", (text, expected) => {
+    expect(toHttpUrl(text)).toBe(expected);
   });
 });
 
@@ -242,6 +256,27 @@ describe("createOmniboxHandlers", () => {
         url: "https://google.example/search?q=a%26b",
         disposition: "currentTab",
       });
+    });
+
+    it("opens a picked URL even after the service worker restarted", async () => {
+      // 候補を出したのとは別の（作り直した）関数で受ける = 覚えていた候補が無い
+      const deps = makeDeps([page("History", "Other", "https://other.com/")]);
+
+      await createOmniboxHandlers(deps).onInputEntered(
+        "https://b.com/?q=a b",
+        "newForegroundTab",
+      );
+      await createOmniboxHandlers(deps).onInputEntered(
+        "https://b.com/page",
+        "newForegroundTab",
+      );
+
+      expect(deps.createTab).toHaveBeenCalledTimes(2);
+      expect(deps.createTab).toHaveBeenLastCalledWith({
+        url: "https://b.com/page",
+        disposition: "foreground",
+      });
+      expect(deps.directSearch).not.toHaveBeenCalled();
     });
 
     it("logs instead of throwing when opening fails", async () => {

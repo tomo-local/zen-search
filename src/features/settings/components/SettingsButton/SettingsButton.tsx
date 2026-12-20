@@ -59,6 +59,12 @@ const ViewModeIcon = (props: { mode: ViewModeValue; className?: string }) => {
   }
 };
 
+/** 外れたときに callback を呼ぶ（PopoverPanel は閉じると中身を外す） */
+const OnUnmount = ({ callback }: { callback: () => void }) => {
+  useEffect(() => callback, [callback]);
+  return null;
+};
+
 export default function SettingsButton(props: SettingsButtonProps) {
   const { t } = useTranslation();
   const { theme, setTheme } = useContext(ThemeContext);
@@ -71,7 +77,18 @@ export default function SettingsButton(props: SettingsButtonProps) {
   const { status: clearUsageStatus, clearUsage } = useClearUsage();
   const { keywords, save: saveKeywords } = useSearchKeywords();
   // 設定の一覧か、キーワード検索の編集画面か。開くたびに一覧から始める
+  // （パネルが閉じて中身が外れたときに一覧へ戻す。Esc・外のクリックで閉じたときも）
   const [view, setView] = useState<"main" | "keywords">("main");
+  const resetView = useCallback(() => setView("main"), []);
+  // 編集画面から戻ったら「キーワード検索」の行にフォーカスを戻す（戻るボタンは消えるため）
+  const keywordsButtonRef = useRef<HTMLButtonElement>(null);
+  const returnFocusRef = useRef(false);
+  useEffect(() => {
+    if (view === "main" && returnFocusRef.current) {
+      returnFocusRef.current = false;
+      keywordsButtonRef.current?.focus();
+    }
+  }, [view]);
 
   const handleViewModeChange = useCallback(
     async (value: ViewModeValue) => {
@@ -143,7 +160,6 @@ export default function SettingsButton(props: SettingsButtonProps) {
           defaultClassName.bg,
           props.className,
         )}
-        onClick={() => setView("main")}
       >
         <Cog6ToothIcon className="size-5" />
       </PopoverButton>
@@ -152,11 +168,15 @@ export default function SettingsButton(props: SettingsButtonProps) {
         transition
         className="transition duration-200 ease-in-out bg-white border-2 border-gray-600 rounded-lg shadow-lg focus:outline-none dark:bg-gray-800 [--anchor-gap:--spacing(1)] data-[closed]:opacity-0 data-[closed]:scale-95"
       >
+        <OnUnmount callback={resetView} />
         {view === "keywords" ? (
           <SearchKeywordsPanel
             keywords={keywords}
             onSave={saveKeywords}
-            onBack={() => setView("main")}
+            onBack={() => {
+              returnFocusRef.current = true;
+              setView("main");
+            }}
           />
         ) : (
           <>
@@ -227,6 +247,7 @@ export default function SettingsButton(props: SettingsButtonProps) {
               );
             })}
             <button
+              ref={keywordsButtonRef}
               type="button"
               className={itemClassName}
               onClick={() => setView("keywords")}

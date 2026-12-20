@@ -89,6 +89,19 @@ export function toOmniboxResults(results: Result<Kind>[]): Result<Kind>[] {
 }
 
 /**
+ * http(s) の絶対 URL ならそのまま返す。そうでなければ null
+ */
+export function toHttpUrl(text: string): string | null {
+  if (/\s/.test(text)) return null;
+  try {
+    const url = new URL(text);
+    return url.protocol === "https:" || url.protocol === "http:" ? text : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Chrome の開き方を、タブのサービスの開き方にする
  */
 export function toOpenDisposition(
@@ -198,6 +211,13 @@ export function createOmniboxHandlers(deps: OmniboxDependencies) {
         return;
       }
       if (!text.trim()) return;
+      // http(s) の URL そのものは開く（候補を出した後に service worker が止まって
+      // shown が空になっても、選んだ候補の URL を検索してしまわないように。`z https://…` も同じ）
+      const url = toHttpUrl(text.trim());
+      if (url) {
+        await deps.createTab({ url, disposition: openDisposition });
+        return;
+      }
       // 打っただけで Enter: 既定の候補（一番上の結果）を開く。取り直して今の文字に合わせる
       const [top] = await search(text);
       if (top) {
