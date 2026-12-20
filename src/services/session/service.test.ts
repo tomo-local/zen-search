@@ -33,7 +33,10 @@ const closedWindow = (
 
 describe("sessionService", () => {
   beforeEach(() => {
-    vi.stubGlobal("chrome", { sessions: { getRecentlyClosed, restore } });
+    vi.stubGlobal("chrome", {
+      sessions: { getRecentlyClosed, restore },
+      runtime: { getURL: (path: string) => `chrome-extension://test${path}` },
+    });
     vi.spyOn(console, "error").mockImplementation(() => {});
   });
 
@@ -61,7 +64,8 @@ describe("sessionService", () => {
             kind: "tab",
             title: "Tab 10",
             url: "https://example.com/10",
-            favIconUrl: "https://example.com/10.ico",
+            favIconUrl:
+              "chrome-extension://test/_favicon/?pageUrl=https%3A%2F%2Fexample.com%2F10&size=32",
             lastModified: 100,
             tabCount: 1,
           },
@@ -105,7 +109,8 @@ describe("sessionService", () => {
           data: expect.objectContaining({
             kind: "window",
             tabCount: 2,
-            favIconUrl: "https://second.example/icon.png",
+            favIconUrl:
+              "chrome-extension://test/_favicon/?pageUrl=https%3A%2F%2Fsecond.example%2F&size=32",
           }),
         }),
       ]);

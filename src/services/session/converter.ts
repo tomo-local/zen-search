@@ -3,6 +3,7 @@
  * このファイルはサービス内部でのみ使用します。index.ts から再エクスポートしないでください。
  */
 
+import { getFaviconUrl } from "@/services/core/favicon";
 import { toResultId } from "./helper";
 import type * as Type from "./types";
 
@@ -23,7 +24,8 @@ const convertTab = (
       kind: "tab",
       title,
       url,
-      favIconUrl: tab.favIconUrl,
+      // サイトへ直接取りに行かないよう、_favicon を使う(タブの結果と同じ)
+      favIconUrl: tab.favIconUrl && url ? getFaviconUrl(url) : undefined,
       lastModified,
       tabCount: 1,
     },
@@ -54,7 +56,7 @@ const convertWindow = (
       kind: "window",
       title,
       url,
-      favIconUrl: first?.favIconUrl,
+      favIconUrl: first?.favIconUrl && url ? getFaviconUrl(url) : undefined,
       lastModified,
       tabCount: tabs.length,
     },
