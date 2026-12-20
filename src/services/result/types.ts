@@ -68,12 +68,6 @@ export function isSessionResult(
   return result.type === "Session";
 }
 
-export function isSuggestionResult(
-  result: Result<Kind>,
-): result is Result<"Suggestion"> {
-  return result.type === "Suggestion";
-}
-
 /** 入力から先頭に出す行（計算・URL を開く）かどうか */
 export function isActionResult(
   result: Result<Kind>,

@@ -166,22 +166,6 @@ export function buildShortcutHelp({
 }
 
 /**
- * ショートカット文字列を正規化
- * @param shortcutString - ショートカット文字列（例: "Cmd+Shift+P"）
- * @returns 正規化されたキーの配列（ソート済み）
- */
-export function normalizeShortcut(shortcutString: string): string[] {
-  return shortcutString
-    .split(/[+\s]/)
-    .map((char) => {
-      const mapped = KEY_MAP[char] || char;
-      return mapped.toLowerCase().trim();
-    })
-    .filter(Boolean)
-    .sort();
-}
-
-/**
  * Chrome記法のショートカット文字列を正規化
  * @param chromeShortcut - Chrome記法のショートカット（例: "⌘⇧P"）
  * @returns 正規化されたキーの配列（ソート済み）
@@ -270,34 +254,6 @@ export function detectConflicts(shortcuts: Shortcut[]): ShortcutConflict[] {
   }
 
   return conflicts;
-}
-
-/**
- * ショートカットを人間が読みやすい形式に変換
- * @param shortcut - ショートカット
- * @param platform - プラットフォーム
- * @returns 表示用文字列
- */
-export function formatShortcut(shortcut: Shortcut, platform: Platform): string {
-  const parts: string[] = [];
-
-  if (shortcut.ctrl) {
-    parts.push(platform === "mac" ? "⌃" : "Ctrl");
-  }
-  if (shortcut.alt) {
-    parts.push(platform === "mac" ? "⌥" : "Alt");
-  }
-  if (shortcut.meta) {
-    parts.push(platform === "mac" ? "⌘" : "Win");
-  }
-  if (shortcut.shift) {
-    parts.push(platform === "mac" ? "⇧" : "Shift");
-  }
-  if (shortcut.key) {
-    parts.push(shortcut.key.toUpperCase());
-  }
-
-  return parts.join(platform === "mac" ? "" : "+");
 }
 
 /**
