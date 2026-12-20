@@ -30,7 +30,6 @@ Zen Search は、そのすべてをキーボード操作ひとつのポップア
 - **サイドパネルモード** — 検索パネルをブラウザのサイドバーに固定して常時表示
 - **ライト / ダーク / システムテーマ** — OS の設定に合わせるか、手動で切り替え
 - **ブラウザの中で検索** — タブ・ブックマーク・履歴はブラウザの中で検索する。入力した文字はサジェストのために選んだ検索エンジンへ、サイトのドメインはアイコンを取るために Google へ送られる
-- **Chrome と Firefox 対応** — 主要ブラウザ両方で動作
 - **軽量** — 最小限のフットプリント。ブラウジングのパフォーマンスに影響しない
 
 ---
@@ -38,8 +37,6 @@ Zen Search は、そのすべてをキーボード操作ひとつのポップア
 ## インストール
 
 **Chrome:** [Chrome Web Store からインストール](https://chromewebstore.google.com/detail/zen-search/cglbkdhmcchklmmhcoekgfmalocmaabl)
-
-**Firefox:** ソースから `pnpm build:firefox` でビルドしてください(下の「開発者向け」を参照)
 
 ### 使い方
 
@@ -115,8 +112,7 @@ src/
 
 3. 開発サーバーを起動:
    ```bash
-   pnpm dev          # Chrome
-   pnpm dev:firefox  # Firefox
+   pnpm dev
    ```
 
 4. ブラウザで拡張機能を読み込む。
@@ -125,9 +121,7 @@ src/
 
 ```bash
 pnpm dev           # 開発サーバー起動 (Chrome)
-pnpm dev:firefox   # 開発サーバー起動 (Firefox)
 pnpm build         # Chrome向けビルド
-pnpm build:firefox # Firefox向けビルド
 pnpm check         # Biome lint + format (自動修正)
 pnpm compile       # TypeScript 型チェック
 pnpm storybook     # Storybook 起動 (port 6006)

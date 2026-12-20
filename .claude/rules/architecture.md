@@ -1,6 +1,6 @@
 # Architecture
 
-Chrome/Firefox extension built with [WXT](https://wxt.dev/) + React 19 + TypeScript + Tailwind CSS v4. Opens a search popup (`Cmd+T` / `Ctrl+T`) to search tabs, bookmarks, history, and browser suggestions.
+Chrome extension built with [WXT](https://wxt.dev/) + React 19 + TypeScript + Tailwind CSS v4. Opens a search popup (`Cmd+T` / `Ctrl+T`) to search tabs, bookmarks, history, and browser suggestions.
 
 ## Entrypoints (`src/entrypoints/`)
 
