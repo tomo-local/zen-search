@@ -1,7 +1,7 @@
 [tools]
 node = "24.22.1"
 "npm:pnpm" = "12.14.0"
-go = "1.27.3"
+go = "1.27.5"
 
 [tasks.service]
 description = "Create a new service"
