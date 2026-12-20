@@ -39,18 +39,18 @@ Chrome extension built with [WXT](https://wxt.dev/) + React 19 + TypeScript + Ta
 - Steps 1–5 trim the input and read full-width `＞` / `：` as `>` / `:`. Steps 6–7 only trim, so calculation and URL results are exactly what they were before the classifier.
 - A `calculation` intent that fails to evaluate still tries the open-URL row (`192.168.1.1/24` is both shapes).
 - `command` returns early at the top of `resultService.query` (`commandRows` → `commandService.search`); its `INTENT_ROWS` entry stays `none`. The suggestion scope returns `[]`, so nothing typed after `>` leaves the browser.
-- Intents 2–5 currently add no rows (`none` in `INTENT_ROWS`): the normal search runs as before, so today's behaviour is unchanged until the owning PR fills in its entry.
+- Intents 3–5 currently add no rows (`none` in `INTENT_ROWS`; `keyword` is filled by #333): the normal search runs as before, so today's behaviour is unchanged until the owning PR fills in its entry.
 - `site` (#335) adds no head rows: `resultService.query` reads Tab / Bookmark / History / Session without the per-source count (history up to `SITE_HISTORY_MAX_RESULTS`, bookmarks and history searched with `<domain> <rest>`), keeps rows whose host is the domain or a subdomain (`matchesDomain`), then cuts each source to its count. The rest of the words is the Fuse query; with no rest, rows are sorted newest first (`sortByRecency`). Suggestions get the original text with `site:`. Chrome pages are not queried. The UI shows the domain next to the search box (`siteDomain` from `useSearch`, which calls `parseQueryIntent` without keywords)
 - Features that change the sources, not only add head rows (#330 hides the other sources and the suggestion fetch, #335 rewrites the query and narrows tabs / bookmarks / history), branch on `intent` at the top of `resultService.query`, before the source requests.
 - The UI may import the classifier only from `@/services/action/intent` (and types from `@/services/action/types`). `@/services/action` re-exports through `service.ts`, which pulls mathjs into the UI bundle.
-- `options.keywords` (default `[]`) and `options.isKnownTimeZone` (default: nothing is known) are where #333 and #340 plug in their data.
+- `options.keywords` (default `[]`) and `options.isKnownTimeZone` (default: nothing is known) are where #333 and #340 plug in their data. `resultService.query` reads `storageService.getSearchKeywords()` when there is a query, passes the keyword strings to `parseIntent`, and hands the full entries to the `INTENT_ROWS` builders as `keywords`. The `keyword` builder fills the URL with `fillUrlTemplate` (every `%s` → `encodeURIComponent(query)`) and respects the `Action.OpenUrl` category.
 - The `closed` / `window` + Tab type switches are a UI concern (`useSearch` / `matchType`) and are not part of the intent. Empty input over all categories is the "home" list (recent tabs, pages picked often), decided by `isHomeQuery` in the result helper, not by the intent.
 
 ### Adding a new intent or row
 
 1. Add the variant to `QueryIntent` in `src/services/action/types.ts`, a `match*` step in `intent.ts` at its place in the order, and rows to the table in `intent.test.ts` (including false positives).
 2. Add its entry to `INTENT_ROWS` (`src/services/result/service.ts`); the mapped type fails to compile until every kind has one. Each kind is its own entry, so parallel PRs only touch their own line.
-3. Build rows with the action service: `actionService.copy({ value, label })` → `Action.Copy`, `actionService.command({ commandId, label })` → `Action.Command`, `actionService.openUrl({ query })` → `Action.OpenUrl` (a keyword row with its own URL needs a new builder around `convertOpenUrl(input, url)`). `label` is display text: rows are built in the background, so translate there with `i18n.t(key)` from `@/shared/lib/i18n` (`chrome.i18n` works in the service worker).
+3. Build rows with the action service: `actionService.copy({ value, label })` → `Action.Copy`, `actionService.command({ commandId, label })` → `Action.Command`, `actionService.openUrl({ query })` → `Action.OpenUrl` for a URL typed without a scheme, `actionService.openLink({ url, input, label? })` → `Action.OpenUrl` for any URL (the keyword row uses it; `label` is shown instead of the URL, with the domain beside it). `label` is display text: rows are built in the background, so translate there with `i18n.t(key)` from `@/shared/lib/i18n` (`chrome.i18n` works in the service worker).
 4. A new row kind needs: a `Kind` in `action/types.ts` (+ `ActionDataMap`), `ResultDataMap` in `result/types.ts`, a row component in `ResultItem`'s `ItemMap`, a `FIXED_PLANS` entry in `useSelectResult/helper.ts` if it does not open a URL, and the kind in `defaultCategories`.
 
 ### Commands and copy rows
@@ -58,6 +58,13 @@ Chrome extension built with [WXT](https://wxt.dev/) + React 19 + TypeScript + Ta
 - **Commands** live in `COMMANDS` (`src/services/command/constants.ts`): `{ id, labelKey, status?(deps), run?(deps) }`, with the label in `src/locales/{en,ja}.json` under `commands.*`. `status` runs when the rows are built and returns a `count` (shown as `commands.withCount`, e.g. "Close duplicate tabs (3)") or another `labelKey` ("already bookmarked"). `commandService.search({ query })` builds the translated rows (windows are read once per search) and keeps those whose label or id contains every word. Which tabs a command touches is decided by pure functions in `command/helper.ts` (pinned tabs are never closed); the current window is the last focused normal window, so the popup / side panel never counts as the current page. A command without `run` is run by the UI: `open-settings` (`OPEN_SETTINGS_COMMAND_ID`) clicks the settings button in the footer instead of going to the background. Selecting an `Action.Command` row calls `runtimeService.runCommand({ commandId })` → `RUN_COMMAND` → `commandService.run`, which replies `false` for an unknown id or a failure. `commandService.list()` returns `{ id, labelKey }` for building rows (translate `labelKey` in the background).
 - **Copy rows** (`Action.Copy`) copy `data.value` like the calculator: `navigator.clipboard.writeText` inside the user gesture (no `clipboardWrite` permission), then the "Copied" notice. They have no URL, so modifier keys and middle click also copy.
 - `planSelect`: `Action.Command` → `runCommand` (closes the popup, the side panel stays open), `Action.Copy` → `copy`, `Action.Calculation` → `copy` without modifiers, otherwise open the search page.
+
+## Address bar keyword (`z`, #338)
+
+`omnibox: { keyword: "z" }` in `wxt.config.ts` (no permission, no install warning). `src/entrypoints/background/router/omnibox.ts` holds the logic as `createOmniboxHandlers(deps)` (unit-tested with mocks); `background/index.ts` registers `chrome.omnibox.onInputChanged` / `onInputEntered` synchronously.
+
+- `onInputChanged` runs `resultService.query` with `scope: "local"` and categories `Action.OpenUrl` / `Tab` / `Bookmark` / `History` (no suggestion fetch, no network). The top result becomes the default suggestion, the next 6 are listed. Rows without a URL are dropped; titles and URLs are XML-escaped. Answers to an older input are ignored.
+- `onInputEntered`: a picked suggestion (its `content` is the URL) opens that result; typed text re-runs the query and opens the top result; nothing found → `suggestionService.directSearch` with the first engine. Tab results switch to the tab; others open with the disposition (`currentTab` / `newForegroundTab` → `foreground` / `newBackgroundTab` → `background`). Selections from the address bar are not recorded in the usage history.
 
 ## Help (shortcut list)
 
@@ -83,6 +90,9 @@ Current persisted keys (`chrome.storage.sync`, `SyncStorageKey` in `src/services
 | `searchEngines`        | `SearchEngineValue[]` |
 | `suggestionsEnabled`   | `boolean`             |
 | `emacsBindingsEnabled` | `boolean`             |
+| `searchKeywords`       | `SearchKeywordValue[]` (`{ keyword, name, url }`, #333) |
+
+`searchKeywords`: `undefined` or an invalid value falls back to the defaults (`gh` `yt` `w` `npm` `mdn`); an empty array is kept (the user deleted every keyword). `storageService.setSearchKeywords` validates the list (keyword without spaces and not starting with `>`, unique case-insensitively, name not empty, URL http(s) with `%s`, at most 50). The settings form also rejects the reserved utility words (`UTILITY_NAMES`). When it changes, the background broadcasts `INVALIDATE_CACHE` with kind `Keyword` so an open popup re-runs the local query.
 
 The selection history for ranking is not a setting: it lives in `chrome.storage.local` under `selectionHistory` (never synced) and is owned by the `usage` service.
 

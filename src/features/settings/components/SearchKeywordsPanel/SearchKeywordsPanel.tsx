@@ -26,7 +26,7 @@ export interface SearchKeywordsPanelProps {
 const EMPTY_DRAFT: SearchKeywordDraft = { keyword: "", name: "", url: "" };
 
 const inputClassName =
-  "w-full min-w-0 px-2 py-1 text-sm rounded border border-gray-300 bg-white text-gray-800 placeholder-gray-400 focus:outline-none focus:border-gray-500 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-200 dark:placeholder-gray-500";
+  "min-w-0 px-2 py-1 text-sm rounded border border-gray-300 bg-white text-gray-800 placeholder-gray-400 focus:outline-none focus:border-gray-500 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-200 dark:placeholder-gray-500";
 
 const iconButtonClassName =
   "flex-none p-1 rounded text-gray-500 hover:cursor-pointer hover:bg-gray-300 hover:text-gray-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-500 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200";
@@ -125,7 +125,7 @@ const SearchKeywordsPanel: React.FC<SearchKeywordsPanelProps> = ({
         {t("keywords.hint")}
       </p>
       <ul
-        className="max-h-36 overflow-y-auto"
+        className="max-h-28 overflow-y-auto"
         aria-label={t("settings.keywords")}
       >
         {keywords !== null && list.length === 0 && (
@@ -181,7 +181,7 @@ const SearchKeywordsPanel: React.FC<SearchKeywordsPanelProps> = ({
             autoComplete="off"
           />
           <input
-            className={inputClassName}
+            className={clsx(inputClassName, "flex-1")}
             value={draft.name}
             onChange={update("name")}
             placeholder={t("keywords.namePlaceholder")}
@@ -190,7 +190,7 @@ const SearchKeywordsPanel: React.FC<SearchKeywordsPanelProps> = ({
           />
         </div>
         <input
-          className={clsx(inputClassName, "font-mono text-xs")}
+          className={clsx(inputClassName, "w-full font-mono text-xs")}
           value={draft.url}
           onChange={update("url")}
           placeholder={t("keywords.urlPlaceholder")}
