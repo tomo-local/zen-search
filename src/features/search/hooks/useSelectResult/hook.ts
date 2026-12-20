@@ -13,7 +13,7 @@ import {
 } from "@/services/result/types";
 import { runtimeService } from "@/services/runtime";
 import type { OpenDisposition } from "@/services/tab/types";
-import { planSelect, planUsageRecord } from "./helper";
+import { planSelect, planUsageRecord, shouldCloseView } from "./helper";
 
 /** 「コピーしました」を見せてから閉じるまでの時間（ミリ秒） */
 export const COPIED_NOTICE_MS = 700;
@@ -21,6 +21,8 @@ export const COPIED_NOTICE_MS = 700;
 export interface UseSelectResultParams {
   /** ポップアップ・サイドパネルを閉じる */
   onClose: () => void;
+  /** 結果を選んでも閉じない（サイドパネル） */
+  keepOpen?: boolean;
 }
 
 /**
@@ -28,7 +30,10 @@ export interface UseSelectResultParams {
  * @param params パラメータ
  * @returns 選択のハンドラーと、コピーし終えたかどうか
  */
-export default function useSelectResult({ onClose }: UseSelectResultParams) {
+export default function useSelectResult({
+  onClose,
+  keepOpen = false,
+}: UseSelectResultParams) {
   const { updateTab, createTab, restoreSession } = useControlTab();
   const [copied, setCopied] = useState(false);
   // コピー中・コピー後に続けて選ばれても、もう一度コピーしたり閉じたりしない
@@ -45,6 +50,10 @@ export default function useSelectResult({ onClose }: UseSelectResultParams) {
   const handleSelect = useCallback(
     (result: Result<Kind>, disposition: OpenDisposition = "foreground") => {
       if (copyingRef.current) return;
+      // サイドパネルは結果を選んでも閉じない（続けて使えるように開いたままにする）
+      const closeView = (planned = true) => {
+        if (shouldCloseView(keepOpen, planned)) onClose();
+      };
       const plan = planSelect(result.type, disposition);
 
       // よく選ぶ結果を上に並べるために、端末の中に記録する（閉じる前に送る）
@@ -53,7 +62,7 @@ export default function useSelectResult({ onClose }: UseSelectResultParams) {
 
       if (plan.action === "switchTab") {
         if (!isTabResult(result)) return;
-        onClose();
+        closeView();
         const { id: tabId, windowId } = result.data;
         updateTab(tabId, windowId);
         return;
@@ -61,7 +70,7 @@ export default function useSelectResult({ onClose }: UseSelectResultParams) {
 
       if (plan.action === "restoreSession") {
         if (!isSessionResult(result)) return;
-        onClose();
+        closeView();
         restoreSession(result.data.sessionId);
         return;
       }
@@ -74,22 +83,30 @@ export default function useSelectResult({ onClose }: UseSelectResultParams) {
           .writeText(String(result.data.result))
           .then(() => {
             setCopied(true);
-            timerRef.current = setTimeout(onClose, COPIED_NOTICE_MS);
+            timerRef.current = setTimeout(() => {
+              if (shouldCloseView(keepOpen, true)) {
+                onClose();
+                return;
+              }
+              // 開いたままのときは「コピーしました」を消し、続けて選べるようにする
+              setCopied(false);
+              copyingRef.current = false;
+            }, COPIED_NOTICE_MS);
           })
           .catch((error) => {
             // コピーできなかったときは、今まで通り式を検索するページを開く
             console.error("Failed to copy calculation result:", error);
             copyingRef.current = false;
-            onClose();
+            closeView();
             createTab(result.url);
           });
         return;
       }
 
-      if (plan.closeView) onClose();
+      closeView(plan.closeView);
       createTab(result.url, plan.disposition);
     },
-    [onClose, updateTab, createTab, restoreSession],
+    [onClose, keepOpen, updateTab, createTab, restoreSession],
   );
 
   return { handleSelect, copied };
