@@ -176,10 +176,23 @@ describe("buildShortcutHelp", () => {
       "Cmd+↑",
     );
     expect(
+      // Shift+↑ (selecting tabs) is fine everywhere; only Cmd/Ctrl/Meta+arrow is Mac only
       allKeys({ isMac: false, emacsBindingsEnabled: false }).some((key) =>
-        key.includes("↑", 1),
+        /^(Cmd|Ctrl|Meta)\+↑/.test(key),
       ),
     ).toBe(false);
+  });
+
+  it("lists the tab action, selection and copy keys with the platform modifier", () => {
+    const mac = allKeys({ isMac: true, emacsBindingsEnabled: false });
+    const other = allKeys({ isMac: false, emacsBindingsEnabled: false });
+
+    expect(mac).toEqual(
+      expect.arrayContaining(["Cmd+K", "Cmd+C", "Cmd+Shift+C", "Shift+↓"]),
+    );
+    expect(other).toEqual(
+      expect.arrayContaining(["Ctrl+K", "Ctrl+C", "Ctrl+Shift+C", "Shift+↓"]),
+    );
   });
 
   it("does not list keys that do nothing", () => {

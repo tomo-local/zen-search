@@ -19,6 +19,7 @@ import {
   type Command,
   type CommandServiceDependencies,
   OPEN_SETTINGS_COMMAND_ID,
+  TAB_COMMAND_IDS,
 } from "./types";
 
 /** 拡張のキーボードショートカットの設定ページ */
@@ -54,6 +55,95 @@ const isBookmarked = async (
   url: string,
 ): Promise<boolean> =>
   (await deps.bookmarkService.findByUrl({ url })).length > 0;
+
+/**
+ * 選んだタブへの操作（操作の一覧 #329）。target: "tabs" なので `>` の一覧には出ない。
+ * 行は UI が作る（useTabActionMenu）ので、名前の翻訳キーもそちらと合わせる
+ */
+const TAB_COMMANDS: readonly Command[] = [
+  {
+    id: TAB_COMMAND_IDS.pin,
+    labelKey: "commands.pinTab",
+    target: "tabs",
+    run: (deps, { tabIds }) =>
+      deps.tabService.setPinned({ tabIds, pinned: true }),
+  },
+  {
+    id: TAB_COMMAND_IDS.unpin,
+    labelKey: "commands.unpinTab",
+    target: "tabs",
+    run: (deps, { tabIds }) =>
+      deps.tabService.setPinned({ tabIds, pinned: false }),
+  },
+  {
+    id: TAB_COMMAND_IDS.mute,
+    labelKey: "commands.muteTab",
+    target: "tabs",
+    run: (deps, { tabIds }) =>
+      deps.tabService.setMuted({ tabIds, muted: true }),
+  },
+  {
+    id: TAB_COMMAND_IDS.unmute,
+    labelKey: "commands.unmuteTab",
+    target: "tabs",
+    run: (deps, { tabIds }) =>
+      deps.tabService.setMuted({ tabIds, muted: false }),
+  },
+  {
+    id: TAB_COMMAND_IDS.duplicate,
+    labelKey: "commands.duplicateTab",
+    target: "tabs",
+    run: (deps, { tabIds }) => deps.tabService.duplicate({ tabIds }),
+  },
+  {
+    id: TAB_COMMAND_IDS.reload,
+    labelKey: "commands.reloadTab",
+    target: "tabs",
+    run: (deps, { tabIds }) => deps.tabService.reload({ tabIds }),
+  },
+  {
+    id: TAB_COMMAND_IDS.moveToNewWindow,
+    labelKey: "commands.moveTabToNewWindow",
+    target: "tabs",
+    run: async (deps, { tabIds }) => {
+      // 一つ目のタブで新しいウィンドウを作り、残りを後ろに並べる。
+      // シークレットと通常のタブは同じウィンドウに入れられないので、混ざると move が失敗する
+      const [first, ...rest] = tabIds;
+      if (first === undefined) throw new Error("No tabs given");
+      const windowId = await deps.tabService.createWindowWithTab({
+        tabId: first,
+      });
+      await deps.tabService.move({ tabIds: rest, windowId, index: -1 });
+    },
+  },
+  {
+    id: TAB_COMMAND_IDS.bookmark,
+    labelKey: "commands.bookmarkTab",
+    target: "tabs",
+    run: async (deps, { tabIds }) => {
+      const { windows } = await deps.tabService.getWindows();
+      const byId = new Map(
+        windows.flatMap((w) => w.tabs).map((tab) => [tab.id, tab]),
+      );
+      const pages = tabIds.flatMap((id) => {
+        const tab = byId.get(id);
+        return tab?.url ? [{ url: tab.url, title: tab.title || tab.url }] : [];
+      });
+      if (pages.length === 0) throw new Error("No tabs to bookmark");
+      // 並びを保つため一つずつ足す。すでにブックマークしたページは足さない
+      for (const page of pages) {
+        if (await isBookmarked(deps, page.url)) continue;
+        await deps.bookmarkService.add(page);
+      }
+    },
+  },
+  {
+    id: TAB_COMMAND_IDS.close,
+    labelKey: "commands.closeTab",
+    target: "tabs",
+    run: (deps, { tabIds }) => deps.tabService.removeMany({ tabIds }),
+  },
+];
 
 export const COMMANDS: readonly Command[] = [
   closeTabsCommand(
@@ -139,4 +229,5 @@ export const COMMANDS: readonly Command[] = [
     labelKey: "commands.openShortcutSettings",
     run: (deps) => deps.tabService.create({ url: SHORTCUT_SETTINGS_URL }),
   },
+  ...TAB_COMMANDS,
 ];

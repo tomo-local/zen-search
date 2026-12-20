@@ -165,6 +165,64 @@ const moveTabs = async ({
   }
 };
 
+/**
+ * 複数のタブへの操作の共通の形。空の対象は失敗にする（何もせずに成功を返さない）
+ * @param name - ログ・エラーに出す操作の名前
+ * @param run - 対象のタブの id を受け取って実行する
+ */
+const forTabs =
+  <R extends Type.TabIdsRequest>(
+    name: string,
+    run: (request: R) => Promise<void>,
+  ) =>
+  async (request: R): Promise<void> => {
+    const { tabIds } = request;
+    try {
+      if (tabIds.length === 0) throw new Error("No tabs given");
+      logger.info(`${name}: ${tabIds.length} tabs`, { payload: { tabIds } });
+      await run(request);
+    } catch (error) {
+      logger.error(`Failed to ${name}:`, error, { payload: { tabIds } });
+      throw new TabServiceError(`Failed to ${name}`, toError(error));
+    }
+  };
+
+const setPinned = forTabs<Type.SetPinnedRequest>(
+  "set pinned",
+  async ({ tabIds, pinned }) => {
+    await Promise.all(tabIds.map((id) => chrome.tabs.update(id, { pinned })));
+  },
+);
+
+const setMuted = forTabs<Type.SetMutedRequest>(
+  "set muted",
+  async ({ tabIds, muted }) => {
+    await Promise.all(tabIds.map((id) => chrome.tabs.update(id, { muted })));
+  },
+);
+
+const duplicate = forTabs("duplicate tabs", async ({ tabIds }) => {
+  // 複製したタブが元の並びになるよう、一つずつ順に複製する
+  for (const id of tabIds) await chrome.tabs.duplicate(id);
+});
+
+const reload = forTabs("reload tabs", async ({ tabIds }) => {
+  await Promise.all(tabIds.map((id) => chrome.tabs.reload(id)));
+});
+
+const createWindowWithTab = async ({
+  tabId,
+}: Type.CreateWindowWithTabRequest): Promise<number> => {
+  try {
+    const window = await chrome.windows.create({ tabId, focused: true });
+    if (window?.id === undefined) throw new Error("No window was created");
+    return window.id;
+  } catch (error) {
+    logger.error("Failed to create window:", error, { payload: { tabId } });
+    throw new TabServiceError("Failed to create window", toError(error));
+  }
+};
+
 // サービスファクトリー（依存性注入対応）
 const createTabService = (): TabService => ({
   query: queryTabs,
@@ -174,6 +232,11 @@ const createTabService = (): TabService => ({
   getWindows,
   removeMany: removeTabs,
   move: moveTabs,
+  setPinned,
+  setMuted,
+  duplicate,
+  reload,
+  createWindowWithTab,
 });
 
 // デフォルトサービスインスタンス

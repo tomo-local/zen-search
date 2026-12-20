@@ -1,4 +1,8 @@
 import ArrowLongRightIcon from "@heroicons/react/16/solid/ArrowLongRightIcon";
+import CheckCircleIcon from "@heroicons/react/16/solid/CheckCircleIcon";
+import MapPinIcon from "@heroicons/react/16/solid/MapPinIcon";
+import SpeakerWaveIcon from "@heroicons/react/16/solid/SpeakerWaveIcon";
+import SpeakerXMarkIcon from "@heroicons/react/16/solid/SpeakerXMarkIcon";
 import WindowIcon from "@heroicons/react/16/solid/WindowIcon";
 import XMarkIcon from "@heroicons/react/16/solid/XMarkIcon";
 import clsx from "clsx";
@@ -18,7 +22,8 @@ const CLOSE_TAB_KEY_SHORTCUT = "Shift+Delete";
 type TabData = Pick<
   Tab["data"],
   "id" | "title" | "url" | "favIconUrl" | "windowNumber"
->;
+> &
+  Partial<Pick<Tab["data"], "pinned" | "audible" | "mutedInfo">>;
 
 export type TabItemProps = Pick<
   ButtonItemProps,
@@ -27,6 +32,8 @@ export type TabItemProps = Pick<
   item: {
     data: TabData;
   };
+  /** Shift+↑/↓ で選んだタブの行か（印を付ける） */
+  marked?: boolean;
   /** タブを閉じる。渡されたときだけ × ボタンを出す */
   onCloseTab?: () => void;
   /**
@@ -42,6 +49,7 @@ const TabItem: React.FC<TabItemProps> = ({
   onClick,
   onMiddleClick,
   selected,
+  marked = false,
   onCloseTab,
   closeTabHintId,
 }) => {
@@ -71,9 +79,47 @@ const TabItem: React.FC<TabItemProps> = ({
     [item.data.favIconUrl],
   );
 
+  const muted = item.data.mutedInfo?.muted === true;
+  const audible = item.data.audible === true;
+  // 固定・ミュート・音を出している状態の印（読み上げでは文字で伝える）
+  const StateIcons = useMemo(() => {
+    const icons: { key: string; label: string; Icon: typeof MapPinIcon }[] = [];
+    if (item.data.pinned)
+      icons.push({
+        key: "pinned",
+        label: t("tabState.pinned"),
+        Icon: MapPinIcon,
+      });
+    if (muted)
+      icons.push({
+        key: "muted",
+        label: t("tabState.muted"),
+        Icon: SpeakerXMarkIcon,
+      });
+    else if (audible)
+      icons.push({
+        key: "audible",
+        label: t("tabState.audible"),
+        Icon: SpeakerWaveIcon,
+      });
+    if (icons.length === 0) return null;
+    return (
+      <span className="flex flex-none items-center gap-1 opacity-70">
+        {icons.map(({ key, label, Icon }) => (
+          <span key={key} title={label} className="flex items-center">
+            <Icon className="size-3.5" aria-hidden="true" />
+            <span className="sr-only">{label}</span>
+          </span>
+        ))}
+      </span>
+    );
+  }, [item.data.pinned, muted, audible, t]);
+
   const RightContent = useMemo(
     () => (
       <div className="flex items-center gap-1.5">
+        {/* 固定・ミュート・音の印は、ウィンドウの番号の隣に並べる */}
+        {StateIcons}
         {/* ウィンドウが2つ以上あるときだけ、どのウィンドウのタブかを出す */}
         {item.data.windowNumber !== undefined && (
           <span className="shrink-0 whitespace-nowrap text-xs opacity-70">
@@ -93,7 +139,7 @@ const TabItem: React.FC<TabItemProps> = ({
         </SquareIcon>
       </div>
     ),
-    [item.data.windowNumber, selected, t],
+    [item.data.windowNumber, StateIcons, selected, t],
   );
 
   const CloseButton = useMemo(
@@ -129,6 +175,8 @@ const TabItem: React.FC<TabItemProps> = ({
         defaultClassName.bg,
         defaultClassName.border,
         defaultClassName.hover,
+        // 複数選択で選んだ行は枠で示す（カーソルの行の色とは別）
+        marked && "ring-2 ring-inset ring-sky-500 dark:ring-sky-400",
       )}
       onClick={onClick}
       onMiddleClick={onMiddleClick}
@@ -140,7 +188,16 @@ const TabItem: React.FC<TabItemProps> = ({
       RightContent={RightContent}
       Accessory={CloseButton}
     >
-      <div className="min-w-0 w-full">
+      <div className="flex items-center min-w-0 w-full gap-1.5">
+        {marked && (
+          <span className="flex flex-none items-center">
+            <CheckCircleIcon
+              className="size-4 text-sky-500 dark:text-sky-400"
+              aria-hidden="true"
+            />
+            <span className="sr-only">{t("tabState.marked")}</span>
+          </span>
+        )}
         <div className="text-sm truncate whitespace-nowrap">
           {item.data.title}
         </div>

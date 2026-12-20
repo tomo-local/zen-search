@@ -3,7 +3,7 @@ import FunnelIcon from "@heroicons/react/16/solid/FunnelIcon";
 import MagnifyingGlassIcon from "@heroicons/react/16/solid/MagnifyingGlassIcon";
 import clsx from "clsx";
 import type React from "react";
-import { useCallback, useId, useMemo, useRef } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef } from "react";
 import Badge from "@/features/search/components/Badge/Badge";
 import HelpButton from "@/features/search/components/HelpButton/HelpButton";
 import ResultFooter from "@/features/search/components/ResultFooter/ResultFooter";
@@ -18,17 +18,30 @@ import SquareBadge from "@/features/search/components/SquareBadge/SquareBadge";
 import useControlTab from "@/features/search/hooks/useControlTab";
 import useSearch from "@/features/search/hooks/useSearch";
 import useSearchKeyboard from "@/features/search/hooks/useSearchKeyboard";
-import { isListNavigationKey } from "@/features/search/hooks/useSearchKeyboard/helper";
+import {
+  isCloseTabKey,
+  isListNavigationKey,
+} from "@/features/search/hooks/useSearchKeyboard/helper";
 import useSearchResults from "@/features/search/hooks/useSearchResults";
 import useSearchShortcut from "@/features/search/hooks/useSearchShortcut";
 import { buildShortcutHelp } from "@/features/search/hooks/useSearchShortcut/helper";
 import useSelectResult from "@/features/search/hooks/useSelectResult";
+import useTabActionMenu, {
+  copyFormatOf,
+  copyTextOf,
+  isActionMenuKey,
+} from "@/features/search/hooks/useTabActionMenu";
+import useTabSelection, {
+  indexAfterRemovingRows,
+  selectionStepOf,
+} from "@/features/search/hooks/useTabSelection";
 import useEmacsBindingsEnabled from "@/features/settings/hooks/useEmacsBindingsEnabled";
 import useSearchEngines from "@/features/settings/hooks/useSearchEngines";
 import useSearchKeywords from "@/features/settings/hooks/useSearchKeywords";
 import useSuggestionsEnabled from "@/features/settings/hooks/useSuggestionsEnabled";
 import { parseQueryIntent } from "@/services/action/intent";
-import type { Result } from "@/services/result/types";
+import { isTabResult, type Kind, type Result } from "@/services/result/types";
+import type { OpenDisposition } from "@/services/tab/types";
 import Layout, {
   commonClassName as layoutClassName,
 } from "@/shared/components/Layout/Layout";
@@ -113,19 +126,13 @@ export default function SearchApp({
     [platform, emacsBindingsEnabled, t],
   );
 
-  // ヘルプ表示中の Escape はヘルプだけ閉じる（閉じるのは useSearchShortcut の window の監視）
-  const handleEscapeKey = useCallback(() => {
-    if (showHelp) return;
-    onClose();
-  }, [showHelp, onClose]);
-
   // `>` の「設定を開く」は、フッターの設定ボタンを押してメニューを開く
   const settingsButtonRef = useRef<HTMLButtonElement>(null);
   const openSettings = useCallback(() => {
     settingsButtonRef.current?.click();
   }, []);
 
-  const { handleSelect, copied } = useSelectResult({
+  const { handleSelect, copyText, copied } = useSelectResult({
     onClose,
     keepOpen: variant === "sidepanel",
     onOpenSettings: openSettings,
@@ -134,6 +141,14 @@ export default function SearchApp({
   // `>` だけを打ったときは、コマンドの一覧であることと使い方を右に出す
   const intent = useMemo(() => parseQueryIntent(query), [query]);
   const showCommandHint = intent.kind === "command" && intent.query === "";
+
+  // 複数のタブの選択（Shift+↑/↓ #331）と、選んだタブへの操作の一覧（Cmd/Ctrl+K #329）
+  const tabSelection = useTabSelection(results);
+  const actionMenu = useTabActionMenu(results);
+  // 操作の一覧を開いている間は、結果の代わりに操作の行を出す
+  const displayed: Result<Kind>[] = actionMenu.isOpen
+    ? actionMenu.rows
+    : results;
 
   const handleTab = useCallback(() => {
     if (!suggestion) return;
@@ -157,6 +172,27 @@ export default function SearchApp({
     [removeTabResult, removeTab],
   );
 
+  // Escape は、ヘルプ → 操作の一覧 → タブの選択 → ポップアップの順に閉じる。
+  // 一覧を閉じるときに選択位置を戻すため、useSearchKeyboard より後で決めた処理を参照で呼ぶ
+  const escapeRef = useRef<() => void>(() => {});
+  const handleEscapeKey = useCallback(() => escapeRef.current(), []);
+  const setSelectedIndexRef = useRef<(index: number) => void>(() => {});
+
+  // 操作の一覧の行を選んだら、実行してから結果に戻る（ポップアップは今まで通り閉じる）
+  const { close: closeMenu, isOpen: menuOpen } = actionMenu;
+  const { clear: clearTabSelection } = tabSelection;
+  const handleSelectDisplayed = useCallback(
+    (result: Result<Kind>, disposition: OpenDisposition) => {
+      handleSelect(result, disposition);
+      if (!menuOpen) return;
+      // サイドパネルは開いたままなので、一覧を開く前の行に戻す
+      const returnIndex = closeMenu();
+      if (returnIndex !== null) setSelectedIndexRef.current(returnIndex);
+      clearTabSelection();
+    },
+    [handleSelect, menuOpen, closeMenu, clearTabSelection],
+  );
+
   const {
     selectedIndex,
     listRef,
@@ -169,21 +205,194 @@ export default function SearchApp({
     handleCloseTabKey,
     handleCloseTab: handleCloseTabFromList,
     handleEscapeKey: handleEscape,
+    setSelectedIndex,
   } = useSearchKeyboard(
     {
-      results,
+      results: displayed,
       isComposing,
-      onSelect: handleSelect,
-      onTab: handleTab,
+      onSelect: handleSelectDisplayed,
+      // 操作の一覧では、種類の切り替え・再試行はしない
+      onTab: menuOpen ? undefined : handleTab,
       onBackspace: handleBackspace,
-      onCloseTab: handleCloseTab,
+      onCloseTab: menuOpen ? undefined : handleCloseTab,
       onEscape: handleEscapeKey,
-      onRetry: handleRetry,
+      onRetry: menuOpen ? undefined : handleRetry,
     },
     {
       enableVimBindings: false,
       enableEmacsBindings: emacsBindingsEnabled,
     },
+  );
+
+  setSelectedIndexRef.current = setSelectedIndex;
+  // ヘルプ表示中の Escape はヘルプだけ閉じる（閉じるのは useSearchShortcut の window の監視）
+  escapeRef.current = () => {
+    if (showHelp) return;
+    const returnIndex = closeMenu();
+    if (returnIndex !== null) {
+      setSelectedIndex(returnIndex);
+      return;
+    }
+    if (tabSelection.selectedTabs.length > 0) {
+      clearTabSelection();
+      return;
+    }
+    onClose();
+  };
+
+  // 検索語・種類が変わったら、タブの選択を外し、操作の一覧を閉じる
+  // biome-ignore lint/correctness/useExhaustiveDependencies: query と type が変わったときだけ動かす
+  useEffect(() => {
+    clearTabSelection();
+    closeMenu();
+  }, [query, type]);
+
+  /** 操作の一覧を開く（選んだタブがあればそのすべて、なければカーソルのタブ） */
+  const openActionMenu = useCallback((): boolean => {
+    const cursor = results[selectedIndex];
+    const targets =
+      tabSelection.selectedTabs.length > 0
+        ? tabSelection.selectedTabs
+        : cursor && isTabResult(cursor)
+          ? [cursor]
+          : [];
+    if (targets.length === 0) return false;
+    actionMenu.open(
+      targets.map((tab) => tab.data.id),
+      selectedIndex,
+    );
+    setSelectedIndex(0);
+    return true;
+  }, [
+    results,
+    selectedIndex,
+    tabSelection.selectedTabs,
+    actionMenu,
+    setSelectedIndex,
+  ]);
+
+  // Cmd/Ctrl+K（操作の一覧）・Cmd/Ctrl+C（URL）・Cmd/Ctrl+Shift+C（Markdown のリンク）
+  const handleSelectionKey = useCallback(
+    (e: React.KeyboardEvent<HTMLInputElement>) => {
+      if (showHelp || isComposing || e.nativeEvent.isComposing) return;
+      const isMac = platform === "mac";
+
+      // Cmd/Ctrl+K はブラウザのアドレスバーへの移動などに取られないよう、何もしないときも止める
+      if (isActionMenuKey(e, isMac)) {
+        e.preventDefault();
+        if (e.repeat) return;
+        if (menuOpen) {
+          const returnIndex = closeMenu();
+          if (returnIndex !== null) setSelectedIndex(returnIndex);
+          return;
+        }
+        openActionMenu();
+        return;
+      }
+
+      const format = copyFormatOf(e, isMac);
+      if (!format) return;
+      // Cmd/Ctrl+C は、検索欄で文字を選んでいるときはふつうのコピーに任せる
+      const input = e.currentTarget;
+      if (format === "url" && input.selectionStart !== input.selectionEnd) {
+        return;
+      }
+      // ここから先はコピーのキーとして扱う（Cmd/Ctrl+Shift+C が開発者ツールを開かないように止める）
+      e.preventDefault();
+      if (menuOpen) return;
+      const cursor = results[selectedIndex];
+      const pages =
+        tabSelection.selectedTabs.length > 0
+          ? tabSelection.selectedTabs
+          : cursor
+            ? [cursor]
+            : [];
+      const text = copyTextOf(pages, format);
+      if (text === null) return;
+      // ユーザーの操作の中で（await より前に）コピーする
+      copyText(text);
+    },
+    [
+      showHelp,
+      isComposing,
+      platform,
+      menuOpen,
+      closeMenu,
+      setSelectedIndex,
+      openActionMenu,
+      results,
+      selectedIndex,
+      tabSelection.selectedTabs,
+      copyText,
+    ],
+  );
+
+  // ↑/↓。Shift 付きはタブを選ぶ範囲を広げる。Shift なしは範囲の始まりを外してふつうに動かす
+  const { extend: extendTabSelection, release: releaseTabAnchor } =
+    tabSelection;
+  const handleArrowKey = useCallback(
+    (e: React.KeyboardEvent) => {
+      const step = selectionStepOf(e);
+      if (step === null) {
+        releaseTabAnchor();
+        handleNavigationKey(e);
+        return;
+      }
+      e.preventDefault();
+      // 操作の一覧の中・IME の変換中では選ばない
+      if (menuOpen || isComposing || e.nativeEvent.isComposing) return;
+      setSelectedIndex(extendTabSelection(selectedIndex, step));
+    },
+    [
+      releaseTabAnchor,
+      handleNavigationKey,
+      menuOpen,
+      isComposing,
+      extendTabSelection,
+      selectedIndex,
+      setSelectedIndex,
+    ],
+  );
+
+  // Shift+Delete。タブを複数選んでいれば、選んだすべてを閉じる
+  const handleDeleteKey = useCallback(
+    (e: React.KeyboardEvent) => {
+      if (menuOpen) return;
+      const selected = tabSelection.selectedTabs;
+      if (selected.length === 0 || !isCloseTabKey(e) || isComposing) {
+        handleCloseTabKey(e);
+        return;
+      }
+      e.preventDefault();
+      const ids = new Set(selected.map((tab) => tab.data.id));
+      const removedIndices = results.flatMap((r, i) =>
+        isTabResult(r) && ids.has(r.data.id) ? [i] : [],
+      );
+      setSelectedIndex(
+        indexAfterRemovingRows(
+          selectedIndex,
+          removedIndices,
+          results.length - removedIndices.length,
+        ),
+      );
+      for (const id of ids) {
+        removeTabResult(id);
+        removeTab(id);
+      }
+      clearTabSelection();
+    },
+    [
+      menuOpen,
+      tabSelection.selectedTabs,
+      isComposing,
+      handleCloseTabKey,
+      results,
+      selectedIndex,
+      setSelectedIndex,
+      removeTabResult,
+      removeTab,
+      clearTabSelection,
+    ],
   );
 
   const handleShortcutKey = useCallback(
@@ -198,12 +407,23 @@ export default function SearchApp({
 
   // 矢印キー以外で一覧の選択を動かすキー（PageUp/PageDown・Ctrl+N/P）を回す
   const handleOtherKey = useCallback(
-    (e: React.KeyboardEvent) => {
+    (e: React.KeyboardEvent<HTMLInputElement>) => {
       handleShortcutKey(e);
       if (e.defaultPrevented) return;
-      if (!showHelp && isListNavigationKey(e)) handleNavigationKey(e);
+      handleSelectionKey(e);
+      if (e.defaultPrevented) return;
+      if (!showHelp && isListNavigationKey(e)) {
+        releaseTabAnchor();
+        handleNavigationKey(e);
+      }
     },
-    [handleShortcutKey, handleNavigationKey, showHelp],
+    [
+      handleShortcutKey,
+      handleSelectionKey,
+      handleNavigationKey,
+      releaseTabAnchor,
+      showHelp,
+    ],
   );
 
   // ヘルプ表示中は、隠れた一覧を動かしたり開いたりしない
@@ -224,8 +444,8 @@ export default function SearchApp({
   // スクリーンリーダー向けに、入力欄（combobox）と結果（listbox）を結ぶ
   const listboxId = useId();
   // エラーの行を出している間は listbox ではないので、閉じている扱いにする
-  const listboxExpanded = results.length > 0 && !resultsError;
-  const activeResult = results[selectedIndex];
+  const listboxExpanded = displayed.length > 0 && (menuOpen || !resultsError);
+  const activeResult = displayed[selectedIndex];
   const activeDescendantId = activeResult
     ? resultOptionId(activeResult.id)
     : undefined;
@@ -301,12 +521,12 @@ export default function SearchApp({
           onKeyDown={handleOtherKey}
           onCompositionStart={() => setIsComposing(true)}
           onCompositionEnd={() => setIsComposing(false)}
-          onArrowUpDownKeyDown={whenListVisible(handleNavigationKey)}
+          onArrowUpDownKeyDown={whenListVisible(handleArrowKey)}
           onEnterKeyDown={whenListVisible(handleEnter)}
           onTabKeyDown={whenListVisible(handleTab_)}
           onEscapeKeyDown={handleEscape}
           onBackspaceKeyDown={handleBackspace_}
-          onDeleteKeyDown={whenListVisible(handleCloseTabKey)}
+          onDeleteKeyDown={whenListVisible(handleDeleteKey)}
         />
         <div className="border-t border-gray-700 border-solid" />
         {showHelp && (
@@ -321,13 +541,16 @@ export default function SearchApp({
         <ResultList
           ref={listRef}
           id={listboxId}
-          label={t("ui.resultsLabel")}
-          items={results}
+          label={menuOpen ? t("ui.tabActionsLabel") : t("ui.resultsLabel")}
+          items={displayed}
+          markedTabIds={menuOpen ? undefined : tabSelection.markedIds}
           onClick={handleResultClick}
           onCloseTab={handleCloseTabFromList}
           closeTabHint={t("accessibility.closeTabHint")}
           selectedIndex={selectedIndex}
-          errorMessage={resultsError ? t(resultsError.messageKey) : undefined}
+          errorMessage={
+            resultsError && !menuOpen ? t(resultsError.messageKey) : undefined
+          }
           onRetry={handleRetry}
           className={
             showHelp
@@ -340,7 +563,12 @@ export default function SearchApp({
         />
         <div className="border-t border-gray-700 border-solid" />
         <ResultFooter
-          count={results.length}
+          count={displayed.length}
+          selectedCount={
+            menuOpen
+              ? actionMenu.targets.length
+              : tabSelection.selectedTabs.length
+          }
           loading={resultsLoading}
           notice={copied ? t("ui.copied") : undefined}
           settingsButtonRef={settingsButtonRef}

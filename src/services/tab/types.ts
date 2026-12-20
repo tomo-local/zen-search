@@ -94,3 +94,23 @@ export interface MoveTabsRequest {
   /** 移す先の位置。-1 で末尾 */
   index: number;
 }
+
+/** 選んだタブへの操作の対象（操作の一覧 #329・複数選択 #331） */
+export interface SetPinnedRequest {
+  tabIds: number[];
+  pinned: boolean;
+}
+
+export interface SetMutedRequest {
+  tabIds: number[];
+  muted: boolean;
+}
+
+export interface TabIdsRequest {
+  tabIds: number[];
+}
+
+export interface CreateWindowWithTabRequest {
+  /** 新しいウィンドウへ移すタブ */
+  tabId: number;
+}

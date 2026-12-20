@@ -16,4 +16,16 @@ export interface TabService {
   removeMany: (request: Type.RemoveTabsRequest) => Promise<void>;
   /** Moves the specified tabs, in the given order, to the window and index. */
   move: (request: Type.MoveTabsRequest) => Promise<void>;
+  /** Pins or unpins the given tabs. */
+  setPinned: (request: Type.SetPinnedRequest) => Promise<void>;
+  /** Mutes or unmutes the given tabs. */
+  setMuted: (request: Type.SetMutedRequest) => Promise<void>;
+  /** Duplicates the given tabs, one after another in the given order. */
+  duplicate: (request: Type.TabIdsRequest) => Promise<void>;
+  /** Reloads the given tabs. */
+  reload: (request: Type.TabIdsRequest) => Promise<void>;
+  /** Moves the tab into a new focused window and returns the window id. */
+  createWindowWithTab: (
+    request: Type.CreateWindowWithTabRequest,
+  ) => Promise<number>;
 }

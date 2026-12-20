@@ -34,7 +34,11 @@ export const createCommandService = (
   deps: Type.CommandServiceDependencies,
   commands: readonly Type.Command[] = COMMANDS,
 ): CommandService => ({
-  list: () => commands.map(({ id, labelKey }) => ({ id, labelKey })),
+  // 選んだタブへの操作（target: "tabs"）は対象が要るので、`>` の一覧には出さない
+  list: () =>
+    commands
+      .filter((c) => c.target !== "tabs")
+      .map(({ id, labelKey }) => ({ id, labelKey })),
   search: async ({ query }: Type.SearchCommandsRequest) => {
     // 一覧を作る間はウィンドウを一度だけ読む（数を出すコマンドが同じものを使う）
     const listDeps: Type.CommandServiceDependencies = {
@@ -45,14 +49,19 @@ export const createCommandService = (
       },
     };
     const rows = await Promise.all(
-      commands.map(async (command) => ({
-        id: command.id,
-        label: await labelOf(command, listDeps),
-      })),
+      commands
+        .filter((command) => command.target !== "tabs")
+        .map(async (command) => ({
+          id: command.id,
+          label: await labelOf(command, listDeps),
+        })),
     );
     return filterCommandRows(rows, query);
   },
-  run: async ({ commandId }: Type.RunCommandRequest): Promise<void> => {
+  run: async ({
+    commandId,
+    tabIds = [],
+  }: Type.RunCommandRequest): Promise<void> => {
     const command = findCommand(commands, commandId);
     if (!command) {
       throw new CommandServiceError(`Unknown command: ${commandId}`);
@@ -60,8 +69,11 @@ export const createCommandService = (
     if (!command.run) {
       throw new CommandServiceError(`Command runs in the UI: ${commandId}`);
     }
+    if (command.target === "tabs" && tabIds.length === 0) {
+      throw new CommandServiceError(`No tabs given: ${commandId}`);
+    }
     try {
-      await command.run(deps);
+      await command.run(deps, { tabIds });
     } catch (error) {
       logger.error("Failed to run command:", error);
       throw new CommandServiceError(

@@ -58,6 +58,8 @@ export interface ActionCommandData {
   commandId: string;
   /** 行に出す名前（翻訳済み） */
   label: string;
+  /** 対象のタブ（選んだタブへの操作の一覧 #329 の行だけ） */
+  tabIds?: number[];
 }
 
 export interface ActionCopyData {

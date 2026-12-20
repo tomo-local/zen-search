@@ -20,6 +20,8 @@ export interface ResultListProps {
   /** listbox のラベル（スクリーンリーダー向け） */
   label?: string;
   selectedIndex?: number;
+  /** Shift+↑/↓ で選んだタブの id（行に印を付ける） */
+  markedTabIds?: ReadonlySet<number>;
   /** 行のクリック・中クリック。開き方は呼び出し元がイベントの修飾キーから決める */
   onClick?: (item: Result<Kind>, event: React.MouseEvent) => void;
   /** タブ行の × ボタンが押されたとき */
@@ -48,6 +50,7 @@ const ResultList = React.forwardRef<HTMLUListElement, ResultListProps>(
       onCloseTab,
       closeTabHint,
       selectedIndex,
+      markedTabIds,
       errorMessage,
       onRetry,
       className,
@@ -91,6 +94,9 @@ const ResultList = React.forwardRef<HTMLUListElement, ResultListProps>(
                 onClick={(event) => onClick?.(item, event)}
                 onMiddleClick={(event) => onClick?.(item, event)}
                 selected={index === selectedIndex}
+                marked={
+                  isTabResult(item) && markedTabIds?.has(item.data.id) === true
+                }
                 onCloseTab={
                   onCloseTab && isTabResult(item)
                     ? () => onCloseTab(item, index)

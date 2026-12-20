@@ -13,7 +13,9 @@
     "copied": "コピーしました",
     "retryHint": "Enter で再試行",
     "commandHint": "コマンド: 続けて打つと絞り込み、Enter で実行",
-    "siteFilter": "$1 の結果だけ"
+    "siteFilter": "$1 の結果だけ",
+    "selected": "$1 件選択中",
+    "tabActionsLabel": "選んだタブへの操作"
   },
   "actions": {
     "openTab": "タブを開く",
@@ -39,10 +41,29 @@
     "reopenClosedTab": "最後に閉じたタブを開き直す",
     "bookmarkCurrentPage": "今のページをブックマークする",
     "alreadyBookmarked": "このページはブックマーク済み",
-    "openSettings": "設定を開く"
+    "openSettings": "設定を開く",
+    "pinTab": "固定する",
+    "unpinTab": "固定を外す",
+    "muteTab": "ミュートする",
+    "unmuteTab": "ミュートを外す",
+    "duplicateTab": "複製する",
+    "reloadTab": "再読み込みする",
+    "moveTabToNewWindow": "新しいウィンドウへ移す",
+    "bookmarkTab": "ブックマークする",
+    "closeTab": "閉じる"
+  },
+  "tabActions": {
+    "copyUrl": "URL をコピー",
+    "copyMarkdown": "Markdown のリンクをコピー"
   },
   "searchTypes": {
     "tab": "タブ"
+  },
+  "tabState": {
+    "pinned": "固定",
+    "muted": "ミュート",
+    "audible": "音を出している",
+    "marked": "選択中"
   },
   "session": {
     "windowTabs": {
@@ -90,6 +111,7 @@
       "navigation": "移動",
       "open": "開く",
       "search": "検索",
+      "actions": "選んだ結果",
       "general": "全体"
     },
     "items": {
@@ -103,11 +125,16 @@
       "copyCalculation": "計算の結果で: 値をコピーする",
       "switchType": "右に出ている種類(タブ・閉じたタブ・ウィンドウ など)に切り替える",
       "backToAll": "検索欄が空のとき: すべてに戻す",
-      "closeTab": "選択中のタブを閉じる",
+      "closeTab": "選択中のタブを閉じる(複数選んでいるときは選んだすべて)",
       "commandMode": "最初に打つ: コマンドを出す(重複したタブを閉じる・今のページをブックマーク など)",
       "retrySearch": "検索に失敗したとき: もう一度検索する",
       "toggleHelp": "この一覧を表示 / 隠す",
-      "close": "この一覧を閉じる。次にポップアップを閉じる"
+      "close": "この一覧を閉じる。次にポップアップを閉じる",
+      "actionMenu": "選んだタブへの操作の一覧を出す(固定・ミュート・移動・ブックマーク・コピーなど)",
+      "selectTabs": "複数のタブを選ぶ",
+      "clearSelection": "タブの選択を外す / 操作の一覧から結果に戻る",
+      "copyUrl": "選んだ結果の URL をコピーする(検索欄で文字を選んでいないとき)",
+      "copyMarkdown": "選んだ結果を Markdown のリンク [タイトル](URL) でコピーする"
     }
   },
   "searchEngines": {

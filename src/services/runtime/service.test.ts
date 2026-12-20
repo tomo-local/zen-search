@@ -207,6 +207,21 @@ describe("runtimeService.runCommand", () => {
     });
   });
 
+  it("sends the target tab ids with a tab command", async () => {
+    sendMessage.mockResolvedValue({
+      type: MessageType.RUN_COMMAND,
+      result: true,
+    });
+
+    await runtimeService.runCommand({ commandId: "pin-tab", tabIds: [3, 4] });
+
+    expect(sendMessage).toHaveBeenCalledWith({
+      type: MessageType.RUN_COMMAND,
+      commandId: "pin-tab",
+      tabIds: [3, 4],
+    });
+  });
+
   it("rejects when the background replies with false", async () => {
     sendMessage.mockResolvedValue({
       type: MessageType.RUN_COMMAND,

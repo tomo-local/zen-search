@@ -71,7 +71,14 @@ export default defineBackground(() => {
   chrome.tabs.onCreated.addListener(() => broadcastInvalidateCache("Tab"));
   chrome.tabs.onRemoved.addListener(() => broadcastInvalidateCache("Tab"));
   chrome.tabs.onUpdated.addListener((_id, info) => {
-    if (info.status === "complete") broadcastInvalidateCache("Tab");
+    // 固定・ミュート・音の状態はタブの行に印を出すので、変わったら出し直す
+    if (
+      info.status === "complete" ||
+      info.pinned !== undefined ||
+      info.mutedInfo !== undefined ||
+      info.audible !== undefined
+    )
+      broadcastInvalidateCache("Tab");
   });
   // 今のタブ・今のウィンドウが変わると、何も打っていないときの並び（今のタブを除く）と
   // ウィンドウの番号・一覧が変わる（サイドパネルは開いたままなので取り直す）

@@ -81,6 +81,7 @@ Each service in `src/services/` has a single, well-defined responsibility. Follo
 - Sorts results by `lastAccessed` descending (most recent first)
 - Filters by keyword using AND-logic regex matching against title and URL
 - Converts `chrome.tabs.Tab` → `Tab` via `converter.ts`
+- For the tab commands (#329): `setPinned`, `setMuted`, `duplicate`, `reload` (each rejects an empty `tabIds`) and `createWindowWithTab({ tabId })` (returns the new window id; `move-tab-to-new-window` then `move`s the rest there). Bulk close uses `removeMany`
 
 ### bookmark
 
@@ -145,7 +146,8 @@ Each service in `src/services/` has a single, well-defined responsibility. Follo
 
 **Role:** Run commands chosen from the search box (background only).
 
-- The registry is `COMMANDS` in `constants.ts` (`{ id, labelKey, run(deps) }`); `run` gets the injected services (`tab` for now)
+- The registry is `COMMANDS` in `constants.ts` (`{ id, labelKey, status?(deps), target?, run?(deps, { tabIds }) }`); `run` gets the injected services (`tab`, `bookmark`, `session`, `translate`)
+- Commands with `target: "tabs"` act on the tabs passed as `tabIds` (action list #329) and are left out of `search()` / `list()`; `bookmark-tab` reads titles / URLs from `getWindows` and skips pages already bookmarked (`findByUrl` / `add`)
 - `run({ commandId })` rejects for an unknown id or when the command fails; the router replies `RUN_COMMAND` with `false`
 - `list()` returns `{ id, labelKey }` without the run functions
 

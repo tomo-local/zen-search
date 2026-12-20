@@ -203,3 +203,74 @@ describe("tabService windows and bulk actions", () => {
     );
   });
 });
+
+describe("tabService actions on selected tabs", () => {
+  const tabs = {
+    update: vi.fn(),
+    duplicate: vi.fn(),
+    reload: vi.fn(),
+  };
+  const windows = { create: vi.fn() };
+
+  beforeEach(() => {
+    vi.stubGlobal("chrome", { tabs, windows });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(console, "info").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.resetAllMocks();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it("pins every given tab", async () => {
+    await tabService.setPinned({ tabIds: [1, 2], pinned: true });
+
+    expect(tabs.update).toHaveBeenCalledWith(1, { pinned: true });
+    expect(tabs.update).toHaveBeenCalledWith(2, { pinned: true });
+  });
+
+  it("unmutes every given tab", async () => {
+    await tabService.setMuted({ tabIds: [3], muted: false });
+
+    expect(tabs.update).toHaveBeenCalledWith(3, { muted: false });
+  });
+
+  it("duplicates the tabs one after another in the given order", async () => {
+    await tabService.duplicate({ tabIds: [5, 4] });
+
+    expect(tabs.duplicate.mock.calls).toEqual([[5], [4]]);
+  });
+
+  it("reloads every given tab", async () => {
+    await tabService.reload({ tabIds: [1, 2] });
+
+    expect(tabs.reload).toHaveBeenCalledWith(1);
+    expect(tabs.reload).toHaveBeenCalledWith(2);
+  });
+
+  it("rejects when no tabs are given", async () => {
+    await expect(tabService.reload({ tabIds: [] })).rejects.toMatchObject({
+      code: "TAB_SERVICE_ERROR",
+    });
+    expect(tabs.reload).not.toHaveBeenCalled();
+  });
+
+  it("moves a tab into a new focused window and returns its id", async () => {
+    windows.create.mockResolvedValue({ id: 77 });
+
+    await expect(tabService.createWindowWithTab({ tabId: 1 })).resolves.toBe(
+      77,
+    );
+    expect(windows.create).toHaveBeenCalledWith({ tabId: 1, focused: true });
+  });
+
+  it("throws a TabServiceError when the window cannot be created", async () => {
+    windows.create.mockRejectedValue(new Error("boom"));
+
+    await expect(
+      tabService.createWindowWithTab({ tabId: 1 }),
+    ).rejects.toMatchObject({ code: "TAB_SERVICE_ERROR" });
+  });
+});
