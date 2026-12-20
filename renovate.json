@@ -19,7 +19,11 @@
     },
     {
       "description": "Storybook 関連をまとめて1PR",
-      "matchPackagePatterns": ["^@storybook/", "^@chromatic-com/storybook"],
+      "matchPackagePatterns": [
+        "^storybook$",
+        "^@storybook/",
+        "^@chromatic-com/storybook"
+      ],
       "groupName": "storybook"
     },
     {

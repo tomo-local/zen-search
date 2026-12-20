@@ -6,16 +6,9 @@ on:
     types:
       - opened
       - synchronize
-    paths:
-      - "src/**"
-      - "package.json"
-      - "pnpm-lock.yaml"
-      - "!**/*.test.ts"
-      - "!**/*.spec.ts"
-
-env:
-  NODE_VERSION: 24.22.1
-  PNPM_VERSION: 12
+  # main の必須チェックなので、どの PR でも走らせる(paths で絞ると、走らない PR がマージできなくなる)
+  # Release PR は GITHUB_TOKEN で作られて PR のイベントが起きないので、relase-pr.yml から手動起動で走らせる
+  workflow_dispatch:
 
 jobs:
   build:
@@ -25,16 +18,11 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
 
-      - name: Install pnpm
-        uses: pnpm/action-setup@v4
+      # Node と pnpm の版は mise.toml から取る
+      - name: Set up Node.js and pnpm
+        uses: jdx/mise-action@v5
         with:
-          version: ${{ env.PNPM_VERSION }}
-
-      - name: Set Node.js version to ${{ env.NODE_VERSION }}
-        uses: actions/setup-node@v7
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: "pnpm"
+          install_args: node npm:pnpm
 
       - name: Install dependencies
         run: pnpm install

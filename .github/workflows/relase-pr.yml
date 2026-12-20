@@ -21,6 +21,7 @@ jobs:
       pull-requests: write
       issues: write
       repository-projects: write
+      actions: write
 
     steps:
       - name: Checkout code
@@ -115,7 +116,46 @@ jobs:
               branch: branchName
             });
 
+            // package.json の version も同じ版にする(zip のファイル名に使われる)
+            // 書式を崩さないよう、version の行だけを書き換える
+            const packagePath = 'package.json';
+            const { data: packageFile } = await github.rest.repos.getContent({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              path: packagePath,
+              ref: branchName
+            });
+            const packageContent = Buffer.from(packageFile.content, 'base64').toString('utf8');
+            if (!/"version":\s*"[^"]+"/.test(packageContent)) {
+              throw new Error('Version not found in package.json');
+            }
+            const updatedPackage = packageContent.replace(
+              /"version":\s*"[^"]+"/,
+              `"version": "${newVersion}"`
+            );
+
+            await github.rest.repos.createOrUpdateFileContents({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              path: packagePath,
+              message: `Bump package.json version to ${newVersion}`,
+              content: Buffer.from(updatedPackage).toString('base64'),
+              sha: packageFile.sha,
+              branch: branchName
+            });
+
             console.log(`📝 ファイル更新完了！`);
+
+            // GITHUB_TOKEN で作った PR では CI が起動しないので、必須チェックを手動起動で走らせる
+            for (const workflow_id of ['build.yml', 'biome.yml']) {
+              await github.rest.actions.createWorkflowDispatch({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                workflow_id,
+                ref: branchName
+              });
+            }
+            console.log(`🧪 build・biome を ${branchName} で起動したよ`);
 
             // 既存PR確認
             const { data: existingPRs } = await github.rest.pulls.list({
