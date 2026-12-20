@@ -11,9 +11,6 @@ on:
       - "scripts/**/*.go"
   workflow_dispatch:
 
-env:
-  GO_VERSION: "1.22"
-
 jobs:
   test:
     name: "Run Go Tests"
@@ -22,11 +19,11 @@ jobs:
       - name: Checkout source code
         uses: actions/checkout@v7
 
-      - name: Set up Go ${{ env.GO_VERSION }}
-        uses: actions/setup-go@v7
+      # Go の版は mise.toml から取る
+      - name: Set up Go
+        uses: jdx/mise-action@v5
         with:
-          go-version: ${{ env.GO_VERSION }}
-          cache-dependency-path: scripts/go.sum
+          install_args: go
 
       - name: Run tests
         working-directory: scripts

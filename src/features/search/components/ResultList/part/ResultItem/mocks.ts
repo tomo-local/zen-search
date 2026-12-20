@@ -7,7 +7,8 @@ const tabItem: Result<"Tab"> = {
     title: "Example Tab",
     url: "https://example.com",
     windowId: 1,
-    favIconUrl: "https://example.com",
+    favIconUrl:
+      "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='8' fill='%2394a3b8'/%3E%3C/svg%3E",
   },
 } as Result<"Tab">;
 

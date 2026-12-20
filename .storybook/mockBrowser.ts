@@ -1,6 +1,11 @@
 // Storybook は拡張機能の外で動くので、コンポーネントが使う chrome API を最小限だけ用意する。
 // preview.ts の先頭で読み込み、stories より先に実行させる。
 import messages from "../src/locales/en.json";
+import {
+  getDefaultSearchEngines,
+  getDefaultTheme,
+  getDefaultViewMode,
+} from "../src/services/storage/helper";
 
 type Nested = { [key: string]: string | Nested };
 
@@ -40,6 +45,23 @@ const storageArea = {
   },
 };
 
+// background の代わりに、設定を読むメッセージへ既定値で応答する。
+// 応答の形は background の sendResponse と同じ { type, result }。
+const defaultResults: Record<string, () => unknown> = {
+  GET_THEME: getDefaultTheme,
+  GET_VIEW_MODE: getDefaultViewMode,
+  GET_SEARCH_ENGINES: getDefaultSearchEngines,
+};
+
+const respond = (message: unknown) => {
+  const type =
+    typeof message === "object" && message !== null && "type" in message
+      ? String((message as { type: unknown }).type)
+      : "";
+  const result = defaultResults[type];
+  return result ? { type, result: result() } : undefined;
+};
+
 const mock = {
   i18n: {
     getMessage: (key: string, substitutions?: string | string[]) => {
@@ -56,9 +78,10 @@ const mock = {
     lastError: undefined,
     onMessage: createEvent(),
     sendMessage: (...args: unknown[]) => {
+      const response = respond(args[0]);
       const callback = args.at(-1);
-      if (typeof callback === "function") callback(undefined);
-      return Promise.resolve(undefined);
+      if (typeof callback === "function") callback(response);
+      return Promise.resolve(response);
     },
   },
   storage: {
