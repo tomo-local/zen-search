@@ -1,6 +1,6 @@
 [tools]
 node = "24.22.1"
-"npm:pnpm" = "10.34.7"
+"npm:pnpm" = "12.14.0"
 go = "1.27.3"
 
 [tasks.service]
