@@ -14,7 +14,8 @@
       "matchDepTypes": ["devDependencies"],
       "matchUpdateTypes": ["patch", "minor"],
       "automerge": true,
-      "automergeType": "squash"
+      "automergeType": "pr",
+      "automergeStrategy": "squash"
     },
     {
       "description": "Storybook 関連をまとめて1PR",
@@ -46,7 +47,8 @@
       "matchManagers": ["github-actions"],
       "matchUpdateTypes": ["patch", "minor"],
       "automerge": true,
-      "automergeType": "squash"
+      "automergeType": "pr",
+      "automergeStrategy": "squash"
     }
   ]
 }
