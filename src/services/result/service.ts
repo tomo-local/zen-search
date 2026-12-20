@@ -103,10 +103,18 @@ export const createResultService = (
       const isCalculation = deps.actionService.isCalculation(filters.query);
 
       if (isCalculation) {
-        const action = deps.actionService.calculate({
-          expression: filters.query,
-        });
-        headResults.push(action);
+        // 計算に失敗しても検索全体は落とさず、計算結果だけを出さない
+        try {
+          const action = deps.actionService.calculate({
+            expression: filters.query,
+          });
+          headResults.push(action);
+        } catch (error) {
+          logger.warn("Calculation skipped", {
+            query: filters.query,
+            error: String(error),
+          });
+        }
       }
     }
 
