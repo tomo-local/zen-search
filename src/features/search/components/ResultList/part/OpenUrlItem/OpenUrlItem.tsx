@@ -15,7 +15,7 @@ type OpenUrlData = Pick<Action<"Action.OpenUrl">["data"], "url">;
 
 export type OpenUrlItemProps = Pick<
   ButtonItemProps,
-  "onClick" | "onMiddleClick" | "selected"
+  "onClick" | "onMiddleClick" | "selected" | "optionId"
 > & {
   item: {
     data: OpenUrlData;
@@ -23,6 +23,7 @@ export type OpenUrlItemProps = Pick<
 };
 
 const OpenUrlItem: React.FC<OpenUrlItemProps> = ({
+  optionId,
   item,
   selected,
   onClick,
@@ -67,6 +68,7 @@ const OpenUrlItem: React.FC<OpenUrlItemProps> = ({
       onClick={onClick}
       onMiddleClick={onMiddleClick}
       selected={selected}
+      optionId={optionId}
       LeftContent={LeftIcon}
       RightContent={RightIcon}
       className={clsx(

@@ -146,6 +146,8 @@ export default function SearchApp({
 
   // スクリーンリーダー向けに、入力欄（combobox）と結果（listbox）を結ぶ
   const listboxId = useId();
+  // エラーの行を出している間は listbox ではないので、閉じている扱いにする
+  const listboxExpanded = results.length > 0 && !resultsError;
   const activeResult = results[selectedIndex];
   const activeDescendantId = activeResult
     ? resultOptionId(activeResult.id)
@@ -168,7 +170,7 @@ export default function SearchApp({
           className={clsx(searchInputClassName.text, searchInputClassName.bg)}
           value={query}
           listboxId={listboxId}
-          expanded={results.length > 0}
+          expanded={listboxExpanded}
           activeDescendantId={activeDescendantId}
           leftContent={
             type === "All" ? (

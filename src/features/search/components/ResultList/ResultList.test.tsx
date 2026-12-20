@@ -35,6 +35,16 @@ const items = [
     type: "Suggestion",
     data: { type: "Yahoo Japan", title: "東京 天気", url: "https://d.example" },
   },
+  {
+    id: "calculation-1 + 1",
+    type: "Action.Calculation",
+    data: { expression: "1 + 1", result: "2", url: "" },
+  },
+  {
+    id: "open-url-https://example.com/a b",
+    type: "Action.OpenUrl",
+    data: { url: "https://example.com/a b" },
+  },
 ] as unknown as Result<Kind>[];
 
 const parse = (html: string) => {
@@ -126,6 +136,34 @@ describe("ResultList", () => {
     const html = renderToStaticMarkup(<ResultList id="list" items={[]} />);
     expect(html).not.toContain('role="listbox"');
     expect(html).not.toContain('role="option"');
+  });
+});
+
+describe("ResultList error row", () => {
+  const renderError = (withItems: boolean) =>
+    renderToStaticMarkup(
+      <ResultList
+        id="list"
+        items={withItems ? items : []}
+        selectedIndex={0}
+        errorMessage="Search failed"
+        onRetry={() => {}}
+      />,
+    );
+
+  it("announces the error as an alert instead of an option", () => {
+    const html = renderError(false);
+    expect(html).toContain('role="alert"');
+    expect(html).toContain("Search failed");
+    expect(html).not.toContain('role="option"');
+  });
+
+  it("does not render a listbox while the error row is shown", () => {
+    for (const withItems of [false, true]) {
+      const html = renderError(withItems);
+      expect(html).not.toContain('role="listbox"');
+      expect(html).not.toContain('role="option"');
+    }
   });
 });
 

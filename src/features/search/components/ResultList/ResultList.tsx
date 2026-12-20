@@ -50,14 +50,16 @@ const ResultList = React.forwardRef<HTMLUListElement, ResultListProps>(
     ref,
   ) => {
     const hasItems = items.length > 0;
+    // option を並べるときだけ listbox にする。エラーの行・Not found の行は option ではない
+    // （エラーの行は role="alert" で読み上げる）
+    const isListbox = !errorMessage && hasItems;
 
     return (
       <div className={`pt-3 pb-2 dark:bg-gray-800 ${className ?? ""}`}>
         <ul
           id={id}
-          // 結果が無いときは option が無いので、listbox にしない
-          role={hasItems ? "listbox" : undefined}
-          aria-label={hasItems ? label : undefined}
+          role={isListbox ? "listbox" : undefined}
+          aria-label={isListbox ? label : undefined}
           className={`pr-3 space-y-1 overflow-x-hidden overflow-y-auto snap-y snap-mandatory ${listClassName}`}
           ref={ref}
         >
