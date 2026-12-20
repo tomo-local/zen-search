@@ -17,7 +17,12 @@ import useSearchResults from "@/features/search/hooks/useSearchResults";
 import useSearchShortcut from "@/features/search/hooks/useSearchShortcut";
 import useSearchEngines from "@/features/settings/hooks/useSearchEngines";
 import useSuggestionsEnabled from "@/features/settings/hooks/useSuggestionsEnabled";
-import { isTabResult, type Kind, type Result } from "@/services/result/types";
+import {
+  isSessionResult,
+  isTabResult,
+  type Kind,
+  type Result,
+} from "@/services/result/types";
 import Layout, {
   commonClassName as layoutClassName,
 } from "@/shared/components/Layout/Layout";
@@ -59,7 +64,7 @@ export default function SearchApp({
     suggestionsEnabled,
   });
 
-  const { updateTab, createTab, removeTab } = useControlTab();
+  const { updateTab, createTab, removeTab, restoreSession } = useControlTab();
 
   const handleSelect = useCallback(
     (result: Result<Kind>) => {
@@ -68,6 +73,12 @@ export default function SearchApp({
       if (isTabResult(result)) {
         const { id: tabId, windowId } = result.data;
         updateTab(tabId, windowId);
+        return;
+      }
+
+      // 閉じたタブ・ウィンドウは開き直さず復元する（戻る履歴も戻る）
+      if (isSessionResult(result)) {
+        restoreSession(result.data.sessionId);
         return;
       }
 
@@ -80,7 +91,7 @@ export default function SearchApp({
         return;
       }
     },
-    [onClose, updateTab, createTab],
+    [onClose, updateTab, createTab, restoreSession],
   );
 
   const handleTab = useCallback(() => {

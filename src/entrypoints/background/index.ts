@@ -96,6 +96,11 @@ export default defineBackground(() => {
     broadcastInvalidateCache("History"),
   );
 
+  // 最近閉じたタブ・ウィンドウの変更をキャッシュ無効化に反映する
+  chrome.sessions.onChanged.addListener(() =>
+    broadcastInvalidateCache("Session"),
+  );
+
   /**
    * @description コマンドのルーティング
    */

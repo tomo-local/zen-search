@@ -25,7 +25,10 @@ export function isInvalidateCacheMessage(message: unknown): message is {
   const m = message as { type?: unknown; kind?: unknown };
   return (
     m.type === MessageType.INVALIDATE_CACHE &&
-    (m.kind === "Tab" || m.kind === "Bookmark" || m.kind === "History")
+    (m.kind === "Tab" ||
+      m.kind === "Bookmark" ||
+      m.kind === "History" ||
+      m.kind === "Session")
   );
 }
 

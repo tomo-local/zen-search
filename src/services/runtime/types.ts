@@ -40,6 +40,7 @@ export enum MessageType {
   CREATE_TAB = "CREATE_TAB",
   UPDATE_TAB = "UPDATE_TAB",
   REMOVE_TAB = "REMOVE_TAB",
+  RESTORE_SESSION = "RESTORE_SESSION",
   QUERY_RESULT = "QUERY_RESULT",
   SWITCH_VIEW_MODE = "SWITCH_VIEW_MODE",
   INVALIDATE_CACHE = "INVALIDATE_CACHE",
@@ -56,7 +57,7 @@ export enum MessageType {
   STORAGE_CHANGED = "STORAGE_CHANGED",
 }
 
-export type InvalidateCacheKind = "Tab" | "Bookmark" | "History";
+export type InvalidateCacheKind = "Tab" | "Bookmark" | "History" | "Session";
 
 export interface SwitchViewModeRequest {
   type: MessageType.SWITCH_VIEW_MODE;

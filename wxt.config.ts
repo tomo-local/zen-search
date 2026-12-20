@@ -19,7 +19,7 @@ export default defineConfig({
     current_locale: "en",
     description: "Search your bookmarks and history",
     version: "1.8.2",
-    permissions: ["tabs", "history", "activeTab", "bookmarks", "storage", "sidePanel"],
+    permissions: ["tabs", "history", "activeTab", "bookmarks", "storage", "sidePanel", "sessions"],
     host_permissions: [
       "https://www.google.com/complete/*",
       "https://api.bing.com/*",

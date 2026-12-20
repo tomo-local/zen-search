@@ -3,6 +3,7 @@ import type {
   QueryResultsRequest,
   Result,
 } from "@/services/result/types";
+import type { RestoreSessionRequest } from "@/services/session/types";
 import type {
   SearchEngineValue,
   ThemeValue,
@@ -90,6 +91,25 @@ const removeTab = async ({ tabId }: RemoveTabRequest): Promise<void> => {
 
     logger.error("Failed to remove tab via runtime:", error);
     throw new RuntimeServiceError("Failed to remove tab", toError(error));
+  }
+};
+
+const restoreSession = async ({
+  sessionId,
+}: RestoreSessionRequest): Promise<void> => {
+  try {
+    const raw: unknown = await chrome.runtime.sendMessage({
+      type: MessageType.RESTORE_SESSION,
+      sessionId,
+    });
+    // バックグラウンドで復元に失敗したときは result が false で返る
+    if (!isRuntimeResponse<boolean>(raw) || raw.result !== true) {
+      throw new RuntimeServiceError("Failed to restore session");
+    }
+  } catch (error) {
+    if (error instanceof RuntimeServiceError) throw error;
+    logger.error("Failed to restore session via runtime:", error);
+    throw new RuntimeServiceError("Failed to restore session", toError(error));
   }
 };
 
@@ -272,6 +292,7 @@ const createRuntimeService = (): RuntimeService => ({
   createTab,
   updateTab,
   removeTab,
+  restoreSession,
   queryResults,
   openContent,
   closeContent,

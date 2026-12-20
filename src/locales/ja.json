@@ -10,7 +10,9 @@
     "switchToTab": "タブに切り替え",
     "openResult": "結果を開く",
     "changeTo": "切り替える",
-    "closeTab": "タブを閉じる"
+    "closeTab": "タブを閉じる",
+    "restoreTab": "タブを復元",
+    "restoreWindow": "ウィンドウを復元"
   },
   "searchTypes": {
     "all": "すべて",
@@ -19,7 +21,13 @@
     "bookmark": "ブックマーク",
     "google": "Google",
     "suggestion": "提案",
-    "calculation": "計算"
+    "calculation": "計算",
+    "closed": "閉じたタブ"
+  },
+  "session": {
+    "windowTabs": {
+      "n": "$1 タブ"
+    }
   },
   "theme": {
     "light": "ライト",

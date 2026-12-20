@@ -31,6 +31,7 @@ Chrome API や外部システムをラップし、型付きインターフェー
 | `tab` | `chrome.tabs` のラッパー — ブラウザタブの検索・作成・アクティブ化・削除 |
 | `bookmark` | `chrome.bookmarks` のラッパー — ブックマークの検索および最近のブックマークの取得 |
 | `history` | `chrome.history` のラッパー — 時間範囲フィルタ付きのブラウザ履歴検索 |
+| `session` | `chrome.sessions` のラッパー — 最近閉じたタブ・ウィンドウの一覧と復元 |
 | `suggestion` | 外部検索サジェスト API のラッパー — 複数エンジンにまたがるサジェストの取得と重複排除 |
 | `storage` | `chrome.storage.sync` のラッパー — ユーザー設定の永続化と変更購読 |
 | `content` | `chrome.action` のラッパー — 拡張機能のポップアップまたはサイドパネルの開閉 |
@@ -49,6 +50,7 @@ UI
                      ├─ tabService.query()
                      ├─ bookmarkService.query()
                      ├─ historyService.query()
+                     ├─ sessionService.query()
                      ├─ suggestionService.query()
                      └─ actionService.calculate()
 ```

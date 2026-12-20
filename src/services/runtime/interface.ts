@@ -3,6 +3,7 @@ import type {
   QueryResultsRequest,
   Result,
 } from "@/services/result/types";
+import type { RestoreSessionRequest } from "@/services/session/types";
 import type {
   SearchEngineValue,
   ThemeValue,
@@ -22,6 +23,8 @@ export interface RuntimeService {
   updateTab: (request: UpdateTabRequest) => Promise<void>;
   /** Closes a tab via the background. */
   removeTab: (request: RemoveTabRequest) => Promise<void>;
+  /** Restores a recently closed tab or window via the background. */
+  restoreSession: (request: RestoreSessionRequest) => Promise<void>;
   /** Queries all result sources via the background. */
   queryResults: (request: QueryResultsRequest) => Promise<Result<Kind>[]>;
   /** Opens the extension popup or sidepanel. */

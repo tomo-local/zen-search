@@ -26,9 +26,18 @@ export default function useTabControl() {
     }
   }, []);
 
+  const restoreSession = useCallback(async (sessionId: string) => {
+    try {
+      await runtimeService.restoreSession({ sessionId });
+    } catch (error) {
+      console.error("Failed to restore session:", error);
+    }
+  }, []);
+
   return {
     createTab,
     updateTab,
     removeTab,
+    restoreSession,
   };
 }

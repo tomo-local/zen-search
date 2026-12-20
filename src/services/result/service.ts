@@ -5,6 +5,7 @@
 import type { ActionService } from "@/services/action/interface";
 import type { BookmarkService } from "@/services/bookmark/interface";
 import type { HistoryService } from "@/services/history/interface";
+import type { SessionService } from "@/services/session/interface";
 import type { StorageService } from "@/services/storage/interface";
 import type { SuggestionService } from "@/services/suggestion/interface";
 import type { TabService } from "@/services/tab/interface";
@@ -24,6 +25,7 @@ export type ResultServiceDependencies = {
   tabService: Pick<TabService, "query">;
   bookmarkService: Pick<BookmarkService, "query" | "getRecent">;
   historyService: Pick<HistoryService, "query">;
+  sessionService: Pick<SessionService, "query">;
   suggestionService: Pick<
     SuggestionService,
     "multiEngineQuery" | "directSearch"
@@ -93,6 +95,14 @@ export const createResultService = (
             count,
           })
           .then((result) => ({ service: "History", data: result }) as const),
+      );
+    }
+
+    if (filters.categories.includes("Session")) {
+      queryPromises.push(
+        deps.sessionService
+          .query({ option: { count } })
+          .then((result) => ({ service: "Session", data: result }) as const),
       );
     }
 

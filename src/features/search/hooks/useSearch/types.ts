@@ -5,7 +5,13 @@
 import type { Kind } from "@/services/result";
 
 /** 検索結果のタイプ */
-export type ResultType = "All" | "Tab" | "History" | "Bookmark" | "Google";
+export type ResultType =
+  | "All"
+  | "Tab"
+  | "History"
+  | "Bookmark"
+  | "Google"
+  | "Closed";
 
 /** クエリの状態 */
 export interface QueryState {

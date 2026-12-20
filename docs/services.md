@@ -31,6 +31,7 @@ Wrap Chrome APIs or external systems and expose them as typed interfaces. These 
 | `tab` | Wrap `chrome.tabs` — query, create, activate, and remove browser tabs |
 | `bookmark` | Wrap `chrome.bookmarks` — search bookmarks and retrieve recent bookmarks |
 | `history` | Wrap `chrome.history` — search browser history with optional time-range filtering |
+| `session` | Wrap `chrome.sessions` — list recently closed tabs and windows and restore them |
 | `suggestion` | Wrap external search suggestion APIs — fetch and deduplicate suggestions across engines |
 | `storage` | Wrap `chrome.storage.sync` — persist and subscribe to user preferences |
 | `content` | Wrap `chrome.action` — open and close the extension popup or side panel |
@@ -49,6 +50,7 @@ UI
                      ├─ tabService.query()
                      ├─ bookmarkService.query()
                      ├─ historyService.query()
+                     ├─ sessionService.query()
                      ├─ suggestionService.query()
                      └─ actionService.calculate()
 ```

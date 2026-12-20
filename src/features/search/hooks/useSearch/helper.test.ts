@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { toInputQuery, toSearchQuery } from "./helper";
+import { categoriesMap, defaultCategories } from "./constants";
+import { matchType, toInputQuery, toSearchQuery } from "./helper";
 
 describe("toInputQuery", () => {
   it("keeps a trailing space so that multi-word queries can be typed", () => {
@@ -30,5 +31,30 @@ describe("toSearchQuery", () => {
 
   it("returns an empty string for a query of only spaces when autoTrim is on", () => {
     expect(toSearchQuery("   ", true)).toBe("");
+  });
+});
+
+describe("matchType", () => {
+  it("suggests the Closed type for the word closed", () => {
+    expect(matchType("closed")).toBe("Closed");
+  });
+
+  it("suggests the Closed type for a close prefix", () => {
+    expect(matchType("close")).toBe("Closed");
+  });
+
+  it("keeps suggesting the existing types", () => {
+    expect(matchType("tab")).toBe("Tab");
+    expect(matchType("history")).toBe("History");
+  });
+});
+
+describe("categoriesMap", () => {
+  it("searches only recently closed sessions for the Closed type", () => {
+    expect(categoriesMap.Closed).toEqual(["Session"]);
+  });
+
+  it("does not include recently closed sessions in the default search", () => {
+    expect(defaultCategories).not.toContain("Session");
   });
 });

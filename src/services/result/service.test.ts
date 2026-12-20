@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Action } from "@/services/action/types";
+import type { Session } from "@/services/session/types";
 import type { Tab } from "@/services/tab/types";
 import type { ResultServiceDependencies } from "./service";
 import { createResultService } from "./service";
@@ -13,6 +14,7 @@ const makeDeps = (
     getRecent: vi.fn().mockResolvedValue([]),
   },
   historyService: { query: vi.fn().mockResolvedValue([]) },
+  sessionService: { query: vi.fn().mockResolvedValue([]) },
   suggestionService: {
     multiEngineQuery: vi.fn().mockResolvedValue([]),
     directSearch: vi.fn().mockReturnValue([]),
@@ -137,6 +139,75 @@ describe("createResultService", () => {
     expect(mockHistoryService.query).toHaveBeenCalledWith(
       expect.objectContaining({ query: "", startTime: 0 }),
     );
+  });
+
+  it("calls sessionService.query when Session category is requested", async () => {
+    const mockSessionService = { query: vi.fn().mockResolvedValue([]) };
+    const service = createResultService(
+      makeDeps({ sessionService: mockSessionService }),
+    );
+
+    await service.query({
+      filters: { query: "test", count: 10, categories: ["Session"] },
+    });
+
+    expect(mockSessionService.query).toHaveBeenCalledWith({
+      option: { count: 10 },
+    });
+  });
+
+  it("filters closed sessions by the query like other sources", async () => {
+    const session: Session = {
+      id: "session:1",
+      type: "Session",
+      title: "Closed article",
+      url: "https://closed.example/",
+      data: {
+        sessionId: "1",
+        kind: "tab",
+        title: "Closed article",
+        url: "https://closed.example/",
+        lastModified: 0,
+        tabCount: 1,
+      },
+    };
+    const other: Session = {
+      ...session,
+      id: "session:2",
+      title: "Unrelated",
+      url: "https://other.test/",
+      data: { ...session.data, sessionId: "2" },
+    };
+    const service = createResultService(
+      makeDeps({
+        sessionService: {
+          query: vi.fn().mockResolvedValue([session, other]),
+        },
+      }),
+    );
+
+    const results = await service.query({
+      filters: { query: "closed", count: 10, categories: ["Session"] },
+    });
+
+    expect(results).toEqual([session]);
+  });
+
+  it("does not call sessionService when Session is not in categories", async () => {
+    const mockSessionService = { query: vi.fn().mockResolvedValue([]) };
+    const service = createResultService(
+      makeDeps({ sessionService: mockSessionService }),
+    );
+
+    await service.query({
+      filters: {
+        query: "test",
+        count: 10,
+        categories: ["Tab", "History", "Bookmark"],
+      },
+    });
+
+    expect(mockSessionService.query).not.toHaveBeenCalled();
   });
 
   it("does not call tabService when Tab is not in categories", async () => {

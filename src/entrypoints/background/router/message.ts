@@ -1,6 +1,7 @@
 import { contentService } from "@/services/content";
 import { type QueryResultsRequest, resultService } from "@/services/result";
 import { MessageType } from "@/services/runtime/types";
+import { type RestoreSessionRequest, sessionService } from "@/services/session";
 import { storageService } from "@/services/storage";
 import {
   type CreateTabRequest,
@@ -14,6 +15,7 @@ const {
   CREATE_TAB,
   UPDATE_TAB,
   REMOVE_TAB,
+  RESTORE_SESSION,
   GET_THEME,
   SET_THEME,
   GET_VIEW_MODE,
@@ -44,6 +46,7 @@ type RouterMessage =
   | ({ type: MessageType.CREATE_TAB } & CreateTabRequest)
   | ({ type: MessageType.UPDATE_TAB } & UpdateTabRequest)
   | ({ type: MessageType.REMOVE_TAB } & RemoveTabRequest)
+  | ({ type: MessageType.RESTORE_SESSION } & RestoreSessionRequest)
   | ({ type: MessageType.QUERY_RESULT } & QueryResultsRequest)
   | { type: MessageType.GET_THEME }
   | { type: MessageType.SET_THEME; theme: string }
@@ -95,6 +98,11 @@ function isRouterMessage(msg: unknown): msg is RouterMessage {
     case MessageType.REMOVE_TAB:
       return (
         "tabId" in msg && typeof (msg as { tabId: unknown }).tabId === "number"
+      );
+    case MessageType.RESTORE_SESSION:
+      return (
+        "sessionId" in msg &&
+        typeof (msg as { sessionId: unknown }).sessionId === "string"
       );
     case MessageType.QUERY_RESULT:
       return (
@@ -163,6 +171,20 @@ export function routeMessage(
         .catch((error) => {
           console.error("Error handling REMOVE_TAB:", error);
           sendResponse(REMOVE_TAB, false, response);
+        });
+      return true;
+    }
+
+    case RESTORE_SESSION: {
+      const { sessionId } = message;
+      sessionService
+        .restore({ sessionId })
+        .then(() => {
+          sendResponse(RESTORE_SESSION, true, response);
+        })
+        .catch((error) => {
+          console.error("Error handling RESTORE_SESSION:", error);
+          sendResponse(RESTORE_SESSION, false, response);
         });
       return true;
     }
