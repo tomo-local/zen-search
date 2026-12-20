@@ -14,10 +14,11 @@ export default defineConfig({
   srcDir: "src",
   outDir: "dist",
   manifest: {
+    // Product name: not translated, so it stays a literal instead of __MSG_*__
     name: "Zen Search",
     default_locale: "en",
     current_locale: "en",
-    description: "Search your bookmarks and history",
+    description: "__MSG_manifest_description__",
     version: "1.8.2",
     permissions: ["tabs", "history", "activeTab", "bookmarks", "storage", "sidePanel", "sessions", "favicon"],
     host_permissions: [
@@ -35,7 +36,7 @@ export default defineConfig({
           default: "Ctrl+T",
           mac: "Command+T",
         },
-        description: "Open The Popup",
+        description: "__MSG_manifest_commandOpenPopup__",
       },
     },
   },

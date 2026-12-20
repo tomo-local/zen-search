@@ -1,4 +1,8 @@
 {
+  "manifest": {
+    "description": "開いているタブ・ブックマーク・履歴・最近閉じたタブをまとめて検索。Web のサジェストと計算にも対応。",
+    "commandOpenPopup": "Zen Search を開く"
+  },
   "ui": {
     "loading": "読み込み中...",
     "notFound": "見つかりませんでした...",
