@@ -1,3 +1,4 @@
+import type { RunCommandRequest } from "@/services/command/types";
 import type {
   Kind,
   QueryResultsRequest,
@@ -26,6 +27,8 @@ export interface RuntimeService {
   removeTab: (request: RemoveTabRequest) => Promise<void>;
   /** Restores a recently closed tab or window via the background. */
   restoreSession: (request: RestoreSessionRequest) => Promise<void>;
+  /** Runs a command (Action.Command row) via the background. Rejects when the background replies with `result: false`. */
+  runCommand: (request: RunCommandRequest) => Promise<void>;
   /** Queries all result sources via the background. */
   queryResults: (request: QueryResultsRequest) => Promise<Result<Kind>[]>;
   /** Opens the extension popup or sidepanel. */

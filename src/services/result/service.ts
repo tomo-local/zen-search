@@ -31,7 +31,7 @@ export type ResultServiceDependencies = {
     SuggestionService,
     "multiEngineQuery" | "directSearch"
   >;
-  actionService: Pick<ActionService, "isCalculation" | "calculate" | "openUrl">;
+  actionService: Pick<ActionService, "parseIntent" | "calculate" | "openUrl">;
   storageService: Pick<
     StorageService,
     "getSearchEngines" | "getSuggestionsEnabled"
@@ -39,6 +39,65 @@ export type ResultServiceDependencies = {
   usageService: Pick<UsageService, "getEntries">;
   /** 今の時刻（エポックミリ秒）。テストで差し替える */
   now?: () => number;
+};
+
+/**
+ * 入力の解釈（actionService.parseIntent）から、先頭に出す操作の行を作る
+ *
+ * 新しい種類の行は、ここの switch に case を足す（判定の順番は action/intent.ts）。
+ * まだ担当の PR が入っていない種類は何も出さず、ふつうの検索だけになる（今までと同じ）。
+ */
+const buildIntentRows = (
+  deps: ResultServiceDependencies,
+  filters: Type.ResultFilters,
+): Type.Result<Type.Kind>[] => {
+  const query = filters.query ?? "";
+  const intent = deps.actionService.parseIntent(query);
+  const rows: Type.Result<Type.Kind>[] = [];
+
+  const pushOpenUrl = () => {
+    if (!filters.categories.includes("Action.OpenUrl")) return;
+    // スキームなしの URL なら、開く行を先頭に出す（検索の行はサジェスト側にそのまま残る）
+    const action = deps.actionService.openUrl({ query });
+    if (action) rows.push(action);
+  };
+
+  switch (intent.kind) {
+    case "calculation":
+      if (filters.categories.includes("Action.Calculation")) {
+        // 計算に失敗しても検索全体は落とさず、計算結果だけを出さない
+        try {
+          rows.push(
+            deps.actionService.calculate({ expression: intent.expression }),
+          );
+        } catch (error) {
+          logger.warn("Calculation skipped", {
+            query,
+            error: String(error),
+          });
+        }
+      }
+      // 数式の形でも URL のことがある（"192.168.1.1/24"）。今まで通り URL も確かめる
+      pushOpenUrl();
+      break;
+    case "url":
+      pushOpenUrl();
+      break;
+    // 以下は担当の PR で行を足す。それまではふつうの検索だけ
+    case "command": // #330
+    case "keyword": // #333
+    case "site": // #335
+    case "utility": // #341
+    case "color": // #341
+    case "timeZone": // #340
+    case "text":
+      break;
+    default: {
+      const _exhaustive: never = intent;
+      return _exhaustive;
+    }
+  }
+  return rows;
 };
 
 /** サービスのエクスポート */
@@ -142,37 +201,8 @@ export const createResultService = (
       );
     }
 
-    if (
-      includeLocal &&
-      filters.categories.includes("Action.Calculation") &&
-      filters?.query
-    ) {
-      const isCalculation = deps.actionService.isCalculation(filters.query);
-
-      if (isCalculation) {
-        // 計算に失敗しても検索全体は落とさず、計算結果だけを出さない
-        try {
-          const action = deps.actionService.calculate({
-            expression: filters.query,
-          });
-          headResults.push(action);
-        } catch (error) {
-          logger.warn("Calculation skipped", {
-            query: filters.query,
-            error: String(error),
-          });
-        }
-      }
-    }
-
-    if (
-      includeLocal &&
-      filters.categories.includes("Action.OpenUrl") &&
-      filters?.query
-    ) {
-      // スキームなしの URL なら、開く行を先頭に出す（検索の行はサジェスト側にそのまま残る）
-      const action = deps.actionService.openUrl({ query: filters.query });
-      if (action) headResults.push(action);
+    if (includeLocal && filters?.query) {
+      headResults.push(...buildIntentRows(deps, filters));
     }
 
     // よく選ぶ結果の加点は、検索語があってタブ・ブックマーク・履歴を探すときだけ使う

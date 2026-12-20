@@ -319,7 +319,7 @@ describe("mergeResultParts with the result service", () => {
       },
       sessionService: { query: vi.fn().mockResolvedValue([]) },
       actionService: {
-        isCalculation: vi.fn().mockReturnValue(false),
+        parseIntent: vi.fn().mockReturnValue({ kind: "text", query }),
         openUrl: vi.fn().mockReturnValue(null),
         calculate: vi.fn(),
       },

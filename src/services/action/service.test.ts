@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { calculateAction, openUrlAction } from "./service";
+import {
+  calculateAction,
+  commandAction,
+  copyAction,
+  openUrlAction,
+} from "./service";
 
 describe("calculateAction", () => {
   beforeEach(() => {
@@ -49,5 +54,31 @@ describe("openUrlAction", () => {
 
   it("returns null for a word that only looks like a domain", () => {
     expect(openUrlAction({ query: "node.js" })).toBeNull();
+  });
+});
+
+describe("commandAction", () => {
+  it("returns a command row without a URL and with a deterministic id", () => {
+    expect(
+      commandAction({ commandId: "openShortcutSettings", label: "Open" }),
+    ).toEqual({
+      id: "command-openShortcutSettings",
+      type: "Action.Command",
+      title: "Open",
+      url: "",
+      data: { commandId: "openShortcutSettings", label: "Open" },
+    });
+  });
+});
+
+describe("copyAction", () => {
+  it("returns a copy row without a URL and with a deterministic id", () => {
+    expect(copyAction({ value: "aGk=", label: "Base64" })).toEqual({
+      id: "copy-Base64-aGk=",
+      type: "Action.Copy",
+      title: "Base64: aGk=",
+      url: "",
+      data: { value: "aGk=", label: "Base64" },
+    });
   });
 });

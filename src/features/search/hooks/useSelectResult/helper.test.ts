@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { Kind, Result } from "@/services/result/types";
-import { planSelect, planUsageRecord, shouldCloseView } from "./helper";
+import {
+  copyValueOf,
+  planSelect,
+  planUsageRecord,
+  shouldCloseView,
+} from "./helper";
 
 describe("planSelect", () => {
   it("switches to the tab and closes the view for a tab result", () => {
@@ -121,6 +126,62 @@ describe("planSelect for an open-url result", () => {
   });
 });
 
+const ALL_DISPOSITIONS = [
+  "foreground",
+  "background",
+  "newWindow",
+  "currentTab",
+] as const;
+
+describe("planSelect for a command result", () => {
+  it.each(ALL_DISPOSITIONS)(
+    "runs the command and closes the view with the %s disposition",
+    (disposition) => {
+      expect(planSelect("Action.Command", disposition)).toEqual({
+        action: "runCommand",
+        closeView: true,
+      });
+    },
+  );
+});
+
+describe("planSelect for a copy result", () => {
+  it.each(ALL_DISPOSITIONS)(
+    "copies the value with the %s disposition instead of opening an empty URL",
+    (disposition) => {
+      expect(planSelect("Action.Copy", disposition)).toEqual({
+        action: "copy",
+      });
+    },
+  );
+});
+
+describe("copyValueOf", () => {
+  const row = (type: Kind, data: object): Result<Kind> =>
+    ({ id: "x", type, title: "", url: "", data }) as unknown as Result<Kind>;
+
+  it("returns the calculation result as text", () => {
+    expect(
+      copyValueOf(row("Action.Calculation", { expression: "1+1", result: 2 })),
+    ).toBe("2");
+  });
+
+  it("returns the value of a copy row", () => {
+    expect(
+      copyValueOf(row("Action.Copy", { value: "aGk=", label: "Base64" })),
+    ).toBe("aGk=");
+  });
+
+  it("returns null for rows that are not copied", () => {
+    expect(copyValueOf(row("Action.OpenUrl", { url: "https://a.test" }))).toBe(
+      null,
+    );
+    expect(
+      copyValueOf(row("Action.Command", { commandId: "x", label: "X" })),
+    ).toBe(null);
+  });
+});
+
 describe("planUsageRecord", () => {
   const result = (type: Kind, data: object = {}): Result<Kind> =>
     ({
@@ -156,6 +217,8 @@ describe("planUsageRecord", () => {
     expect(planUsageRecord(result("Action.Calculation"))).toBeNull();
     expect(planUsageRecord(result("Session"))).toBeNull();
     expect(planUsageRecord(result("Action.OpenUrl"))).toBeNull();
+    expect(planUsageRecord(result("Action.Command"))).toBeNull();
+    expect(planUsageRecord(result("Action.Copy"))).toBeNull();
   });
 });
 
@@ -166,6 +229,16 @@ describe("shouldCloseView", () => {
 
   it("keeps the popup open when the selection does not ask to close, such as a background tab", () => {
     expect(shouldCloseView(false, false)).toBe(false);
+  });
+
+  it("keeps the side panel open after running a command", () => {
+    const plan = planSelect("Action.Command", "foreground");
+    expect(
+      plan.action === "runCommand" && shouldCloseView(true, plan.closeView),
+    ).toBe(false);
+    expect(
+      plan.action === "runCommand" && shouldCloseView(false, plan.closeView),
+    ).toBe(true);
   });
 
   it("keeps the side panel open after any selection", () => {

@@ -41,6 +41,8 @@ export type ResultDataMap = {
   // 特殊なAction機能
   "Action.Calculation": Action<"Action.Calculation">["data"];
   "Action.OpenUrl": Action<"Action.OpenUrl">["data"];
+  "Action.Command": Action<"Action.Command">["data"];
+  "Action.Copy": Action<"Action.Copy">["data"];
 };
 
 export type ResultData<T extends Kind> = ResultDataMap[T];
@@ -68,17 +70,29 @@ export function isSessionResult(
   return result.type === "Session";
 }
 
-/** 入力から先頭に出す行（計算・URL を開く）かどうか */
+/** 入力から先頭に出す行（計算・URL を開く・コマンド・コピー）かどうか */
 export function isActionResult(
   result: Result<Kind>,
 ): result is Result<ActionKind> {
-  return isCalculationResult(result) || isOpenUrlResult(result);
+  return result.type.startsWith("Action.");
 }
 
 export function isCalculationResult(
   result: Result<Kind>,
 ): result is Result<"Action.Calculation"> {
   return result.type === "Action.Calculation";
+}
+
+export function isCommandResult(
+  result: Result<Kind>,
+): result is Result<"Action.Command"> {
+  return result.type === "Action.Command";
+}
+
+export function isCopyResult(
+  result: Result<Kind>,
+): result is Result<"Action.Copy"> {
+  return result.type === "Action.Copy";
 }
 
 export function isOpenUrlResult(
@@ -99,7 +113,7 @@ export interface QueryResultsInternalRequest extends QueryResultsRequest {
 
 /**
  * 問い合わせる範囲。
- * - "local": タブ・ブックマーク・履歴・最近閉じたタブ・計算・URL を開く行（ネットワークに出ない）
+ * - "local": タブ・ブックマーク・履歴・最近閉じたタブ・操作の行（計算・URL を開く・コマンド・コピー）（ネットワークに出ない）
  * - "suggestion": サジェスト（ネットワークに出ることがある）
  * 省くと両方を問い合わせる。
  */

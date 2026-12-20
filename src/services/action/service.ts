@@ -1,13 +1,25 @@
 /**
  * Action Service - マイクロサービス形式のアクション管理サービス
- * 責任： 計算（単位の換算を含む）と、スキームなしの URL を開く行を担当
+ * 責任： 入力の解釈と、先頭に出す操作の行（計算・URL を開く・コマンド・コピー）を担当
  */
 
-import { convertCalculation, convertOpenUrl } from "./converter";
+import {
+  convertCalculation,
+  convertCommand,
+  convertCopy,
+  convertOpenUrl,
+} from "./converter";
 import { calculate, isCalculation, toBareUrl } from "./helper";
+import { parseQueryIntent } from "./intent";
 import type { ActionService } from "./interface";
 import { ActionServiceError, logger } from "./internal";
-import type { Action, CalculationRequest, OpenUrlRequest } from "./types";
+import type {
+  Action,
+  CalculationRequest,
+  CommandActionRequest,
+  CopyActionRequest,
+  OpenUrlRequest,
+} from "./types";
 
 const calculateAction = (
   request: CalculationRequest,
@@ -33,12 +45,23 @@ const openUrlAction = (
   return url ? convertOpenUrl(request.query.trim(), url) : null;
 };
 
+const commandAction = (
+  request: CommandActionRequest,
+): Action<"Action.Command"> => convertCommand(request.commandId, request.label);
+
+const copyAction = (request: CopyActionRequest): Action<"Action.Copy"> =>
+  convertCopy(request.value, request.label);
+
 const createActionService = (): ActionService => ({
+  parseIntent: parseQueryIntent,
   calculate: calculateAction,
   isCalculation: isAvailableCalculation,
   openUrl: openUrlAction,
+  command: commandAction,
+  copy: copyAction,
 });
 
 export const actionService = createActionService();
 
-export { calculateAction, openUrlAction };
+export { normalizeQuery, parseQueryIntent, UTILITY_NAMES } from "./intent";
+export { calculateAction, commandAction, copyAction, openUrlAction };

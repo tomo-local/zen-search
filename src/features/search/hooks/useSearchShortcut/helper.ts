@@ -3,13 +3,14 @@
  */
 
 import { isImeComposing } from "@/shared/utils/keyboard";
-import { HELP_SHORTCUT_KEY, KEY_MAP } from "./constants";
+import { HELP_SHORTCUT_KEY, KEY_MAP, SHORTCUT_HELP } from "./constants";
 import type {
   Platform,
   Shortcut,
   ShortcutConflict,
   ShortcutHelpOptions,
   ShortcutHelpSection,
+  ShortcutHelpSectionDefinition,
 } from "./types";
 
 /**
@@ -106,65 +107,25 @@ export function shouldCloseHelpOnKey(
 /**
  * キー操作の一覧を作る（実際に効くキーだけを載せる）
  * @param options - Mac かどうか、Emacs 風のキー操作がオンか
- * @returns 一覧のまとまり
+ * @param definitions - 一覧の定義（既定は SHORTCUT_HELP）
+ * @returns 一覧のまとまり（行の無いまとまりは除く）
  */
-export function buildShortcutHelp({
-  isMac,
-  emacsBindingsEnabled,
-}: ShortcutHelpOptions): ShortcutHelpSection[] {
-  // 裏で開く修飾キーは Mac は Cmd、それ以外は Ctrl（getOpenDisposition と同じ）
-  const mod = isMac ? "Cmd" : "Ctrl";
-
-  const navigation: ShortcutHelpSection = {
-    titleKey: "help.sections.navigation",
-    items: [
-      { keys: ["↑", "↓"], descriptionKey: "help.items.moveSelection" },
-      ...(emacsBindingsEnabled
-        ? [
-            {
-              keys: ["Ctrl+N", "Ctrl+P"],
-              descriptionKey: "help.items.moveSelection",
-            },
-          ]
-        : []),
-      // Meta+矢印は Mac 以外では Windows キーになり OS に取られるので Mac だけ
-      ...(isMac
-        ? [{ keys: ["Cmd+↑", "Cmd+↓"], descriptionKey: "help.items.firstLast" }]
-        : []),
-      { keys: ["PageUp", "PageDown"], descriptionKey: "help.items.movePage" },
-    ],
-  };
-
-  return [
-    navigation,
-    {
-      titleKey: "help.sections.open",
-      items: [
-        { keys: ["Enter"], descriptionKey: "help.items.open" },
-        { keys: [`${mod}+Enter`], descriptionKey: "help.items.openBackground" },
-        { keys: ["Shift+Enter"], descriptionKey: "help.items.openNewWindow" },
-        { keys: ["Alt+Enter"], descriptionKey: "help.items.openCurrentTab" },
-        { keys: ["Enter"], descriptionKey: "help.items.copyCalculation" },
-      ],
-    },
-    {
-      titleKey: "help.sections.search",
-      items: [
-        { keys: ["Tab"], descriptionKey: "help.items.switchType" },
-        { keys: ["Backspace"], descriptionKey: "help.items.backToAll" },
-        { keys: ["Shift+Delete"], descriptionKey: "help.items.closeTab" },
-        // 失敗する前に知っておけるよう、エラーの有無にかかわらず載せる
-        { keys: ["Enter"], descriptionKey: "help.items.retrySearch" },
-      ],
-    },
-    {
-      titleKey: "help.sections.general",
-      items: [
-        { keys: ["Ctrl+/"], descriptionKey: "help.items.toggleHelp" },
-        { keys: ["Esc"], descriptionKey: "help.items.close" },
-      ],
-    },
-  ];
+export function buildShortcutHelp(
+  options: ShortcutHelpOptions,
+  definitions: readonly ShortcutHelpSectionDefinition[] = SHORTCUT_HELP,
+): ShortcutHelpSection[] {
+  return definitions
+    .map((section) => ({
+      titleKey: section.titleKey,
+      items: section.items
+        .filter((item) => item.when?.(options) ?? true)
+        .map((item) => ({
+          keys:
+            typeof item.keys === "function" ? item.keys(options) : item.keys,
+          descriptionKey: item.descriptionKey,
+        })),
+    }))
+    .filter((section) => section.items.length > 0);
 }
 
 /**

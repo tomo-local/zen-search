@@ -13,6 +13,7 @@ zen-search のサービス層はレイヤードアーキテクチャをベース
 | サービス | 責務 |
 | --- | --- |
 | `result` | すべてのソースサービスから並列で結果を集約し、ファジー検索を適用し、同じページをまとめ（タブ > ブックマーク > 履歴）、よく選ぶ順に並べて統合された結果一覧を返す |
+| `command` | 検索欄で選んだコマンド（`Action.Command` の行）を実行する。コマンドの一覧（`COMMANDS`）を持ち、`tab` などのインフラサービスを呼ぶ |
 
 ### ドメインサービス
 
@@ -20,7 +21,7 @@ Chrome API や外部システムへの依存を持たない、純粋なビジネ
 
 | サービス | 責務 |
 | --- | --- |
-| `action` | mathjs による数式の検出と評価。現在は計算処理のみですが、アクション種別の追加にともない `result` と同様のオーケストレーターへ発展する予定です。 |
+| `action` | 入力の解釈（`parseQueryIntent`：コマンド・キーワード・`site:`・変換・時差・計算・URL・ふつうの検索の順に判定）と、結果の先頭に出す操作の行（mathjs による計算・URL を開く・コマンド・コピー）の作成。アクション種別の追加にともない `result` と同様のオーケストレーターへ発展する予定です。 |
 
 ### インフラサービス
 
@@ -54,7 +55,17 @@ UI
                      ├─ sessionService.query()
                      ├─ suggestionService.query()
                      ├─ usageService.getEntries()
-                     └─ actionService.calculate()
+                     └─ actionService.parseIntent() → calculate() / openUrl()
+```
+
+### コマンドの実行
+
+```
+UI
+ └─ runtimeService.runCommand()
+      └─ sendMessage(RUN_COMMAND)
+           └─ background router
+                └─ commandService.run() ← COMMANDS から探し、tab などを呼ぶ
 ```
 
 ### 書き込み（タブ操作）

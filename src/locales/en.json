@@ -21,10 +21,15 @@
     "switchToTab": "Switch to Tab",
     "copyResult": "Copy Result",
     "openUrl": "Open URL",
+    "runCommand": "Run Command",
+    "copy": "Copy",
     "changeTo": "Change to",
     "closeTab": "Close tab",
     "restoreTab": "Restore Tab",
     "restoreWindow": "Restore Window"
+  },
+  "commands": {
+    "openShortcutSettings": "Open keyboard shortcut settings"
   },
   "searchTypes": {
     "tab": "Tab"

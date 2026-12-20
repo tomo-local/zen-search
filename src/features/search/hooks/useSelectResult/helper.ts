@@ -4,6 +4,8 @@
 
 import {
   isBookmarkResult,
+  isCalculationResult,
+  isCopyResult,
   isHistoryResult,
   isTabResult,
   type Kind,
@@ -18,16 +20,34 @@ export type SelectPlan =
   | { action: "switchTab"; closeView: true }
   /** 閉じたタブ・ウィンドウを復元して閉じる（戻る履歴も戻る） */
   | { action: "restoreSession"; closeView: true }
-  /** 計算の結果の値をクリップボードにコピーし、「コピーしました」を見せてから閉じる */
+  /** 値（計算の結果・コピーの行の値）をクリップボードにコピーし、「コピーしました」を見せてから閉じる */
   | { action: "copy" }
+  /** コマンドを background で実行して閉じる */
+  | { action: "runCommand"; closeView: true }
   /** URL を指定の開き方で開く。裏で開くときは閉じない */
   | { action: "open"; disposition: OpenDisposition; closeView: boolean };
 
 /**
+ * 開き方にかかわらず決まった動きをする種類。種類を足すときはここに一行足す。
+ * null を返すと、ふつうに URL を開く（open）
+ */
+const FIXED_PLANS: Partial<
+  Record<Kind, (disposition: OpenDisposition) => SelectPlan | null>
+> = {
+  // タブの結果は開き方を無視して、今まで通りそのタブへ切り替える
+  Tab: () => ({ action: "switchTab", closeView: true }),
+  // 閉じたタブ・ウィンドウは開き直さず復元する（開き方は無視する）
+  Session: () => ({ action: "restoreSession", closeView: true }),
+  // 計算の結果は、修飾キーなしなら値をコピーし、修飾キー付きなら式を検索するページを開く
+  "Action.Calculation": (disposition) =>
+    disposition === "foreground" ? { action: "copy" } : null,
+  // コマンド・コピーの行には開く先が無いので、修飾キー・中クリックでも同じ動きにする
+  "Action.Command": () => ({ action: "runCommand", closeView: true }),
+  "Action.Copy": () => ({ action: "copy" }),
+};
+
+/**
  * 結果の種類と開き方から、選んだときにすることを決める
- *
- * タブの結果は開き方を無視して、今まで通りそのタブへ切り替える。
- * 計算の結果は、修飾キーなしなら値をコピーし、修飾キー付きなら式を検索するページをその開き方で開く。
  * @param type - 結果の種類
  * @param disposition - 修飾キーから決めた開き方
  * @returns すること
@@ -36,17 +56,25 @@ export function planSelect(
   type: Kind,
   disposition: OpenDisposition,
 ): SelectPlan {
-  if (type === "Tab") return { action: "switchTab", closeView: true };
-  // 閉じたタブ・ウィンドウは開き直さず復元する（開き方は無視する）
-  if (type === "Session") return { action: "restoreSession", closeView: true };
-  if (type === "Action.Calculation" && disposition === "foreground")
-    return { action: "copy" };
+  const fixed = FIXED_PLANS[type]?.(disposition);
+  if (fixed) return fixed;
   return {
     action: "open",
     disposition,
     // 裏で開くときは、続けて開けるようにポップアップを残す
     closeView: disposition !== "background",
   };
+}
+
+/**
+ * コピーする値を返す（planSelect が copy を返す種類だけ）
+ * @param result - 選んだ結果
+ * @returns コピーする文字列。コピーする種類でなければ null
+ */
+export function copyValueOf(result: Result<Kind>): string | null {
+  if (isCalculationResult(result)) return String(result.data.result);
+  if (isCopyResult(result)) return result.data.value;
+  return null;
 }
 
 /**

@@ -1,3 +1,4 @@
+import type { RunCommandRequest } from "@/services/command/types";
 import type {
   Kind,
   QueryResultsRequest,
@@ -118,6 +119,23 @@ const restoreSession = async ({
     if (error instanceof RuntimeServiceError) throw error;
     logger.error("Failed to restore session via runtime:", error);
     throw new RuntimeServiceError("Failed to restore session", toError(error));
+  }
+};
+
+const runCommand = async ({ commandId }: RunCommandRequest): Promise<void> => {
+  try {
+    const raw: unknown = await chrome.runtime.sendMessage({
+      type: MessageType.RUN_COMMAND,
+      commandId,
+    });
+    // バックグラウンドで実行に失敗したとき・知らない id のときは result が false で返る
+    if (!isRuntimeResponse<boolean>(raw) || raw.result !== true) {
+      throw new RuntimeServiceError("Failed to run command");
+    }
+  } catch (error) {
+    if (error instanceof RuntimeServiceError) throw error;
+    logger.error("Failed to run command via runtime:", error);
+    throw new RuntimeServiceError("Failed to run command", toError(error));
   }
 };
 
@@ -395,6 +413,7 @@ const createRuntimeService = (): RuntimeService => ({
   updateTab,
   removeTab,
   restoreSession,
+  runCommand,
   queryResults,
   openContent,
   closeContent,

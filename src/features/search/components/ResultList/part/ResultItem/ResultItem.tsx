@@ -1,6 +1,8 @@
 import type { Kind, Result } from "@/services/result";
 import BookmarkItem from "../BookmarkItem/BookmarkItem";
 import CalculationItem from "../CalculationItem/CalculationItem";
+import CommandItem from "../CommandItem/CommandItem";
+import CopyItem from "../CopyItem/CopyItem";
 import HistoryItem from "../HistoryItem/HistoryItem";
 import OpenUrlItem from "../OpenUrlItem/OpenUrlItem";
 import SessionItem from "../SessionItem/SessionItem";
@@ -53,6 +55,12 @@ const ItemMap: Record<
   ),
   "Action.OpenUrl": (props) => (
     <OpenUrlItem {...(props as ResultItemProps<"Action.OpenUrl">)} />
+  ),
+  "Action.Command": (props) => (
+    <CommandItem {...(props as ResultItemProps<"Action.Command">)} />
+  ),
+  "Action.Copy": (props) => (
+    <CopyItem {...(props as ResultItemProps<"Action.Copy">)} />
   ),
 };
 

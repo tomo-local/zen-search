@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { Action } from "@/services/action/types";
+import type { Action, QueryIntent } from "@/services/action/types";
 import type { Bookmark } from "@/services/bookmark/types";
 import type { History } from "@/services/history/types";
 import type { Session } from "@/services/session/types";
@@ -9,6 +9,17 @@ import type { ResultServiceDependencies } from "./service";
 import { createResultService } from "./service";
 
 const NOW = 1_700_000_000_000;
+
+const TEXT_INTENT: QueryIntent = { kind: "text", query: "" };
+const calculationIntent = (expression: string): QueryIntent => ({
+  kind: "calculation",
+  expression,
+});
+const urlIntent = (input: string, url: string): QueryIntent => ({
+  kind: "url",
+  input,
+  url,
+});
 
 const makeDeps = (
   overrides: Partial<ResultServiceDependencies> = {},
@@ -25,7 +36,7 @@ const makeDeps = (
     directSearch: vi.fn().mockReturnValue([]),
   },
   actionService: {
-    isCalculation: vi.fn().mockReturnValue(false),
+    parseIntent: vi.fn().mockReturnValue(TEXT_INTENT),
     openUrl: vi.fn().mockReturnValue(null),
     calculate: vi.fn(),
   },
@@ -245,7 +256,7 @@ describe("createResultService", () => {
     const deps = makeDeps({
       tabService: { query: vi.fn().mockResolvedValue([tab]) },
       actionService: {
-        isCalculation: vi.fn().mockReturnValue(true),
+        parseIntent: vi.fn().mockReturnValue(calculationIntent("1+2")),
         openUrl: vi.fn().mockReturnValue(null),
         calculate: vi.fn().mockReturnValue(action),
       },
@@ -289,7 +300,7 @@ describe("createResultService", () => {
     const deps = makeDeps({
       tabService: { query: vi.fn().mockResolvedValue([tab]) },
       actionService: {
-        isCalculation: vi.fn().mockReturnValue(true),
+        parseIntent: vi.fn().mockReturnValue(calculationIntent("iphone 15-16")),
         openUrl: vi.fn().mockReturnValue(null),
         calculate: vi.fn().mockImplementation(() => {
           throw new Error("Failed to evaluate expression");
@@ -310,6 +321,129 @@ describe("createResultService", () => {
     expect(results).toEqual([expect.objectContaining(tab)]);
   });
 
+  describe("query intent", () => {
+    it("classifies the query once with the action service", async () => {
+      const deps = makeDeps();
+      const service = createResultService(deps);
+
+      await service.query({
+        filters: { query: "react", count: 10, categories: ["Tab"] },
+      });
+
+      expect(deps.actionService.parseIntent).toHaveBeenCalledOnce();
+      expect(deps.actionService.parseIntent).toHaveBeenCalledWith("react");
+    });
+
+    it("does not classify the query for the suggestion scope", async () => {
+      const deps = makeDeps();
+      const service = createResultService(deps);
+
+      await service.query({
+        filters: {
+          query: "1+2",
+          count: 10,
+          categories: ["Suggestion", "Action.Calculation"],
+          scope: "suggestion",
+        },
+      });
+
+      expect(deps.actionService.parseIntent).not.toHaveBeenCalled();
+    });
+
+    it("falls back to the open-url row when a calculation-shaped URL cannot be evaluated", async () => {
+      // "192.168.1.1/24" は数式の形にも URL にも当てはまる。今まで通り URL を開く行を出す
+      const action = makeOpenUrlAction("http://192.168.1.1/24");
+      const deps = makeDeps({
+        actionService: {
+          parseIntent: vi
+            .fn()
+            .mockReturnValue(calculationIntent("192.168.1.1/24")),
+          openUrl: vi.fn().mockReturnValue(action),
+          calculate: vi.fn().mockImplementation(() => {
+            throw new Error("Failed to evaluate expression");
+          }),
+        },
+      });
+      vi.spyOn(console, "warn").mockImplementation(() => {});
+      const service = createResultService(deps);
+
+      const results = await service.query({
+        filters: {
+          query: "192.168.1.1/24",
+          count: 10,
+          categories: ["Action.Calculation", "Action.OpenUrl"],
+        },
+      });
+
+      expect(results).toEqual([action]);
+    });
+
+    it("does not evaluate a calculation when the category is not requested", async () => {
+      const deps = makeDeps({
+        actionService: {
+          parseIntent: vi.fn().mockReturnValue(calculationIntent("1+2")),
+          openUrl: vi.fn().mockReturnValue(null),
+          calculate: vi.fn(),
+        },
+      });
+      const service = createResultService(deps);
+
+      await service.query({
+        filters: { query: "1+2", count: 10, categories: ["Action.OpenUrl"] },
+      });
+
+      expect(deps.actionService.calculate).not.toHaveBeenCalled();
+      expect(deps.actionService.openUrl).toHaveBeenCalledWith({
+        query: "1+2",
+      });
+    });
+
+    it.each<QueryIntent>([
+      { kind: "command", query: "close" },
+      { kind: "keyword", keyword: "gh", query: "react" },
+      { kind: "site", domain: "github.com", query: "react" },
+      { kind: "utility", name: "uuid", argument: "" },
+      { kind: "color", value: "#fff" },
+      { kind: "timeZone", time: "10:00", from: "JST", to: "PST" },
+      { kind: "text", query: "react" },
+    ])(
+      "adds no action rows yet and keeps the normal search for a $kind intent",
+      async (intent) => {
+        const tab = makeTab("react");
+        const deps = makeDeps({
+          tabService: { query: vi.fn().mockResolvedValue([tab]) },
+          actionService: {
+            parseIntent: vi.fn().mockReturnValue(intent),
+            openUrl: vi.fn(),
+            calculate: vi.fn(),
+          },
+        });
+        const service = createResultService(deps);
+
+        const results = await service.query({
+          filters: {
+            query: "react",
+            count: 10,
+            categories: [
+              "Tab",
+              "Action.Calculation",
+              "Action.OpenUrl",
+              "Action.Command",
+              "Action.Copy",
+            ],
+          },
+        });
+
+        expect(deps.actionService.calculate).not.toHaveBeenCalled();
+        expect(deps.actionService.openUrl).not.toHaveBeenCalled();
+        expect(deps.tabService.query).toHaveBeenCalledWith(
+          expect.objectContaining({ query: "react" }),
+        );
+        expect(results.map((r) => r.id)).toEqual([tab.id]);
+      },
+    );
+  });
+
   describe("open url action", () => {
     it("prepends the open-url row and keeps the search row from suggestions", async () => {
       const action = makeOpenUrlAction("https://github.com");
@@ -322,7 +456,9 @@ describe("createResultService", () => {
       };
       const deps = makeDeps({
         actionService: {
-          isCalculation: vi.fn().mockReturnValue(false),
+          parseIntent: vi
+            .fn()
+            .mockReturnValue(urlIntent("github.com", "https://github.com")),
           openUrl: vi.fn().mockReturnValue(action),
           calculate: vi.fn(),
         },
@@ -364,7 +500,15 @@ describe("createResultService", () => {
     });
 
     it("does not look for a URL when the category is not requested", async () => {
-      const deps = makeDeps();
+      const deps = makeDeps({
+        actionService: {
+          parseIntent: vi
+            .fn()
+            .mockReturnValue(urlIntent("github.com", "https://github.com")),
+          openUrl: vi.fn(),
+          calculate: vi.fn(),
+        },
+      });
       const service = createResultService(deps);
 
       await service.query({
@@ -388,7 +532,9 @@ describe("createResultService", () => {
     it("only adds the row in the local scope", async () => {
       const deps = makeDeps({
         actionService: {
-          isCalculation: vi.fn().mockReturnValue(false),
+          parseIntent: vi
+            .fn()
+            .mockReturnValue(urlIntent("github.com", "https://github.com")),
           openUrl: vi
             .fn()
             .mockReturnValue(makeOpenUrlAction("https://github.com")),
@@ -628,7 +774,7 @@ describe("createResultService", () => {
       const action = makeCalculationAction("1+2", 3);
       const deps = makeDeps({
         actionService: {
-          isCalculation: vi.fn().mockReturnValue(true),
+          parseIntent: vi.fn().mockReturnValue(calculationIntent("1+2")),
           openUrl: vi.fn().mockReturnValue(null),
           calculate: vi.fn().mockReturnValue(action),
         },
@@ -650,7 +796,7 @@ describe("createResultService", () => {
     it("only fetches suggestions for the suggestion scope", async () => {
       const deps = makeDeps({
         actionService: {
-          isCalculation: vi.fn().mockReturnValue(true),
+          parseIntent: vi.fn().mockReturnValue(calculationIntent("1+2")),
           openUrl: vi.fn().mockReturnValue(null),
           calculate: vi.fn(),
         },

@@ -208,6 +208,35 @@ describe("buildShortcutHelp", () => {
     }
   });
 
+  it("builds the list from extra definitions so new keys are one entry each", () => {
+    const sections = buildShortcutHelp(
+      { isMac: true, emacsBindingsEnabled: false },
+      [
+        {
+          titleKey: "help.sections.open",
+          items: [
+            {
+              keys: (o) => [o.isMac ? "Cmd+K" : "Ctrl+K"],
+              descriptionKey: "a",
+            },
+            { keys: ["X"], descriptionKey: "b", when: () => false },
+          ],
+        },
+        {
+          titleKey: "help.sections.general",
+          items: [{ keys: ["Y"], descriptionKey: "c", when: () => false }],
+        },
+      ],
+    );
+
+    expect(sections).toEqual([
+      {
+        titleKey: "help.sections.open",
+        items: [{ keys: ["Cmd+K"], descriptionKey: "a" }],
+      },
+    ]);
+  });
+
   it.each([
     ["en", en],
     ["ja", ja],

@@ -21,6 +21,44 @@ Chrome extension built with [WXT](https://wxt.dev/) + React 19 + TypeScript + Ta
 - **`settings/hooks/useSearchEngines`**, **`useSuggestionsEnabled`**, **`useEmacsBindingsEnabled`** — Read/write the other settings the same way.
 - Setting hooks update the snapshot first and roll it back if saving fails (`useTheme` / `useViewMode` / `useSearchEngines` use `persistOptimistically` in `src/shared/utils/optimistic.ts`; the toggles have their own `helper.ts`). Turning suggestions off is the exception: it waits for the save, so the query is never sent out under the old setting.
 
+## Query intent (how the search box is read)
+
+`parseQueryIntent(query, options)` in `src/services/action/intent.ts` is a pure function (no mathjs, no Chrome API) that decides which feature handles the input. The background calls it once per local query through `actionService.parseIntent`, and `buildIntentRows` in `src/services/result/service.ts` turns the intent into head rows. The first match wins:
+
+| # | Intent `kind` | Input shape | Rows (owner) |
+| - | ------------- | ----------- | ------------ |
+| 1 | `command` | starts with `>` (`query` = text after it) | command rows only (#330) |
+| 2 | `keyword` | first word is a registered keyword, then a space and text (`gh react`) | keyword search row first, other results as usual (#333) |
+| 3 | `site` | contains `site:<domain>` (domain needs a dot; `query` = the rest) | search with tabs / bookmarks / history narrowed to the domain (#335) |
+| 4 | `utility` / `color` | first word is `uuid` `b64` `b64d` `url` `urld` `unix`, or the whole input is `#fff` / `#ff0000` / `rgb(…)` | conversion row first (#341) |
+| 5 | `timeZone` | `<time> <zone> in/to <zone>` and both zones are known | time zone conversion (#340); checked **before** unit conversion |
+| 6 | `calculation` | whole input is math or `<number> <unit> to/in <unit>` | `Action.Calculation` (unchanged) |
+| 7 | `url` | URL without a scheme (`github.com`, `localhost:3000`) | `Action.OpenUrl` (unchanged) |
+| 8 | `text` | anything else, including empty input | normal search only |
+
+- Steps 1–5 trim the input and read full-width `＞` / `：` as `>` / `:`. Steps 6–7 only trim, so calculation and URL results are exactly what they were before the classifier.
+- A `calculation` intent that fails to evaluate still tries the open-URL row (`192.168.1.1/24` is both shapes).
+- Intents 1–5 currently add no rows: the result service falls through to the normal search, so today's behaviour is unchanged until the owning PR adds its `case`.
+- `options.keywords` (default `[]`) and `options.isKnownTimeZone` (default: nothing is known) are where #333 and #340 plug in their data.
+- The `closed` + Tab type switch is a UI concern (`useSearch` / `matchType`) and is not part of the intent.
+
+### Adding a new intent or row
+
+1. Add the variant to `QueryIntent` in `src/services/action/types.ts`, a `match*` step in `intent.ts` at its place in the order, and rows to the table in `intent.test.ts` (including false positives).
+2. Add a `case` in `buildIntentRows` (`src/services/result/service.ts`). The `never` check fails to compile until you do.
+3. Build rows with the action service: `actionService.copy({ value, label })` → `Action.Copy`, `actionService.command({ commandId, label })` → `Action.Command`, `convertOpenUrl` → `Action.OpenUrl`. Labels are already translated.
+4. A new row kind needs: a `Kind` in `action/types.ts` (+ `ActionDataMap`), `ResultDataMap` in `result/types.ts`, a row component in `ResultItem`'s `ItemMap`, a `FIXED_PLANS` entry in `useSelectResult/helper.ts` if it does not open a URL, and the kind in `defaultCategories`.
+
+### Commands and copy rows
+
+- **Commands** live in `COMMANDS` (`src/services/command/constants.ts`): `{ id, labelKey, run(deps) }`, with the label in `src/locales/{en,ja}.json` under `commands.*`. Selecting an `Action.Command` row calls `runtimeService.runCommand({ commandId })` → `RUN_COMMAND` → `commandService.run`, which replies `false` for an unknown id or a failure. `commandService.list()` returns `{ id, labelKey }` for building rows.
+- **Copy rows** (`Action.Copy`) copy `data.value` like the calculator: `navigator.clipboard.writeText` inside the user gesture (no `clipboardWrite` permission), then the "Copied" notice. They have no URL, so modifier keys and middle click also copy.
+- `planSelect`: `Action.Command` → `runCommand` (closes the popup, the side panel stays open), `Action.Copy` → `copy`, `Action.Calculation` → `copy` without modifiers, otherwise open the search page.
+
+## Help (shortcut list)
+
+`SHORTCUT_HELP` in `src/features/search/hooks/useSearchShortcut/constants.ts` lists the sections and keys. To add a key, add one item (`keys` can be a function of `{ isMac }`; `when` hides it when the setting is off) and its `help.items.*` text in both locales. `buildShortcutHelp` drops hidden items and empty sections. Only list keys that work.
+
 ## Shared (`src/shared/`)
 
 Cross-feature resources organized by type:
