@@ -557,9 +557,115 @@ describe("createResultService", () => {
         "https://github.com/search?q=react%20hooks",
         tab.url,
       ]);
-      // ほかのソースは入力をそのまま検索する
+      // ほかのソースはキーワードの後ろの語で検索する（#356）
       expect(deps.tabService.query).toHaveBeenCalledWith(
-        expect.objectContaining({ query: "gh react hooks" }),
+        expect.objectContaining({ query: "react hooks" }),
+      );
+    });
+
+    it("searches the local sources with the words after the keyword", async () => {
+      const bookmark: Bookmark = {
+        id: "bookmark-react",
+        type: "Bookmark",
+        title: "React docs",
+        url: "https://react.dev/",
+        data: {} as Bookmark["data"],
+      };
+      const deps = keywordDeps(keywordIntent("gh", "react"));
+      deps.bookmarkService.query = vi.fn().mockResolvedValue([bookmark]);
+      const service = createResultService(deps);
+
+      const results = await service.query({
+        filters: {
+          query: "gh react",
+          count: 10,
+          categories: [
+            "Tab",
+            "Bookmark",
+            "History",
+            "ChromePage",
+            "Action.OpenUrl",
+          ],
+          scope: "local",
+        },
+      });
+
+      expect(deps.tabService.query).toHaveBeenCalledWith(
+        expect.objectContaining({ query: "react" }),
+      );
+      expect(deps.bookmarkService.query).toHaveBeenCalledWith(
+        expect.objectContaining({ query: "react" }),
+      );
+      expect(deps.historyService.query).toHaveBeenCalledWith(
+        expect.objectContaining({ query: "react" }),
+      );
+      expect(deps.chromePageService.query).toHaveBeenCalledWith(
+        expect.objectContaining({ query: "react" }),
+      );
+      expect(results.map((r) => r.url)).toEqual([
+        "https://github.com/search?q=react",
+        bookmark.url,
+      ]);
+    });
+
+    it("queries the suggestions with the words after the keyword", async () => {
+      const deps = keywordDeps(keywordIntent("gh", "react hooks"));
+      const service = createResultService(deps);
+
+      await service.query({
+        filters: {
+          query: "gh react hooks",
+          count: 10,
+          categories: ["Suggestion"],
+          scope: "suggestion",
+        },
+      });
+
+      expect(deps.suggestionService.multiEngineQuery).toHaveBeenCalledWith(
+        expect.objectContaining({ query: "react hooks" }),
+      );
+    });
+
+    it("fetches no suggestions when no words follow the keyword", async () => {
+      const deps = keywordDeps(keywordIntent("gh", ""));
+      const service = createResultService(deps);
+
+      await service.query({
+        filters: {
+          query: "gh",
+          count: 10,
+          categories: ["Suggestion"],
+          scope: "suggestion",
+        },
+      });
+
+      expect(deps.suggestionService.multiEngineQuery).not.toHaveBeenCalled();
+      expect(deps.suggestionService.directSearch).not.toHaveBeenCalled();
+    });
+
+    it("keeps searching every source with the whole input for a text intent", async () => {
+      const deps = keywordDeps({ kind: "text", query: "gh react" });
+      const service = createResultService(deps);
+
+      await service.query({
+        filters: {
+          query: "gh react",
+          count: 10,
+          categories: ["Tab", "Bookmark", "History", "Suggestion"],
+        },
+      });
+
+      expect(deps.tabService.query).toHaveBeenCalledWith(
+        expect.objectContaining({ query: "gh react" }),
+      );
+      expect(deps.bookmarkService.query).toHaveBeenCalledWith(
+        expect.objectContaining({ query: "gh react" }),
+      );
+      expect(deps.historyService.query).toHaveBeenCalledWith(
+        expect.objectContaining({ query: "gh react" }),
+      );
+      expect(deps.suggestionService.multiEngineQuery).toHaveBeenCalledWith(
+        expect.objectContaining({ query: "gh react" }),
       );
     });
 
