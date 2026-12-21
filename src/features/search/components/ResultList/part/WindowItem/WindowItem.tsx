@@ -95,7 +95,12 @@ const WindowItem: React.FC<WindowItemProps> = ({
     >
       <div className="min-w-0 w-full">
         <div className="text-sm truncate whitespace-nowrap">
-          <span className="mr-1.5 text-xs opacity-70">
+          <span
+            className={clsx(
+              "mr-1.5 text-xs opacity-70",
+              defaultClassName.selectedSecondary,
+            )}
+          >
             {t("windows.number", [String(item.data.number)])}
           </span>
           <HighlightedText text={item.title} ranges={item.highlights?.title} />

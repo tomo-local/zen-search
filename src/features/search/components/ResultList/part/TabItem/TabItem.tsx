@@ -108,7 +108,12 @@ const TabItem: React.FC<TabItemProps> = ({
       });
     if (icons.length === 0) return null;
     return (
-      <span className="flex flex-none items-center gap-1 opacity-70">
+      <span
+        className={clsx(
+          "flex flex-none items-center gap-1 opacity-70",
+          defaultClassName.selectedSecondary,
+        )}
+      >
         {icons.map(({ key, label, Icon }) => (
           <span key={key} title={label} className="flex items-center">
             <Icon className="size-3.5" aria-hidden="true" />
@@ -126,7 +131,12 @@ const TabItem: React.FC<TabItemProps> = ({
         {StateIcons}
         {/* ウィンドウが2つ以上あるときだけ、どのウィンドウのタブかを出す */}
         {item.data.windowNumber !== undefined && (
-          <span className="shrink-0 whitespace-nowrap text-xs opacity-70">
+          <span
+            className={clsx(
+              "shrink-0 whitespace-nowrap text-xs opacity-70",
+              defaultClassName.selectedSecondary,
+            )}
+          >
             {t("windows.number", [String(item.data.windowNumber)])}
           </span>
         )}
@@ -160,7 +170,7 @@ const TabItem: React.FC<TabItemProps> = ({
             "hover:bg-gray-200 hover:text-gray-800 dark:hover:bg-gray-600 dark:hover:text-gray-100",
             // ホバー中か選択中の行だけ見せる（キーボードでは Shift+Delete で閉じる）
             selected
-              ? "opacity-100 text-gray-100 dark:text-gray-300"
+              ? "opacity-100 text-gray-900 dark:text-gray-300"
               : "opacity-0 group-hover:opacity-100 text-gray-500 dark:text-gray-300",
           )}
           // クリックで入力欄からフォーカスを奪わない（キー操作を続けられるように）
@@ -196,7 +206,8 @@ const TabItem: React.FC<TabItemProps> = ({
         {marked && (
           <span className="flex flex-none items-center">
             <CheckCircleIcon
-              className="size-4 text-sky-500 dark:text-sky-400"
+              // 選択中の行の上では水色の印が背景に溶けるので、行の文字の色にする（#355）
+              className="size-4 text-sky-500 dark:text-sky-400 group-data-selected/row:text-current"
               aria-hidden="true"
             />
             <span className="sr-only">{t("tabState.marked")}</span>
