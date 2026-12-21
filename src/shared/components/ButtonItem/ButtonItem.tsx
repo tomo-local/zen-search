@@ -42,14 +42,18 @@ export const defaultClassName = {
   base: "flex items-center justify-between w-full px-4 py-2 text-left rounded-lg",
   bg: "dark:bg-gray-800 bg-gray-50",
   border: "border-sky-500",
-  // ライトの水色（sky-400）の上は白い文字では 2.2:1 にしかならないので、濃い文字にする（#355）
-  selected: "dark:bg-sky-600 bg-sky-400 dark:text-gray-300 text-gray-900",
+  // ライトの水色（sky-400）の上は白い文字では 2.2:1 にしかならないので、濃い文字にする。
+  // ダークは背景を sky-800 に濃くして gray-100 の文字にする（題名 6.8:1・補足 5.0:1）（#355）。
+  // text の dark:text-gray-300 に勝つよう、data-selected を重ねて詳細度を上げる
+  selected:
+    "dark:bg-sky-800 bg-sky-400 dark:data-selected:text-gray-100 text-gray-900",
   hover:
     "hover:dark:bg-sky-700 hover:bg-sky-300 hover:opacity-80 hover:cursor-pointer",
   icon: {
     bg: "dark:bg-sky-200 bg-sky-50",
     text: "dark:text-gray-300",
-    selected: "dark:text-sky-500 text-sky-400",
+    // 選択中の行の右端のアイコン。四角の背景に対して 3:1 以上にする（#355）
+    selected: "dark:text-sky-700 text-sky-600",
     size: "size-5",
   },
   text: "dark:text-gray-300 text-xs font-medium",

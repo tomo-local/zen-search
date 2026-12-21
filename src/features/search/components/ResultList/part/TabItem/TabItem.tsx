@@ -170,7 +170,7 @@ const TabItem: React.FC<TabItemProps> = ({
             "hover:bg-gray-200 hover:text-gray-800 dark:hover:bg-gray-600 dark:hover:text-gray-100",
             // ホバー中か選択中の行だけ見せる（キーボードでは Shift+Delete で閉じる）
             selected
-              ? "opacity-100 text-gray-900 dark:text-gray-300"
+              ? "opacity-100 text-gray-900 dark:text-gray-100"
               : "opacity-0 group-hover:opacity-100 text-gray-500 dark:text-gray-300",
           )}
           // クリックで入力欄からフォーカスを奪わない（キー操作を続けられるように）
