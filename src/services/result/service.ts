@@ -134,7 +134,7 @@ const openUrlRows = ({
 const INTENT_ROWS: { [K in QueryIntentKind]: IntentRowBuilder<K> } = {
   // コマンドモードはほかのソースを出さないので、query の最初で commandRows に分ける（#330）
   command: none,
-  // #333 キーワード検索の行を先頭に出す（ほかの結果はふつうの検索のまま続く）
+  // #333 キーワード検索の行を先頭に出す（ほかの結果は後ろの語で探して続ける #356）
   keyword: ({ deps, filters, intent, keywords }) => {
     if (!filters.categories.includes("Action.OpenUrl")) return [];
     const entry = keywords.find(
@@ -292,7 +292,11 @@ export const createResultService = (
     // site:<ドメイン> のときは、タブ・ブックマーク・履歴・最近閉じたタブを多めに読んでドメインで絞り、
     // 残りの語（無ければ空）で検索する。サジェストには site: を含めた文字のまま渡す
     const site = intent.kind === "site" ? intent : null;
-    const searchQuery = site ? site.query : filters.query;
+    // キーワード検索（`gh react`）のときは、ほかのソース（ローカルもサジェストも）を
+    // キーワードの後ろの語で探す（#356）。キーワードそのものでは当てない
+    const textQuery =
+      intent.kind === "keyword" ? intent.query : (filters.query ?? "");
+    const searchQuery = site ? site.query : textQuery;
     // ドメインで絞ってから、ソースごとの件数にそろえる
     const narrow = <T extends Type.Result<Type.Kind>>(rows: T[]): T[] =>
       site
@@ -309,7 +313,7 @@ export const createResultService = (
       queryPromises.push(
         deps.tabService
           .query({
-            query: site ? site.query || undefined : filters?.query,
+            query: site ? site.query || undefined : textQuery || undefined,
             option: { count: site ? undefined : count, currentWindow: false },
           })
           .then(
@@ -347,10 +351,10 @@ export const createResultService = (
                 (result) =>
                   ({ service: "Bookmark", data: narrow(result) }) as const,
               )
-          : filters.query
+          : textQuery
             ? deps.bookmarkService
                 .query({
-                  query: filters?.query ?? "",
+                  query: textQuery,
                   option: { count },
                 })
                 .then(
@@ -370,7 +374,7 @@ export const createResultService = (
       queryPromises.push(
         deps.historyService
           .query({
-            query: site ? siteText : (filters?.query ?? ""),
+            query: site ? siteText : textQuery,
             startTime: HISTORY_SEARCH_START_TIME,
             count: site ? SITE_HISTORY_MAX_RESULTS : count,
           })
@@ -396,13 +400,13 @@ export const createResultService = (
     if (
       includeLocal &&
       filters.categories.includes("ChromePage") &&
-      (filters.query || onlyChromePages) &&
+      (textQuery || onlyChromePages) &&
       intent.kind !== "site"
     ) {
       queryPromises.push(
         deps.chromePageService
           .query({
-            query: filters.query ?? "",
+            query: textQuery,
             option: {
               count: onlyChromePages
                 ? count
@@ -413,10 +417,14 @@ export const createResultService = (
       );
     }
 
+    // site: はサジェストに入力のまま渡す（site: 演算子として検索に効く）。
+    // キーワード検索は後ろの語で問い合わせ、後ろの語が無ければ問い合わせない
+    const suggestionQuery = site ? (filters.query ?? "") : textQuery;
     if (
       includeSuggestion &&
       !home &&
-      filters.categories.includes("Suggestion")
+      filters.categories.includes("Suggestion") &&
+      (intent.kind !== "keyword" || suggestionQuery)
     ) {
       const [engines, suggestionsEnabled] = await Promise.all([
         filters.searchEngines?.length
@@ -427,7 +435,7 @@ export const createResultService = (
         deps.storageService.getSuggestionsEnabled(),
       ]);
       const suggestionRequest = {
-        query: filters?.query ?? "",
+        query: suggestionQuery,
         searchEngines: engines,
         option: { count },
       };
