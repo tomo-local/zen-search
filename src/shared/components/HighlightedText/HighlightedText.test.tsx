@@ -15,7 +15,7 @@ describe("HighlightedText", () => {
     ]);
 
     expect(html).toBe(
-      '<span class="font-bold">React</span> and <span class="font-bold">react</span>',
+      '<span class="font-bold dark:text-white">React</span> and <span class="font-bold dark:text-white">react</span>',
     );
     expect(textOf(html)).toBe("React and react");
   });
@@ -36,7 +36,7 @@ describe("HighlightedText", () => {
 
   it("escapes the text like plain text", () => {
     expect(render("<b>a</b>", [{ start: 3, end: 4 }])).toBe(
-      '&lt;b&gt;<span class="font-bold">a</span>&lt;/b&gt;',
+      '&lt;b&gt;<span class="font-bold dark:text-white">a</span>&lt;/b&gt;',
     );
   });
 });

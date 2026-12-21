@@ -8,8 +8,11 @@ export interface HighlightedTextProps {
   ranges?: readonly TextRange[];
 }
 
-/** 太字にする部分の見た目 */
-export const highlightClassName = "font-bold";
+/**
+ * 太字にする部分の見た目。
+ * ダークでは太さの差（700 と 500）だけだと目立たないので、文字も白にして一段明るくする（#355）
+ */
+export const highlightClassName = "font-bold dark:text-white";
 
 /**
  * 文字を、検索語と一致した範囲だけ太字にして出す（#336）

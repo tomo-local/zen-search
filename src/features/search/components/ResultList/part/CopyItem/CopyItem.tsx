@@ -95,7 +95,14 @@ const CopyItem: React.FC<CopyItemProps> = ({
       )}
     >
       <div className="flex w-full min-w-0 items-center gap-2 overflow-hidden">
-        <div className="text-xs whitespace-nowrap text-gray-500 dark:text-gray-400">
+        <div
+          className={clsx(
+            "text-xs whitespace-nowrap text-gray-500 dark:text-gray-400",
+            // 選択中の行の上では行の文字の色を薄くして使う（#355）
+            "group-data-selected/row:text-current",
+            defaultClassName.selectedSecondary,
+          )}
+        >
           {item.data.label}
         </div>
         <div className="min-w-0 flex-1 truncate text-sm font-mono">

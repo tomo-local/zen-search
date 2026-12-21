@@ -89,7 +89,12 @@ const ChromePageItem: React.FC<ChromePageItemProps> = ({
             ranges={item.highlights?.title}
           />
         </div>
-        <div className="text-xs truncate whitespace-nowrap opacity-60">
+        <div
+          className={clsx(
+            "text-xs truncate whitespace-nowrap opacity-60",
+            defaultClassName.selectedSecondary,
+          )}
+        >
           <HighlightedText
             text={item.data.url}
             ranges={item.highlights?.subtitle}

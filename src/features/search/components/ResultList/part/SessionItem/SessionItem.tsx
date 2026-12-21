@@ -98,7 +98,12 @@ const SessionItem: React.FC<SessionItemProps> = ({
       <div className="min-w-0 w-full">
         <div className="text-sm truncate whitespace-nowrap">
           {isWindow && (
-            <span className="mr-1.5 text-xs opacity-70">
+            <span
+              className={clsx(
+                "mr-1.5 text-xs opacity-70",
+                defaultClassName.selectedSecondary,
+              )}
+            >
               {t("session.windowTabs", item.data.tabCount)}
             </span>
           )}

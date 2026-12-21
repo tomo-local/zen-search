@@ -31,23 +31,37 @@ export interface ButtonItemProps {
   describedById?: string;
 }
 
+/**
+ * 選択中の行の上で、薄くした補足の文字を濃くする（#355）。
+ * 行のボタンに付く `group/row`・`data-selected` を見る。
+ * ライトの選択中の行で 5.6:1（gray-900 の 80% を sky-400 の上に。50% のままだと 2.9:1）
+ */
+const selectedSecondary = "group-data-selected/row:opacity-80";
+
 export const defaultClassName = {
   base: "flex items-center justify-between w-full px-4 py-2 text-left rounded-lg",
   bg: "dark:bg-gray-800 bg-gray-50",
   border: "border-sky-500",
-  selected: "dark:bg-sky-600 bg-sky-400 dark:text-gray-300 text-gray-100",
+  // ライトの水色（sky-400）の上は白い文字では 2.2:1 にしかならないので、濃い文字にする。
+  // ダークは背景を sky-800 に濃くして gray-100 の文字にする（題名 6.8:1・補足 5.0:1）（#355）。
+  // text の dark:text-gray-300 に勝つよう、data-selected を重ねて詳細度を上げる
+  selected:
+    "dark:bg-sky-800 bg-sky-400 dark:data-selected:text-gray-100 text-gray-900",
   hover:
     "hover:dark:bg-sky-700 hover:bg-sky-300 hover:opacity-80 hover:cursor-pointer",
   icon: {
     bg: "dark:bg-sky-200 bg-sky-50",
     text: "dark:text-gray-300",
-    selected: "dark:text-sky-500 text-sky-400",
+    // 選択中の行の右端のアイコン。四角の背景に対して 3:1 以上にする（#355）
+    selected: "dark:text-sky-700 text-sky-600",
     size: "size-5",
   },
   text: "dark:text-gray-300 text-xs font-medium",
-  actionLabel: "text-xs opacity-50 whitespace-nowrap",
+  /** 薄くした補足の文字を、選択中の行の上では濃くする（#355） */
+  selectedSecondary,
+  actionLabel: `text-xs opacity-50 whitespace-nowrap ${selectedSecondary}`,
   /** タイトルの右に薄く添える補足（ドメインなど） */
-  subLabel: "flex-none max-w-[40%] truncate text-xs opacity-50",
+  subLabel: `flex-none max-w-[40%] truncate text-xs opacity-50 ${selectedSecondary}`,
   accessory: {
     /** Accessory を重ねる位置 */
     position: "absolute right-2 top-1/2 -translate-y-1/2",
@@ -78,7 +92,10 @@ const ButtonItem: React.FC<ButtonItemProps> = (props) => {
           "aria-describedby": props.describedById,
         })}
         disabled={props.disabled}
+        // 選択中の行の中の色を group-data-selected/row: で切り替えられるようにする
+        data-selected={props.selected || undefined}
         className={clsx(
+          "group/row",
           defaultClassName.base,
           defaultClassName.text,
           props.selected && defaultClassName.selected,
